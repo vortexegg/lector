@@ -1,0 +1,22 @@
+# Real / personal data: never committed. Tests needing it skip when absent.
+data/
+
+# Prototype fixtures drawn from real data (commit a generator instead)
+# prototypes/<session>/public/*.json
+
+# Agent tooling scratch
+.superpowers/
+.playwright-mcp/
+
+# Secrets
+.env
+.env.local
+
+# OS / editor
+.DS_Store
+
+# Python virtualenvs and caches (prototypes each have their own)
+.venv/
+__pycache__/
+
+# Add further language-specific ignores in the skeleton slice.

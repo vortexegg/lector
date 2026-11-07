@@ -1,0 +1,58 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(prototypes/**)",
+      "Edit(docs/**)",
+      "Edit(README.md)",
+      "Edit(AGENTS.md)",
+      "Edit(.claude/skills/**)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(uv run pytest)",
+      "Bash(uv run pytest *)",
+      "Bash(uv run ruff check)",
+      "Bash(uv run ruff check *)",
+      "Bash(uv run ruff format --check)",
+      "Bash(uv run ruff format --check *)",
+      "Bash(uv run basedpyright)",
+      "Bash(uv run basedpyright *)",
+      "Bash(npm test)",
+      "Bash(npm test *)",
+      "Bash(npm run check)",
+      "Bash(npm run check *)",
+      "Bash(npm run lint)",
+      "Bash(npm run lint *)"
+    ],
+    "ask": [
+      "Edit(src/**)",
+      "Edit(page/**)",
+      "Edit(tests/**)",
+      "Edit(scripts/**)",
+      "Edit(pyproject.toml)",
+      "Edit(uv.lock)",
+      "Edit(.python-version)",
+      "Edit(package.json)",
+      "Edit(package-lock.json)",
+      "Edit(tsconfig.json)",
+      "Edit(biome.json)",
+      "Edit(playwright.config.ts)",
+      "Edit(opencode.json)",
+      "Edit(.claude/settings.json)",
+      "Edit(.claude/settings.local.json)"
+    ],
+    "deny": [
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Bash(git merge)",
+      "Bash(git merge *)",
+      "Bash(launchctl *)",
+      "Bash(tccutil *)",
+      "Bash(defaults write *)"
+    ]
+  },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true,
+    "context7@claude-plugins-official": true
+  }
+}
