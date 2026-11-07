@@ -1,0 +1,51 @@
+# Lector
+
+Listen to Safari articles on your Mac, read aloud by a high-quality neural voice (Kokoro) that runs entirely on-device.
+
+## About
+
+### What it is
+
+Press a shortcut on an article in Safari and Lector starts reading it aloud within about a second. A highlight follows the spoken sentence and word on the page. You can pause, skip by sentence or paragraph, start from any sentence, and nudge the speed in 0.05 steps (1.10×, 1.15×) without the audio stuttering. Controls live in a small panel on the page, in the menu bar, and on two global shortcuts.
+
+It's a personal tool for one person at their desk: a Python menu bar app that runs the [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) voice locally and drives Safari from outside through AppleScript. An injected page script finds the article, draws the highlight and shows the controls. The full product design is in [docs/superpowers/specs/2026-11-07-lector-design.md](docs/superpowers/specs/2026-11-07-lector-design.md).
+
+### Origin
+
+On iOS, Safari's **Listen to Page** reads an article aloud with a good voice and simple controls, and it works fine away from the desk. Mac Safari doesn't have it. The Mac's fallback, Accessibility ▸ Spoken Content, isn't good enough: the voices sound poor (the Premium ones included), the speed control is too coarse, and the controls are limited. Even iOS jumps from 1× straight to 1.25×, when 1.1× or 1.15× is what you actually want.
+
+A throwaway Kokoro script settled it. Its voice, with sentence and paragraph skipping and fine speed steps, beat every macOS Premium voice by a wide margin. The [prototypes](prototypes/) record that test and the Safari-side design session that followed.
+
+**The name.** In Cuban cigar factories, a *lector* was paid to read newspapers and novels aloud to the workers while they rolled cigars. This tool does the same job: it reads to you while you work at your desk.
+
+### Why not an existing tool
+
+Nothing free and local does this in Safari (surveyed November 2026):
+
+- **Spoken Content** (built in): poor voices, coarse speed, few controls. Making Kokoro a system voice would only fix the voice.
+- **ReadRead** (local Kokoro, word highlight, PDFs): needs macOS 26, and reads in its own window rather than on the Safari page.
+- **Myna** (local Kokoro): reads articles from Chrome only. The local Kokoro browser extensions (Chickadee, Audio Reader, catm) are Chromium-only too.
+- **Speechify, NaturalReader, ElevenReader**: cloud voices. The article's text goes to a server, and the good voices cost a subscription.
+
+### Guiding principles
+
+- **Nothing leaves the Mac.** The only network use is the one-time downloads at setup. No cloud voice, no extraction service, no telemetry, and it never costs money.
+- **How it reads waits; where it reads acts now.** A speed or voice change lets the current sentence finish. A skip or jump happens immediately. Playback never cuts off mid-sentence.
+- **Never lose your place.** The main shortcut only starts or pauses, so a stray press is undone by pressing it again. Only an explicit Stop reading or Read this tab instead ends a reading.
+- **Look, don't touch.** Highlighting never changes the page's DOM, and page CSS can't restyle Lector's controls.
+- **The voice doesn't know about Safari.** The engine, player and session run headless, with no Safari or AppKit imports, so they're testable alone and a later PDF reader can reuse them.
+
+### Stack
+
+- **App:** Python 3.12, managed by `uv`. Kokoro-82M on the CPU (`kokoro`, with torch and spaCy), audio through `sounddevice`, and PyObjC for `NSAppleScript` and the menu bar's `NSStatusItem`.
+- **Page script:** TypeScript, bundled by esbuild into a single script the app injects. It uses `Intl.Segmenter` and the CSS Custom Highlight API, and its UI lives in a shadow root.
+- **Checks:** pytest, ruff and basedpyright for Python; tsc, Biome and Playwright (WebKit) for the page script.
+- **Runs on:** macOS 15 on Apple Silicon, Safari with Settings ▸ Developer ▸ "Allow JavaScript from Apple Events" turned on. Installed as a per-user login item, not a bundled `.app`.
+
+### Roadmap
+
+Development proceeds in phases, each its own spec → plan → build cycle: **Read the front tab**, then **Reading any article**, then **Menu bar app**. See [docs/roadmap.md](docs/roadmap.md). How we work: [AGENTS.md](AGENTS.md).
+
+## Development
+
+<!-- Filled in by the first phase's skeleton slice: install, run, test, lint, format. -->
