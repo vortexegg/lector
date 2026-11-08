@@ -1,0 +1,11 @@
+[project]
+name = "tick-under-load"
+version = "0.1.0"
+requires-python = ">=3.15"
+dependencies = [
+    "kokoro>=0.9.4",
+    "misaki[en]>=0.9.4",
+    "numpy>=2",
+    "pyobjc-framework-cocoa>=13.0",
+    "sounddevice>=0.5.6",
+]
