@@ -1,0 +1,13 @@
+{
+  "name": "lector-page-script",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p .",
+    "check": "tsc -p . --noEmit",
+    "lint": "biome check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.6",
+    "typescript": "7.0.2"
+  }
+}
