@@ -77,7 +77,12 @@ This is a **review-gated** collaboration, not autonomous implementation: the age
 ## Stack notes
 
 - **kokoro's `<3.13` is ignored on purpose.** `kokoro` and `misaki` 0.9.4 declare `requires-python <3.13`, but uv ignores upper bounds on dependencies' `requires-python`, and kokoro works on 3.15 (checked 2026-11-07). If a plain `pip install` ever refuses the project, that bound is why.
-- **espeak-ng breaks at long paths.** misaki's espeak-ng fallback ignores its data path when the virtual environment's path is long (~170 characters failed, ~100 worked) and exits with status 1, no traceback. Scratch copies must keep their virtual environment at a short path (for example via `UV_PROJECT_ENVIRONMENT`).
+- **espeak-ng breaks at long paths.** misaki's espeak-ng fallback ignores its data path when the virtual environment's path is long (~170 characters failed, ~100 worked) and exits with status 1, no traceback. Scratch copies set `UV_PROJECT_ENVIRONMENT=$HOME/.cache/lector/scratch-venv` (verified: espeak's data path is then 106 characters).
+- **The page script compiles on `uv sync` and `uv run`.** `hatch_build.py` runs `npm run build`, and `tool.uv.cache-keys` makes uv reinstall the package when `page/**/*.ts`, `tsconfig.json` or `package-lock.json` changes. Running `.venv/bin/python` directly skips that, so use `uv run`. `npm ci` has to come before `uv sync`.
+- **An empty directory imports as a package.** Python treats a directory with no `__init__.py` as a namespace package, so a red step that expects `ImportError` only fails if the directory doesn't exist yet. Don't pre-create package directories in scratch.
+- **Biome 2.6 wants `"preset": "recommended"`**, not `"recommended": true`; `biome migrate` rewrites the old form.
+- **pytest-playwright 0.10.0 trips a pytest 9.2 deprecation** in its own `base_url` fixture; `pyproject.toml` filters exactly that warning. Drop the filter when upstream fixes it.
+- **`ruff format --check` counts Markdown files** as well as Python, so its "N files already formatted" total moves when a doc is added. Compare it against a scratch copy at the same commit, not against an older figure.
 - **Set `HF_HUB_OFFLINE=1` before loading Kokoro.** Otherwise a warm start contacts the Hugging Face Hub, even with the weights cached.
 - **Register run-loop timers in `NSRunLoopCommonModes`.** A default-mode timer stalls while a menu is open.
 - **Flush stdout before `AppHelper.stopEventLoop()`.** AppKit's terminate path calls C `exit()`, which skips Python's buffer flush.

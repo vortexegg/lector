@@ -48,4 +48,23 @@ Development proceeds in phases, each its own spec → plan → build cycle: **Re
 
 ## Development
 
-<!-- Filled in by the first phase's skeleton slice: install, run, test, lint, format. -->
+Needs macOS 15 on Apple Silicon, [uv](https://docs.astral.sh/uv/), and Node with npm (for the page script's compiler; Lector never runs it).
+
+```bash
+npm ci                              # TypeScript and Biome
+uv sync                             # Python 3.15, the dependencies, and the compiled page script
+uv run playwright install webkit    # once per machine: the WebKit build the page tests use
+```
+
+`uv sync` compiles `page/page_script.ts` into `src/lector/safari/page_script.js` (gitignored) through `hatch_build.py`, and `uv run` recompiles it after any change under `page/`. Run `npm ci` before `uv sync`; the build stops with a message if you don't.
+
+The gates, all green before every commit:
+
+```bash
+uv run pytest                 # Python tests, and the page-script tests in WebKit
+uv run ruff check
+uv run ruff format --check
+uv run basedpyright
+npm run check                 # tsc
+npm run lint                  # Biome
+```
