@@ -1,0 +1,149 @@
+# Lector Phase 1 — Read the front tab
+
+Status: design agreed 2026-11-07 (brainstormed through `start-phase`); slice index at [../plans/2026-11-07-lector-phase1-slices.md](../plans/2026-11-07-lector-phase1-slices.md).
+
+Companion documents: [roadmap](../../roadmap.md), [the product design](2026-11-07-lector-design.md) (the owner's behaviour decisions: shortcuts, the next-sentence rule, the popover, the menu; this spec cites its sections as "design §N"), [AGENTS.md](../../../AGENTS.md), and the prototypes: [kokoro-voice](../../../prototypes/kokoro-voice/README.md), [safari-ui](../../../prototypes/safari-ui/README.md), [tick-under-load](../../../prototypes/tick-under-load/README.md).
+
+## 1. Purpose and scope
+
+The thinnest real Lector: a terminal command that reads the article in the front Safari tab aloud with Kokoro, highlights the sentence being spoken, and takes the ⌥-keys on the page. It proves the whole chain on a real page with production code (engine, player, session, tick, bridge, page script and the page–app contract) and sets the structure the later phases extend. It inherits mechanisms from the prototypes, not their code.
+
+In scope:
+
+- **Project skeleton:** Python 3.15 package via `uv` and hatchling; the TypeScript page script compiled into the package at install time; the six gates; the README's *Development* section.
+- **Session:** the reading state machine with every rule in design §5.3–5.4 (roadmap: the headless core).
+- **Engine:** Kokoro on the CPU on a worker thread, read-ahead, a cache, offline at run time.
+- **Player:** one sentence buffer at a time through `sounddevice`, pause as silence.
+- **Page script:** extraction (the prototype's heuristic), sentences, the sentence highlight, the ⌥-keys, `destroy`.
+- **The tick and the bridge:** an AppKit-hosted 40 ms tick that drives Safari and the session.
+- **`lector read`:** the terminal command, with `--voice`, `--speed` and `--changes`.
+
+## 2. Guiding principles
+
+All five project principles in [AGENTS.md](../../../AGENTS.md) apply. This phase leans hardest on three:
+
+- **The voice doesn't know about Safari.** The engine, player and session form `lector.core`, which imports nothing from Safari, AppKit or PyObjC. A test enforces it (§4.2).
+- **How it reads waits; where it reads acts now.** The session implements this rule in full now, including the voice change the page can't send yet, because every later front end relies on it.
+- **Look, don't touch.** The page script changes no page DOM, and `destroy` leaves the page as it found it; a test compares the DOM before and after.
+
+Phase-specific:
+
+- **Functional core, imperative shell.** The session is a pure function from (state, event) to (state, actions). Threads, audio, Safari and time live in the shell around it.
+- **One thread owns state.** The main thread runs the tick and is the only thread that touches the session or calls Safari. The synth and audio threads talk to it through queues and published values only.
+
+## 3. Context: what shaped the design
+
+- **The tick spike** ([prototypes/tick-under-load](../../../prototypes/tick-under-load/README.md)): a 40 ms `NSTimer` in the common run-loop modes held p50 40.0 ms, max 45.5 ms, none over 60 ms, while Kokoro generated on a worker thread (RTF 0.15 median) and an audio callback ran, menu open included. A default-mode timer fired 20 of ~100 times while a menu was open. `do JavaScript` in-process took 3.6–4.8 ms p50, ~25 ms worst case. **Adopted:** one process, three threads, timers in common modes.
+- **The Python version spike:** kokoro 0.9.4 synthesizes correctly with word timings on 3.12–3.15, because uv ignores its `<3.13` upper bound; every compiled dependency ships `cp315` macOS wheels. **Adopted:** Python 3.15.
+- **Offline:** a warm start contacts the Hugging Face Hub unless `HF_HUB_OFFLINE=1`; with it set, load time is unchanged (~4.6 s). On first run in a new environment misaki fetches `en_core_web_sm` from GitHub. **Adopted:** set `HF_HUB_OFFLINE=1` before importing Kokoro; declare `en_core_web_sm` as a dependency so `uv sync` installs it.
+- **espeak-ng and long paths:** misaki's espeak fallback ignores its data path when the virtual environment's path is long (~170 characters failed, ~100 worked) and exits with status 1. **Adopted:** scratch verification keeps its virtual environment at a short path.
+- **The page script's language** (owner, after walking through the options): TypeScript, compiled into the Python package. Plain JavaScript with JSDoc types checked by `tsc` was verified to work with TypeScript 7 and set aside; committing the compiled file and compiling at startup were rejected (roadmap note of 2026-11-07).
+- **The contract across languages** (owner): types written by hand on both sides, checked against shared example messages. Generating either side from a schema was rejected as machinery for a dozen message shapes.
+- **Page tests run under pytest** through Python Playwright, not `@playwright/test`, so one runner covers both languages and the contract examples feed the real page script.
+
+## 4. Data model and contracts
+
+No database and no settings file in this phase. Defaults for voice, speed and change mode come from the command line.
+
+### 4.1 Types, the contract and the package layout
+
+**Package layout** (the skeleton slice may adjust names; the boundary is fixed):
+
+| Path | Holds | Imports Safari/AppKit? |
+| --- | --- | --- |
+| `src/lector/core/` | session, engine, player | **Never** |
+| `src/lector/safari/` | the bridge; the compiled page script (`page_script.js`, gitignored) | Yes |
+| `src/lector/app/` | the AppKit host and the tick | Yes |
+| `src/lector/cli.py` | `lector read` | Yes |
+| `page/` | the TypeScript page script source | n/a |
+| `tests/contract/` | shared example messages (JSON) | n/a |
+| `tests/page/fixtures/` | hand-written HTML fixture pages | n/a |
+| `hatch_build.py` | the build hook that compiles `page/` | n/a |
+
+**The session** (`lector.core.session`, introduced in the session slice):
+
+- `Sentence`: `text` (exactly as on the page) and `paragraph` (block index).
+- `ReadingSettings`: `voice`, `speed` (0.5–2.0, snapped to 0.05), `changes` (`"next"` or `"now"`).
+- State: the sentence list; `current` index; `playing` / `paused` / `ended`; the voice and speed **in effect** for the sentence playing, and any **pending** voice and speed.
+- **Events:** `Command` (from the page, see below), `SentenceFinished(index)`, `AudioReady(index, voice, speed)`, `Position(seconds)` (the player's position in the current sentence, carried with commands that need it).
+- **Actions:** `Play(index, voice, speed)`, `Pause`, `Resume`, `Request(index, voice, speed, priority)`, `Cancel(stale requests)`, `End(reason)`.
+- `step(state, event) -> (state, actions)` is pure.
+
+**The engine** (`lector.core.engine`, the engine slice): a `Synth` protocol, `synthesize(text, voice, speed) -> Speech`, where `Speech` holds 24 kHz float32 audio and Kokoro's token timings (`text`, `start_s`, `end_s`, offset-corrected across chunks of a long sentence). The Kokoro implementation and a fake both satisfy it. A worker thread serves `Request`s by priority (needed-now before read-ahead), drops cancelled ones, and caches results by (index, voice, speed). Token timings are carried but unused this phase: aligning them to page offsets for the word highlight is the any-article phase's.
+
+**The player** (`lector.core.player`, the player slice): plays one `Speech` at a time from a `sounddevice` callback, writes silence while paused, and publishes its position and a finished flag for the tick to read.
+
+**The page–app contract** (the page-script slice), renamed from the prototype's `window.__listen` to `window.__lector`. TypeScript types in `page/`, matching Python types in `lector.safari`, and example messages in `tests/contract/` that both sides' tests load:
+
+- **Inject:** the bridge runs the compiled page script, which defines `window.__lector` and returns `"ok"`.
+- **Init:** `__lector.init({token})` returns `{title, sentences: [{t, p, tag}]}`: text exactly as on the page, paragraph index, element tag. `token` is a random string per reading.
+- **Tick:** `__lector.tick(state)` returns the commands queued since the last tick. The bridge wraps every call so a page without `window.__lector`, or with a different token, answers `"gone"`. `state` this phase: `{seq, cur, paused, ended, speed, playingSpeed, voice, playingVoice}`. Position and word timings join it in the any-article phase.
+- **Commands:** `toggle`, `next`, `prev`, `nextPara`, `prevPara`, `speed{delta}` (sent by the ⌥-keys this phase); `jump{i}`, `setSpeed{value}`, `voice{voice}` (in the types and the session now; first sent by the popover and ⌥-click in the any-article phase).
+- **Destroy:** `__lector.destroy()` removes the highlight, listeners and `window.__lector`.
+
+The page never initiates contact with the app (design §4.2).
+
+### 4.2 Invariants
+
+1. `lector.core` imports nothing from `AppKit`, `Foundation`, `objc` or `lector.safari` / `lector.app`. **Enforced** by a test that imports `lector.core` in a fresh interpreter and inspects `sys.modules`.
+2. Only the main thread mutates session state or calls `NSAppleScript`.
+3. A speed or voice change in `"next"` mode never interrupts the sentence playing; the new value applies from the next sentence, and read-ahead already uses it. In `"now"` mode the sentence restarts with the new value. A skip, jump or previous acts immediately in both modes.
+4. Previous: more than 1.5 s into a sentence restarts it; otherwise it moves to the sentence before (design §5.3).
+5. Every run-loop timer is registered in `NSRunLoopCommonModes`.
+6. `HF_HUB_OFFLINE=1` is set before Kokoro is imported. A warm run makes no network connections.
+7. The page's DOM is unchanged by the page script; after `destroy`, no highlight, listener or global from Lector remains.
+8. Generated audio is never written to disk.
+
+### 4.3 Ownership and the safety boundary
+
+- **The owner's Safari:** the agent never drives the owner's own windows. Its real-Safari smoke test opens a temporary window on a local fixture page, writes only silence, and closes the window. It is a script run on request, not a gate.
+- **Audible runs** and anything in the owner's windows (including the exit walk on the test article) are the owner's.
+- **Real data:** no real article is committed. Page tests use hand-written fixtures. The test article is read live in Safari, never saved.
+- **What `lector read` can touch:** the one tab it reads, through `do JavaScript`. It writes no files.
+
+## 5. Behaviour, surfaces and interaction with what exists
+
+- **Starting:** `uv run lector read [--voice af_heart] [--speed 1.0] [--changes next|now]`. It loads Kokoro (~5 s), records the front Safari window and tab, injects the page script, and starts at the first sentence. Starting at a selection is the any-article phase's.
+- **While reading:** the terminal shows one status line, for example `sentence 12 of 307 · 1.10× · af_heart · paused`, with a pending value marked. The page shows the sentence highlight (design §5.3's soft yellow). The ⌥-keys act while the page has focus: ⌥Space play/pause, ⌥← / ⌥→ sentence, ⌥↑ / ⌥↓ paragraph, ⌥− / ⌥= speed ±0.05.
+- **Ending:** a reading ends past the last sentence, on Ctrl-C, or when its page reloads, navigates or closes (the tick sees `"gone"` or a Safari error). The page script is destroyed where the page still exists, and the command exits.
+- **Known limits this phase:** dragging tabs to new positions mid-reading confuses tab addressing; no follow-along scrolling; one voice per reading.
+- **No interactive design session** is needed: the look on the page was settled in the safari-ui prototype, and the popover arrives in the any-article phase.
+
+## 6. Testing
+
+All under `uv run pytest`; nothing touches the owner's Safari or plays sound.
+
+- **Session:** pure input/output tests of every rule in §4.2 items 3–4, skips at both ends, paragraph skips, pending values, `"now"` mode, the end of the reading.
+- **Engine:** the worker, priorities, cancellation and cache against a fake synth; one real-Kokoro test synthesizing one sentence with `HF_HUB_OFFLINE=1`, skipped when the weights aren't present.
+- **Player:** the callback called directly with no device: position, pause as silence, the finished flag, a buffer boundary.
+- **Page script:** WebKit through Python Playwright on `tests/page/fixtures/`: sentence counts, paragraph indexes, highlight ranges, keys producing commands, and the DOM identical before injection and after `destroy`. `tsc` and Biome gate the source.
+- **Contract:** each example in `tests/contract/` is produced and consumed by the Python types and fed to the page script in WebKit.
+- **Tick and bridge:** the tick against a fake page and fake Safari: commands reaching the session, `"gone"` ending the reading, actions reaching engine and player.
+- **Import boundary:** invariant 1's test.
+- **Smoke test (on request, not a gate):** `scripts/` holds a muted real-Safari run on a fixture page in a temporary window.
+
+## 7. Explicitly deferred, by name — and decided against
+
+- **To the any-article phase:** the popover (with Stop reading and the voice menu); the word highlight and token alignment; follow along; ⌥-click to jump; starting at a selection; voice change mid-reading from the page; saved settings; sturdier tab identity; extraction hardening and the brickle corpus; text clean-up before synthesis; the debug panel.
+- **To the menu bar phase:** the status item and menu; the global shortcuts; launch at login; first-run checks; audio device changes mid-reading; the install step that runs setup.
+- **To the cross-cutting threads:** the security review (including macOS attributing the Automation permission to Python); downloadable release packages; the native Mac app.
+- **Decided against:** a text-file reader as this phase's target (the original design §10 outline; it proves nothing about the Safari seam); committing the compiled page script; compiling at startup; generating the contract from a schema.
+
+## 8. Exit criteria
+
+1. With the test article (`https://www.equator.org/articles/arundhati-roy-artificial-intelligence`) in the front tab, `uv run lector read` starts speaking within about a second of the model finishing loading.
+2. The sentence highlight follows the audio through the article.
+3. Every ⌥-key works on the page; a speed change in `"next"` mode lets the current sentence finish; `--changes now` restarts it; previous follows the 1.5 s rule.
+4. The reading ends cleanly at the last sentence, on Ctrl-C, and on reload, navigation and closing the tab, and the page is left as it was.
+5. A warm run makes no network connections, checked by watching the process's connections during a reading.
+6. `lector.core` passes the import-boundary test.
+7. All six gates are green.
+
+## 9. Open questions deferred to their slices
+
+- **The skeleton slice:** whether hatchling's build hook plus uv's `cache-keys` recompiles the page script on `uv sync` and `uv run` after a TypeScript change (fallback: an explicit `npm run build`, run by the test suite, plus a startup staleness check); `tsc` alone or esbuild for the compile; how scratch copies get a short virtual-environment path; installing Playwright's WebKit.
+- **The engine slice:** the read-ahead depth (the prototype used three) and cache eviction for a 300-sentence article; how a long sentence's chunks join.
+- **The player slice:** the callback block size, and how the finished flag crosses threads.
+- **The page-script slice:** which parts of the prototype's extraction heuristic to keep verbatim; how the fixtures cover headings, lists and blockquotes.
+- **The tick-shell slice:** how the CLI's Ctrl-C reaches the AppKit run loop cleanly; the terminal status line's redraw.
+- **The bridge slice:** the exact `"gone"` wrapper and the Safari error codes that mean the tab closed.

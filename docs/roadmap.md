@@ -15,7 +15,9 @@ Last updated: 2026-11-07 (written by `start-project`)
 
 ## Phases
 
-### Phase 1 — Read the front tab
+### Phase 1 — Read the front tab (in progress)
+
+**Design spec:** [superpowers/specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](superpowers/specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md) · **Slice index:** [superpowers/plans/2026-11-07-lector-phase1-slices.md](superpowers/plans/2026-11-07-lector-phase1-slices.md)
 
 The thinnest real version of Lector: a terminal command that reads the article in the front Safari tab aloud, with a sentence highlight and keyboard control on the page. It comes first because it proves the whole chain on real pages (engine, session, bridge, page script, and the page–app contract) using the mechanisms the prototypes already showed work. It also confronts the threading question (§8.2 of the design) while the session and bridge are still being shaped, not after.
 
