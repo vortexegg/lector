@@ -28,5 +28,3 @@ node_modules/
 
 # The compiled page script: built into the package by hatch_build.py, never committed
 src/lector/safari/page_script.js
-
-# Add further language-specific ignores in the skeleton slice.
