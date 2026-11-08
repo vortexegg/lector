@@ -46,13 +46,13 @@ Specifically checked, rather than assumed:
 
 The package `lector` with its three subpackages, and the test that keeps `lector.core` free of Safari and AppKit code (spec §4.2 invariant 1). It guards an empty package today; it starts earning its keep when the engine and session arrive.
 
-- [ ] **Step 1: Pin Python** in `.python-version`
+- [x] **Step 1: Pin Python** in `.python-version`
 
 ```text
 3.15
 ```
 
-- [ ] **Step 2: The project file** in `pyproject.toml`
+- [x] **Step 2: The project file** in `pyproject.toml`
 
 ```toml
 [project]
@@ -95,7 +95,7 @@ typeCheckingMode = "standard"
 testpaths = ["tests"]
 ```
 
-- [ ] **Step 3: Ignore the tool caches** — append to `.gitignore`
+- [x] **Step 3: Ignore the tool caches** — append to `.gitignore`
 
 ```gitignore
 
@@ -104,13 +104,13 @@ testpaths = ["tests"]
 .ruff_cache/
 ```
 
-- [ ] **Step 4: The package root** in `src/lector/__init__.py`
+- [x] **Step 4: The package root** in `src/lector/__init__.py`
 
 ```python
 """Lector reads the front Safari article aloud with a local Kokoro voice."""
 ```
 
-- [ ] **Step 5: Write the failing test** in `tests/test_import_boundary.py`
+- [x] **Step 5: Write the failing test** in `tests/test_import_boundary.py`
 
 ```python
 import subprocess
@@ -133,12 +133,12 @@ def test_core_imports_no_safari_or_appkit_code() -> None:
     assert result.stdout.strip() == ""
 ```
 
-- [ ] **Step 6: Install, run it and watch it fail**
+- [x] **Step 6: Install, run it and watch it fail**
 
 Run: `uv sync`, then `uv run pytest`
 Expected: FAIL, `subprocess.CalledProcessError: … returned non-zero exit status 1` (the probe can't import `lector.core`), `1 failed`
 
-- [ ] **Step 7: The core subpackage** in `src/lector/core/__init__.py`
+- [x] **Step 7: The core subpackage** in `src/lector/core/__init__.py`
 
 ```python
 """The reading engine, player and session.
@@ -148,30 +148,30 @@ headless in tests and can serve a reader other than Safari.
 """
 ```
 
-- [ ] **Step 8: The app subpackage** in `src/lector/app/__init__.py`
+- [x] **Step 8: The app subpackage** in `src/lector/app/__init__.py`
 
 ```python
 """The AppKit host that runs the tick on the main run loop."""
 ```
 
-- [ ] **Step 9: The Safari subpackage** in `src/lector/safari/__init__.py`
+- [x] **Step 9: The Safari subpackage** in `src/lector/safari/__init__.py`
 
 ```python
 """The Safari side of Lector: the bridge and the injected page script."""
 ```
 
-- [ ] **Step 10: Run the gates**
+- [x] **Step 10: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright`
 Expected: `1 passed` · `All checks passed!` · `20 files already formatted` · `0 errors, 0 warnings, 0 notes`
 
-- [ ] **Step 11: Commit (owner)** — `Add the lector Python package skeleton with the core import-boundary test` (includes the generated `uv.lock`)
+- [x] **Step 11: Commit (owner)** — `Add the lector Python package skeleton with the core import-boundary test` (includes the generated `uv.lock`)
 
 ## Task 2: The page-script toolchain
 
 TypeScript and Biome for the page script, with a trivial page script that compiles into the Python package's `safari/` directory. Nothing loads the compiled file until Task 3.
 
-- [ ] **Step 1: The Node manifest** in `package.json`
+- [x] **Step 1: The Node manifest** in `package.json`
 
 ```json
 {
@@ -189,7 +189,7 @@ TypeScript and Biome for the page script, with a trivial page script that compil
 }
 ```
 
-- [ ] **Step 2: The compiler settings** in `tsconfig.json`
+- [x] **Step 2: The compiler settings** in `tsconfig.json`
 
 ```json
 {
@@ -205,7 +205,7 @@ TypeScript and Biome for the page script, with a trivial page script that compil
 }
 ```
 
-- [ ] **Step 3: The lint and format settings** in `biome.json`
+- [x] **Step 3: The lint and format settings** in `biome.json`
 
 ```json
 {
@@ -225,7 +225,7 @@ TypeScript and Biome for the page script, with a trivial page script that compil
 }
 ```
 
-- [ ] **Step 4: Ignore Node's packages and the compiled script** — append to `.gitignore`
+- [x] **Step 4: Ignore Node's packages and the compiled script** — append to `.gitignore`
 
 ```gitignore
 
@@ -236,7 +236,7 @@ node_modules/
 src/lector/safari/page_script.js
 ```
 
-- [ ] **Step 5: A trivial page script** in `page/page_script.ts`
+- [x] **Step 5: A trivial page script** in `page/page_script.ts`
 
 ```typescript
 // The page script Lector injects into the Safari tab it reads. Running it
@@ -251,23 +251,23 @@ interface LectorPage {
 ("ok");
 ```
 
-- [ ] **Step 6: Install and compile**
+- [x] **Step 6: Install and compile**
 
 Run: `npm install`, then `npm run build`
 Expected: `added 4 packages`; `src/lector/safari/page_script.js` exists, and `git status` doesn't list it (gitignored)
 
-- [ ] **Step 7: Run the gates**
+- [x] **Step 7: Run the gates**
 
 Run: all six
 Expected: `1 passed` · `All checks passed!` · `20 files already formatted` · `0 errors, 0 warnings, 0 notes` · `tsc -p . --noEmit` with no output · `Checked 5 files … No fixes applied.`
 
-- [ ] **Step 8: Commit (owner)** — `Add the TypeScript page-script toolchain with tsc and Biome` (includes the generated `package-lock.json`)
+- [x] **Step 8: Commit (owner)** — `Add the TypeScript page-script toolchain with tsc and Biome` (includes the generated `package-lock.json`)
 
 ## Task 3: Compile the page script into the package
 
 `uv sync` compiles the TypeScript through a build hook, uv recompiles after a TypeScript change, and a WebKit test loads the compiled script from the installed package.
 
-- [ ] **Step 1: The build hook** in `hatch_build.py`
+- [x] **Step 1: The build hook** in `hatch_build.py`
 
 ```python
 """Compiles the TypeScript page script into the Python package before each wheel build."""
@@ -291,7 +291,7 @@ class PageScriptBuildHook(BuildHookInterface):
         subprocess.run([npm, "run", "build"], cwd=root, check=True)
 ```
 
-- [ ] **Step 2: Wire the hook, the cache keys and the page tests** — `pyproject.toml` becomes
+- [x] **Step 2: Wire the hook, the cache keys and the page tests** — `pyproject.toml` becomes
 
 ```toml
 [project]
@@ -358,12 +358,12 @@ filterwarnings = [
 ]
 ```
 
-- [ ] **Step 3: Install, which now compiles, and fetch WebKit**
+- [x] **Step 3: Install, which now compiles, and fetch WebKit**
 
 Run: `rm src/lector/safari/page_script.js`, then `uv sync`, then `uv run playwright install webkit`
 Expected: `page_script.js` is back in `src/lector/safari/` (written by the hook); WebKit installs into `~/Library/Caches/ms-playwright` (once per machine)
 
-- [ ] **Step 4: Write the failing test** in `tests/page/test_page_script.py`
+- [x] **Step 4: Write the failing test** in `tests/page/test_page_script.py`
 
 ```python
 from playwright.sync_api import Page
@@ -377,12 +377,12 @@ def test_compiled_page_script_defines_the_global_in_webkit(page: Page) -> None:
     assert page.evaluate("window.__lector.version") == "0.1.0"
 ```
 
-- [ ] **Step 5: Run it and watch it fail**
+- [x] **Step 5: Run it and watch it fail**
 
 Run: `uv run pytest`
 Expected: FAIL, `ImportError: cannot import name 'page_script' from 'lector.safari'`, `1 error during collection`
 
-- [ ] **Step 6: Load the compiled script** — `src/lector/safari/__init__.py` becomes
+- [x] **Step 6: Load the compiled script** — `src/lector/safari/__init__.py` becomes
 
 ```python
 """The Safari side of Lector: the bridge and the injected page script."""
@@ -395,23 +395,23 @@ def page_script() -> str:
     return files(__package__).joinpath("page_script.js").read_text(encoding="utf-8")
 ```
 
-- [ ] **Step 7: Run the gates**
+- [x] **Step 7: Run the gates**
 
 Run: all six
 Expected: `2 passed` · `All checks passed!` · `22 files already formatted` · `0 errors, 0 warnings, 0 notes` · `tsc -p . --noEmit` with no output · `Checked 5 files … No fixes applied.`
 
-- [ ] **Step 8: Check the recompile by hand**
+- [x] **Step 8: Check the recompile by hand**
 
 Run: change `version: "0.1.0"` to `version: "0.1.1"` in `page/page_script.ts`, then `uv run python -c 'from lector.safari import page_script; print(page_script())'`, then change it back and run `uv run pytest`
 Expected: uv reinstalls `lector` and prints the script with `"0.1.1"`; after the change back, `2 passed`
 
-- [ ] **Step 9: Commit (owner)** — `Compile the page script into the package on uv sync and load it in a WebKit test`
+- [x] **Step 9: Commit (owner)** — `Compile the page script into the package on uv sync and load it in a WebKit test`
 
 ## Task 4: Development docs (agent)
 
 The README's *Development* section, and what this slice learned in AGENTS.md's stack notes. Both are agent-owned docs: the agent commits them.
 
-- [ ] **Step 1: README** — replace the *Development* placeholder comment with
+- [x] **Step 1: README** — replace the *Development* placeholder comment with
 
 ````markdown
 Needs macOS 15 on Apple Silicon, [uv](https://docs.astral.sh/uv/), and Node with npm (for the page script's compiler; Lector never runs it).
@@ -436,7 +436,7 @@ npm run lint                  # Biome
 ```
 ````
 
-- [ ] **Step 2: AGENTS.md stack notes** — replace the espeak-ng bullet with the first bullet below, and add the rest after the last stack note
+- [x] **Step 2: AGENTS.md stack notes** — replace the espeak-ng bullet with the first bullet below, and add the rest after the last stack note
 
 ```markdown
 - **espeak-ng breaks at long paths.** misaki's espeak-ng fallback ignores its data path when the virtual environment's path is long (~170 characters failed, ~100 worked) and exits with status 1, no traceback. Scratch copies set `UV_PROJECT_ENVIRONMENT=$HOME/.cache/lector/scratch-venv` (verified: espeak's data path is then 106 characters).
@@ -446,18 +446,18 @@ npm run lint                  # Biome
 - **pytest-playwright 0.10.0 trips a pytest 9.2 deprecation** in its own `base_url` fixture; `pyproject.toml` filters exactly that warning. Drop the filter when upstream fixes it.
 ```
 
-- [ ] **Step 3: Commit (agent)** — `Document the development setup and the skeleton's toolchain gotchas`
+- [x] **Step 3: Commit (agent)** — `Document the development setup and the skeleton's toolchain gotchas`
 
 ## Task 5: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Amend the spec where the plan deviated from its letter (agent): §9's skeleton questions are settled (option (ii) verified, `tsc` alone, the short scratch path); the slice index's Slice 1 "Introduces" moves the runtime dependencies to the engine, player and tick-shell slices
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end (agent)
+- [x] Amend the spec where the plan deviated from its letter (agent): §9's skeleton questions are settled (option (ii) verified, `tsc` alone, the short scratch path); the slice index's Slice 1 "Introduces" moves the runtime dependencies to the engine, player and tick-shell slices
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase1-slice1-skeleton`
 
 ## Done when
 
-`npm ci` then `uv sync` on a fresh copy gives a working environment with the compiled page script in the package; a TypeScript edit is picked up by the next `uv run`; `uv run pytest` passes 2 tests (the import boundary, and the page script in WebKit); `ruff check`, `ruff format --check` (22 files), `basedpyright`, `npm run check` and `npm run lint` are all clean.
+`npm ci` then `uv sync` on a fresh copy gives a working environment with the compiled page script in the package; a TypeScript edit is picked up by the next `uv run`; `uv run pytest` passes 2 tests (the import boundary, and the page script in WebKit); `ruff check`, `ruff format --check` (23 files in the real tree: ruff counts the Markdown files too), `basedpyright`, `npm run check` and `npm run lint` are all clean.
 
 ## Self-review
 

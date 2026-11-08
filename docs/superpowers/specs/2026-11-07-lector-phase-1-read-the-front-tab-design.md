@@ -141,7 +141,7 @@ All under `uv run pytest`; nothing touches the owner's Safari or plays sound.
 
 ## 9. Open questions deferred to their slices
 
-- **The skeleton slice:** whether hatchling's build hook plus uv's `cache-keys` recompiles the page script on `uv sync` and `uv run` after a TypeScript change (fallback: an explicit `npm run build`, run by the test suite, plus a startup staleness check); `tsc` alone or esbuild for the compile; how scratch copies get a short virtual-environment path; installing Playwright's WebKit.
+- **The skeleton slice (settled 2026-11-08):** hatchling's build hook plus uv's `cache-keys` does recompile the page script on `uv sync` and `uv run` after a TypeScript change, so the fallback (explicit build, startup staleness check) isn't built; `tsc` alone compiles the page script (esbuild only if it splits into several files); scratch copies set `UV_PROJECT_ENVIRONMENT` to a short path; `uv run playwright install webkit` installs WebKit once per machine.
 - **The engine slice:** the read-ahead depth (the prototype used three) and cache eviction for a 300-sentence article; how a long sentence's chunks join.
 - **The player slice:** the callback block size, and how the finished flag crosses threads.
 - **The page-script slice:** which parts of the prototype's extraction heuristic to keep verbatim; how the fixtures cover headings, lists and blockquotes.

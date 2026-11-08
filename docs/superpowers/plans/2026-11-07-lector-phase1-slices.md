@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-07 — phase started; slice 1 next.
+Last updated: 2026-11-08 — slice 1 done; slice 2 next.
 
 ## Conventions
 
@@ -14,12 +14,15 @@ Last updated: 2026-11-07 — phase started; slice 1 next.
 
 ## Slices
 
-### Slice 1 — Skeleton
+### Slice 1 — Skeleton (_done_)
+
+- **Plan:** [2026-11-07-lector-phase1-slice1-skeleton.md](2026-11-07-lector-phase1-slice1-skeleton.md)
 
 - **Goal:** both toolchains exist and all six gates run green on trivial code, with the page script compiled into the Python package on install.
-- **Introduces:** `pyproject.toml` (Python 3.15, hatchling, the runtime and dev dependencies including `en_core_web_sm`), `.python-version`, `uv.lock`; the `src/lector/` package with empty `core/`, `safari/` and `app/` subpackages; `hatch_build.py`; `page/` with a trivial TypeScript file; `package.json`, `package-lock.json`, `tsconfig.json`, `biome.json`; Python Playwright with WebKit installed; `.gitignore` additions (the compiled page script, `node_modules/`); the README's *Development* section; the import-boundary test (spec §4.2 invariant 1).
+- **Introduces:** `pyproject.toml` (Python 3.15, hatchling, the dev dependencies; runtime dependencies land with the slices that first import them), `.python-version`, `uv.lock`; the `src/lector/` package with empty `core/`, `safari/` and `app/` subpackages; `hatch_build.py`; `page/` with a trivial TypeScript file; `package.json`, `package-lock.json`, `tsconfig.json`, `biome.json`; Python Playwright with WebKit installed; `.gitignore` additions (the compiled page script, `node_modules/`); the README's *Development* section; the import-boundary test (spec §4.2 invariant 1).
 - **Tests:** one trivial test per gate; the import-boundary test; a test that the compiled page script exists in the package and loads in WebKit.
 - **Done when:** a fresh clone gets a working environment from `npm ci` and `uv sync`; editing the TypeScript and running `uv run` picks up the change, or (on fallback) the staleness check refuses with a clear message; all gates green. Settles spec §9's skeleton questions and records the outcome in AGENTS.md's stack notes.
+- **Result (2026-11-08):** landed as planned in four tasks over commits `53c7f0d`, `dd840e0`, `ef00829` and `36d8c94`. The compile-on-`uv sync` mechanism works, so the fallback (explicit build plus a startup staleness check) wasn't built. Gates at close: `pytest` 2 passed (the import boundary, and the compiled script in WebKit), `ruff check` clean, `ruff format --check` 23 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. A fresh checkout works from `npm ci` then `uv sync`, and stops with a clear message if `npm ci` is skipped. Deviations: no runtime dependencies were added (re-homed below); the ignore blocks went into `.gitignore` above its old placeholder comment, which was then deleted; one extra stack note in AGENTS.md (ruff counts Markdown files). The plan's file counts were off by one for a reason unrelated to the code: ruff's total includes Markdown, and the plan file itself post-dated the scratch base. Re-homed: `kokoro`, `misaki` and `en_core_web_sm` to the engine slice; `sounddevice` and `numpy` to the player slice; PyObjC to the tick-shell slice; the `lector` console script to the bridge slice.
 
 ### Slice 2 — Session
 
@@ -31,14 +34,14 @@ Last updated: 2026-11-07 — phase started; slice 1 next.
 ### Slice 3 — Engine
 
 - **Goal:** sentences become audio with token timings on a worker thread, read ahead, cached, and offline.
-- **Introduces:** `lector.core.engine`: the `Synth` protocol, `Speech`, the Kokoro synth (`HF_HUB_OFFLINE=1` before import, CPU, chunk offsets for long sentences), the fake synth, the worker with priorities, cancellation and the cache.
+- **Introduces:** the dependencies `kokoro`, `misaki[en]` and `en_core_web_sm` (declared, so `uv sync` installs the spaCy model); `lector.core.engine`: the `Synth` protocol, `Speech`, the Kokoro synth (`HF_HUB_OFFLINE=1` before import, CPU, chunk offsets for long sentences), the fake synth, the worker with priorities, cancellation and the cache.
 - **Tests:** worker behaviour against the fake (priority order, cancelled requests dropped, cache hits, cache keyed by index, voice and speed); one real-Kokoro sentence offline, skipped when weights are absent.
 - **Done when:** the real test passes on the owner's Mac with networking forced off; all gates green.
 
 ### Slice 4 — Player
 
 - **Goal:** one sentence's audio plays from a callback, pauses as silence, and reports position and completion.
-- **Introduces:** `lector.core.player`: the callback player over `sounddevice`, with the device opened by a thin shell so the logic is testable without one.
+- **Introduces:** the dependencies `sounddevice` and `numpy`; `lector.core.player`: the callback player over `sounddevice`, with the device opened by a thin shell so the logic is testable without one.
 - **Tests:** the callback called directly: position advances by frames, pause writes zeros and holds position, the finished flag at the buffer's end, a block that straddles the end.
 - **Done when:** all gates green, and a muted run against the real output device opens and closes the stream cleanly.
 
@@ -52,14 +55,14 @@ Last updated: 2026-11-07 — phase started; slice 1 next.
 ### Slice 6 — Tick shell
 
 - **Goal:** an AppKit-hosted 40 ms tick drives the session, engine and player end to end against a fake page.
-- **Introduces:** `lector.app`: the AppKit host (accessory activation policy), the common-modes tick, the wiring between the main thread, the synth worker and the player, ending a reading, Ctrl-C reaching the run loop.
+- **Introduces:** the dependency `pyobjc-framework-Cocoa`; `lector.app`: the AppKit host (accessory activation policy), the common-modes tick, the wiring between the main thread, the synth worker and the player, ending a reading, Ctrl-C reaching the run loop.
 - **Tests:** the tick against a fake page and fake Safari: commands reaching the session, actions reaching the engine and player, a `"gone"` answer ending the reading, Ctrl-C shutting down cleanly.
 - **Done when:** a test run reads a fixture's sentences through the fake page with the fake synth and fake player to the end; all gates green.
 
 ### Slice 7 — Safari bridge and `lector read`
 
 - **Goal:** `uv run lector read` reads the front Safari tab aloud with the sentence highlight and the ⌥-keys.
-- **Introduces:** `lector.safari`'s bridge (in-process `NSAppleScript`, front window and tab, inject, `init`, the token-checked tick wrapper, Safari errors meaning the tab is gone, `destroy`); `lector.cli` with `--voice`, `--speed`, `--changes` and the terminal status line; the muted real-Safari smoke script in `scripts/`.
+- **Introduces:** `lector.safari`'s bridge (in-process `NSAppleScript`, front window and tab, inject, `init`, the token-checked tick wrapper, Safari errors meaning the tab is gone, `destroy`); `lector.cli` with a `lector` console script and `--voice`, `--speed`, `--changes` and the terminal status line; the muted real-Safari smoke script in `scripts/`.
 - **Tests:** the bridge's script building and answer parsing against a fake `NSAppleScript`; the smoke script run on request in a temporary window on a fixture page.
 - **Done when:** the smoke script passes; the owner hears the test article read with the highlight and keys working; all gates green.
 
