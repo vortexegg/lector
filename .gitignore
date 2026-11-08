@@ -19,4 +19,8 @@ data/
 .venv/
 __pycache__/
 
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
 # Add further language-specific ignores in the skeleton slice.
