@@ -10,6 +10,7 @@
       "pyproject.toml": "ask",
       "uv.lock": "ask",
       ".python-version": "ask",
+      ".gitignore": "ask",
       "hatch_build.py": "ask",
       "package.json": "ask",
       "package-lock.json": "ask",

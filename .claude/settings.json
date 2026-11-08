@@ -30,6 +30,7 @@
       "Edit(pyproject.toml)",
       "Edit(uv.lock)",
       "Edit(.python-version)",
+      "Edit(.gitignore)",
       "Edit(hatch_build.py)",
       "Edit(package.json)",
       "Edit(package-lock.json)",
