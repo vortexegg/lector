@@ -41,11 +41,11 @@ Lector fills that gap for one person at their desk. It reads the current Safari 
 
 ## 3. Constraints
 
-- **Fluency goal and the page script's language** were settled in `/start-project` (2026-11-07). **Owner:** no fluency goal for now. **Claude's call:** the page script is TypeScript bundled by esbuild (see the roadmap's stack-research note).
+- **Fluency goal and the page script's language** were settled on 2026-11-07. **Owner:** no fluency goal for now, and the page script is TypeScript, compiled into the Python package (see the roadmap's notes).
 
 - **Hardware and OS:** MacBook Pro, M4 Pro, 48 GB, macOS 15.8 (Sequoia). Safari on this machine supports the CSS Custom Highlight API and `Intl.Segmenter`; both were checked live.
 - **Languages the owner knows:** Python, TypeScript/JavaScript, Java, a little Rust, and no Swift or Xcode. **Owner:** the first build needs no Xcode or Swift.
-- **Python version:** 3.12 or 3.13, managed by `uv`. Kokoro's dependency stack (torch, spaCy) doesn't support the system's Python 3.15. The prototypes resolved to 3.13.15. **Correction (2026-11-07, `start-project`):** `kokoro` and `misaki` 0.9.4 declare `requires-python <3.13` on PyPI, so that claim is doubtful; the first phase's skeleton slice settles the version in scratch.
+- **Python version:** managed by `uv`. **Superseded (2026-11-07, Read the front tab `start-phase`):** this said 3.12 or 3.13, because the stack didn't support 3.15. A spike found kokoro 0.9.4 working on 3.12 through 3.15 with prebuilt wheels throughout, so the project pins 3.15. See the roadmap's Python note.
 - **Safari setting:** Settings ▸ Developer ▸ "Allow JavaScript from Apple Events" must stay on (it already is). **Owner** accepted the trade-off: any app the owner has allowed to automate Safari can run JavaScript in open pages. macOS still asks per app before allowing automation.
 - **Workflow:** the project follows the owner's agentic-workflow kit (`AGENTS.md`): phases, slices, per-file approval for functional code, and the owner commits.
 

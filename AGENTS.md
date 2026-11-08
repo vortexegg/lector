@@ -7,11 +7,11 @@ Last reviewed: 2026-11-07
 ## Project at a glance
 
 - **What it is:** a menu bar app that reads the front Safari article aloud with the Kokoro-82M voice, running entirely on the Mac, with a sentence and word highlight and controls on the page. The README has the long version; the product design is [docs/superpowers/specs/2026-11-07-lector-design.md](docs/superpowers/specs/2026-11-07-lector-design.md).
-- **Stack:** Python 3.12 via `uv` (`kokoro` on CPU, `sounddevice`, PyObjC for `NSAppleScript` and `NSStatusItem`); a TypeScript page script bundled by esbuild and injected through AppleScript `do JavaScript`; settings in a JSON file under `~/Library/Application Support/Lector/`. Runs on macOS 15, Apple Silicon, as a per-user login item.
+- **Stack:** Python 3.15 via `uv` (`kokoro` on CPU, `sounddevice`, PyObjC for `NSAppleScript` and `NSStatusItem`); a TypeScript page script, compiled into the Python package at install time (gitignored) and injected through AppleScript `do JavaScript`; settings in a JSON file under `~/Library/Application Support/Lector/`. Runs on macOS 15, Apple Silicon, as a per-user login item. Node is a development and install-from-source dependency only.
 - **Gates:** every task ends green on all of these (the agent runs them; see *Commands* below):
-  `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm test` (Playwright WebKit) · `npm run check` (tsc) · `npm run lint` (Biome). The skeleton slice creates them; until it lands, none of them exist yet.
+  `uv run pytest` (Python tests, plus the page-script tests in WebKit through Python Playwright) · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` (tsc) · `npm run lint` (Biome). The skeleton slice creates them; until it lands, none of them exist yet.
 - **Gated paths** (functional code and config; the agent edits them only through per-file approval):
-  `src/` (the Python package), `page/` (the page script), `tests/`, `scripts/`, `pyproject.toml`, `uv.lock`, `.python-version`, `package.json`, `package-lock.json`, `tsconfig.json`, `biome.json`, `playwright.config.ts`, and the two permission files.
+  `src/` (the Python package), `page/` (the page script), `tests/`, `scripts/`, `pyproject.toml`, `uv.lock`, `.python-version`, `hatch_build.py` (the page-script build hook), `package.json`, `package-lock.json`, `tsconfig.json`, `biome.json`, and the two permission files.
 - **Owner-only operations** (never the agent's to run, even with approval):
   `git push` and `git merge`; installing, loading or unloading the login item (`launchctl`); changing Safari's settings or macOS privacy grants (`defaults write`, `tccutil`); and anything that drives the owner's own Safari windows or reads the brickle database, including capturing the extraction corpus. The agent's real-Safari smoke tests open their own temporary window, run muted, and close it afterwards.
 
@@ -76,7 +76,11 @@ This is a **review-gated** collaboration, not autonomous implementation: the age
 
 ## Stack notes
 
-- **kokoro caps Python below 3.13.** `kokoro` and `misaki` 0.9.4 declare `requires-python <3.13` on PyPI, and the system Python is 3.15. Pin the project's Python with `uv`; don't let it float to whatever is installed.
+- **kokoro's `<3.13` is ignored on purpose.** `kokoro` and `misaki` 0.9.4 declare `requires-python <3.13`, but uv ignores upper bounds on dependencies' `requires-python`, and kokoro works on 3.15 (checked 2026-11-07). If a plain `pip install` ever refuses the project, that bound is why.
+- **espeak-ng breaks at long paths.** misaki's espeak-ng fallback ignores its data path when the virtual environment's path is long (~170 characters failed, ~100 worked) and exits with status 1, no traceback. Scratch copies must keep their virtual environment at a short path (for example via `UV_PROJECT_ENVIRONMENT`).
+- **Set `HF_HUB_OFFLINE=1` before loading Kokoro.** Otherwise a warm start contacts the Hugging Face Hub, even with the weights cached.
+- **Register run-loop timers in `NSRunLoopCommonModes`.** A default-mode timer stalls while a menu is open.
+- **Flush stdout before `AppHelper.stopEventLoop()`.** AppKit's terminate path calls C `exit()`, which skips Python's buffer flush.
 - **`NSAppleScript` is not thread-safe.** Two threads calling it at once fail with error -1751. Every Safari call goes through one thread, the main run loop's.
 - **Use in-process `NSAppleScript`, not `osascript`.** In-process calls take ~2–3 ms; shelling out to `osascript` takes ~120 ms, too slow for a 40 ms tick.
 - **Kokoro runs on the CPU.** MPS was slower than CPU for sentence-sized input on the M4 Pro.

@@ -37,9 +37,9 @@ Nothing free and local does this in Safari (surveyed November 2026):
 
 ### Stack
 
-- **App:** Python 3.12, managed by `uv`. Kokoro-82M on the CPU (`kokoro`, with torch and spaCy), audio through `sounddevice`, and PyObjC for `NSAppleScript` and the menu bar's `NSStatusItem`.
-- **Page script:** TypeScript, bundled by esbuild into a single script the app injects. It uses `Intl.Segmenter` and the CSS Custom Highlight API, and its UI lives in a shadow root.
-- **Checks:** pytest, ruff and basedpyright for Python; tsc, Biome and Playwright (WebKit) for the page script.
+- **App:** Python 3.15, managed by `uv`. Kokoro-82M on the CPU (`kokoro`, with torch and spaCy), audio through `sounddevice`, and PyObjC for `NSAppleScript` and the menu bar's `NSStatusItem`.
+- **Page script:** TypeScript, compiled to JavaScript inside the Python package when it's installed; the app injects that file into the page. It uses `Intl.Segmenter` and the CSS Custom Highlight API, and its UI lives in a shadow root. Node is needed to develop or install from source, never to run.
+- **Checks:** pytest (including the page-script tests, run in WebKit through Playwright), ruff and basedpyright for Python; tsc and Biome for the page script.
 - **Runs on:** macOS 15 on Apple Silicon, Safari with Settings ▸ Developer ▸ "Allow JavaScript from Apple Events" turned on. Installed as a per-user login item, not a bundled `.app`.
 
 ### Roadmap
