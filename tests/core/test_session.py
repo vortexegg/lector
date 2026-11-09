@@ -5,6 +5,7 @@ import pytest
 from lector.core.session import (
     Action,
     AudioReady,
+    ChangeSpeed,
     CommandGiven,
     End,
     Jump,
@@ -20,6 +21,8 @@ from lector.core.session import (
     Resume,
     Sentence,
     SentenceFinished,
+    SetSpeed,
+    SetVoice,
     Stop,
     Synthesize,
     Toggle,
@@ -39,8 +42,10 @@ def rendition(index: int, speed: float = 1.0, voice: str = "af_heart") -> Rendit
     return Rendition(index, voice, speed)
 
 
-def renditions(first: int, last: int, speed: float = 1.0) -> tuple[Rendition, ...]:
-    return tuple(rendition(i, speed) for i in range(first, last + 1))
+def renditions(
+    first: int, last: int, speed: float = 1.0, voice: str = "af_heart"
+) -> tuple[Rendition, ...]:
+    return tuple(rendition(i, speed, voice) for i in range(first, last + 1))
 
 
 def playing_at(index: int, *paragraphs: int) -> Reading:
@@ -234,3 +239,92 @@ def test_jump_reads_from_there_and_resumes_a_paused_reading() -> None:
 def test_jump_out_of_range_goes_to_the_nearest_end(index: int, expected: int) -> None:
     reading, _ = step(playing_at(1, 0, 0, 0), CommandGiven(Jump(index)))
     assert reading.current == expected
+
+
+def now_mode(reading: Reading) -> Reading:
+    return replace(reading, settings=replace(reading.settings, changes="now"))
+
+
+@pytest.mark.parametrize(("given", "snapped"), [(1.03, 1.05), (3.0, 2.0), (0.1, 0.5)])
+def test_start_snaps_the_speed_to_a_step_within_the_limits(given: float, snapped: float) -> None:
+    reading, _ = start(sentences(0), ReadingSettings(voice="af_heart", speed=given))
+    assert reading.settings.speed == snapped
+
+
+def test_a_speed_change_lets_the_current_sentence_finish() -> None:
+    reading, actions = step(playing_at(0, 0, 0, 0, 0, 0), CommandGiven(ChangeSpeed(0.05)))
+    assert (reading.loaded, reading.settings.speed) == (rendition(0), 1.05)
+    assert actions == (Synthesize(None, renditions(1, 3, speed=1.05)),)
+
+
+def test_the_next_sentence_plays_at_the_pending_speed() -> None:
+    reading, _ = step(playing_at(0, 0, 0, 0), CommandGiven(ChangeSpeed(0.05)))
+    reading, actions = step(reading, SentenceFinished(rendition(0)))
+    assert actions == (Synthesize(rendition(1, speed=1.05), (rendition(2, speed=1.05),)),)
+    reading, actions = step(reading, AudioReady(rendition(1, speed=1.05)))
+    assert actions[0] == Play(rendition(1, speed=1.05))
+
+
+def test_changing_back_to_the_playing_speed_clears_the_pending_change() -> None:
+    reading, _ = step(playing_at(0, 0, 0, 0, 0, 0), CommandGiven(ChangeSpeed(0.05)))
+    reading, actions = step(reading, CommandGiven(ChangeSpeed(-0.05)))
+    assert reading.settings == SETTINGS
+    assert actions == (Synthesize(None, renditions(1, 3)),)
+
+
+def test_repeated_speed_steps_land_exactly_on_the_step() -> None:
+    reading = playing_at(0, 0)
+    for _ in range(10):
+        reading, _ = step(reading, CommandGiven(ChangeSpeed(0.05)))
+    assert reading.settings.speed == 1.5
+
+
+def test_a_speed_change_past_the_limit_does_nothing() -> None:
+    reading = replace(playing_at(0, 0, 0), settings=replace(SETTINGS, speed=2.0))
+    assert step(reading, CommandGiven(ChangeSpeed(0.05))) == (reading, ())
+
+
+def test_set_speed_snaps_to_a_step() -> None:
+    reading, _ = step(playing_at(0, 0), CommandGiven(SetSpeed(1.23)))
+    assert reading.settings.speed == 1.25
+
+
+def test_a_voice_change_lets_the_current_sentence_finish() -> None:
+    reading, actions = step(playing_at(0, 0, 0, 0, 0, 0), CommandGiven(SetVoice("bf_emma")))
+    assert (reading.loaded, reading.settings.voice) == (rendition(0), "bf_emma")
+    assert actions == (Synthesize(None, renditions(1, 3, voice="bf_emma")),)
+
+
+def test_a_skip_with_a_change_pending_uses_the_new_value() -> None:
+    reading, _ = step(playing_at(0, 0, 0, 0), CommandGiven(ChangeSpeed(0.05)))
+    _, actions = step(reading, CommandGiven(NextSentence()))
+    assert actions == (Stop(), Synthesize(rendition(1, speed=1.05), (rendition(2, speed=1.05),)))
+
+
+def test_a_change_while_the_sentence_waits_for_audio_applies_to_it() -> None:
+    reading, _ = start(sentences(0, 0, 0, 0, 0), SETTINGS)
+    _, actions = step(reading, CommandGiven(ChangeSpeed(0.05)))
+    assert actions == (Synthesize(rendition(0, speed=1.05), renditions(1, 3, speed=1.05)),)
+
+
+def test_now_mode_restarts_the_sentence_at_the_new_speed() -> None:
+    reading = now_mode(playing_at(0, 0, 0, 0, 0, 0))
+    reading, actions = step(reading, CommandGiven(ChangeSpeed(0.05)))
+    assert (reading.current, reading.loaded) == (0, None)
+    assert actions == (Stop(), Synthesize(rendition(0, speed=1.05), renditions(1, 3, speed=1.05)))
+
+
+def test_now_mode_restarts_the_sentence_in_the_new_voice() -> None:
+    reading = now_mode(playing_at(0, 0, 0))
+    _, actions = step(reading, CommandGiven(SetVoice("bf_emma")))
+    assert actions == (
+        Stop(),
+        Synthesize(rendition(0, voice="bf_emma"), (rendition(1, voice="bf_emma"),)),
+    )
+
+
+def test_now_mode_while_paused_restarts_and_stays_paused() -> None:
+    reading = replace(now_mode(playing_at(0, 0, 0)), status="paused")
+    reading, actions = step(reading, CommandGiven(ChangeSpeed(0.05)))
+    assert (reading.status, reading.loaded) == ("paused", None)
+    assert actions[0] == Stop()

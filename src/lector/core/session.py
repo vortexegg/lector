@@ -15,6 +15,8 @@ type Status = Literal["playing", "paused", "ended"]
 READ_AHEAD = 3
 # Going back from further into a sentence than this restarts it instead.
 RESTART_AFTER_S = 1.5
+MIN_SPEED = 0.5
+MAX_SPEED = 2.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,7 +89,32 @@ class Jump:
     index: int
 
 
-type Command = Toggle | NextSentence | PreviousSentence | NextParagraph | PreviousParagraph | Jump
+@dataclass(frozen=True, slots=True)
+class ChangeSpeed:
+    delta: float
+
+
+@dataclass(frozen=True, slots=True)
+class SetSpeed:
+    value: float
+
+
+@dataclass(frozen=True, slots=True)
+class SetVoice:
+    voice: str
+
+
+type Command = (
+    Toggle
+    | NextSentence
+    | PreviousSentence
+    | NextParagraph
+    | PreviousParagraph
+    | Jump
+    | ChangeSpeed
+    | SetSpeed
+    | SetVoice
+)
 
 
 # Events
@@ -160,7 +187,8 @@ def start(
 ) -> tuple[Reading, tuple[Action, ...]]:
     if not sentences:
         raise ValueError("a reading needs at least one sentence")
-    reading = Reading(sentences=sentences, settings=settings)
+    snapped = replace(settings, speed=_snap_speed(settings.speed))
+    reading = Reading(sentences=sentences, settings=snapped)
     return reading, (_wanted(reading),)
 
 
@@ -217,6 +245,30 @@ def _command(
             if after.status == "paused":
                 return replace(after, status="playing"), (*actions, Resume())
             return after, actions
+        case ChangeSpeed(delta):
+            speed = _snap_speed(reading.settings.speed + delta)
+            return _change(reading, replace(reading.settings, speed=speed))
+        case SetSpeed(value):
+            return _change(reading, replace(reading.settings, speed=_snap_speed(value)))
+        case SetVoice(voice):
+            return _change(reading, replace(reading.settings, voice=voice))
+
+
+def _change(reading: Reading, settings: ReadingSettings) -> tuple[Reading, tuple[Action, ...]]:
+    """Take new settings: from the next sentence, or in "now" mode by restarting this one.
+    A sentence still waiting for its audio takes them at once either way."""
+    if settings == reading.settings:
+        return reading, ()
+    after = replace(reading, settings=settings)
+    if settings.changes == "now" and reading.loaded is not None:
+        return _go(after, after.current)
+    return after, ()
+
+
+def _snap_speed(speed: float) -> float:
+    """Round to the nearest 0.05 and clamp to the speed limits. Dividing by 20 keeps each
+    step exact, where multiplying by 0.05 gives 23 * 0.05 == 1.1500000000000001."""
+    return min(MAX_SPEED, max(MIN_SPEED, round(speed * 20) / 20))
 
 
 def _go(reading: Reading, index: int) -> tuple[Reading, tuple[Action, ...]]:
