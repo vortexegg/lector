@@ -73,3 +73,5 @@ uv run basedpyright
 npm run check                 # tsc
 npm run lint                  # Biome
 ```
+
+To hear the voice engine before `lector read` exists, run `uv run --with sounddevice scripts/listen.py`. It speaks a sample, or your own text (`"Some text." --voice af_bella --speed 1.1`), through the default output device.
