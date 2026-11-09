@@ -5,14 +5,24 @@ import pytest
 from lector.core.session import (
     Action,
     AudioReady,
+    CommandGiven,
     End,
+    Jump,
+    NextParagraph,
+    NextSentence,
+    Pause,
     Play,
+    PreviousParagraph,
+    PreviousSentence,
     Reading,
     ReadingSettings,
     Rendition,
+    Resume,
     Sentence,
     SentenceFinished,
+    Stop,
     Synthesize,
+    Toggle,
     start,
     step,
 )
@@ -102,6 +112,7 @@ def test_an_ended_reading_ignores_everything() -> None:
     reading = replace(playing_at(0, 0), status="ended", loaded=None)
     assert step(reading, AudioReady(rendition(0))) == (reading, ())
     assert step(reading, SentenceFinished(rendition(0))) == (reading, ())
+    assert step(reading, CommandGiven(Toggle())) == (reading, ())
 
 
 def test_a_reading_plays_front_to_back() -> None:
@@ -124,3 +135,102 @@ def _reply(actions: tuple[Action, ...]) -> AudioReady | SentenceFinished:
             case _:
                 pass
     raise AssertionError(f"nothing to answer in {actions}")
+
+
+def test_toggle_pauses_a_playing_reading() -> None:
+    reading, actions = step(playing_at(0, 0, 0), CommandGiven(Toggle()))
+    assert (reading.status, actions) == ("paused", (Pause(),))
+
+
+def test_toggle_resumes_a_paused_reading() -> None:
+    reading, actions = step(replace(playing_at(0, 0, 0), status="paused"), CommandGiven(Toggle()))
+    assert (reading.status, actions) == ("playing", (Resume(),))
+
+
+def test_audio_arriving_while_paused_is_loaded_and_stays_paused() -> None:
+    reading, _ = start(sentences(0, 0), SETTINGS)
+    reading, _ = step(reading, CommandGiven(Toggle()))
+    reading, actions = step(reading, AudioReady(rendition(0)))
+    assert (reading.status, reading.loaded) == ("paused", rendition(0))
+    assert actions[0] == Play(rendition(0))
+
+
+def test_next_sentence_drops_the_audio_and_asks_for_the_next() -> None:
+    reading, actions = step(playing_at(1, 0, 0, 0, 0, 0, 0), CommandGiven(NextSentence()))
+    assert (reading.current, reading.loaded) == (2, None)
+    assert actions == (Stop(), Synthesize(rendition(2), renditions(3, 5)))
+
+
+def test_next_sentence_on_the_last_does_nothing() -> None:
+    reading = playing_at(2, 0, 0, 0)
+    assert step(reading, CommandGiven(NextSentence())) == (reading, ())
+
+
+def test_a_skip_while_paused_stays_paused() -> None:
+    paused = replace(playing_at(0, 0, 0, 0), status="paused")
+    reading, _ = step(paused, CommandGiven(NextSentence()))
+    assert (reading.current, reading.status) == (1, "paused")
+
+
+@pytest.mark.parametrize(
+    ("current", "position_s", "expected"),
+    [
+        (2, 0.4, 1),  # early in a sentence: the one before
+        (2, 1.5, 1),  # exactly 1.5 s is not "more than"
+        (2, 1.6, 2),  # past 1.5 s: restart this one
+        (0, 0.4, 0),  # nothing before the first: restart it
+    ],
+)
+def test_previous_sentence_follows_the_restart_rule(
+    current: int, position_s: float, expected: int
+) -> None:
+    command = CommandGiven(PreviousSentence(), position_s)
+    reading, actions = step(playing_at(current, 0, 0, 0, 0), command)
+    assert (reading.current, reading.loaded) == (expected, None)
+    assert actions[0] == Stop()
+
+
+def test_restarting_a_sentence_asks_for_it_again() -> None:
+    _, actions = step(playing_at(1, 0, 0, 0), CommandGiven(PreviousSentence(), 3.0))
+    assert actions == (Stop(), Synthesize(rendition(1), (rendition(2),)))
+
+
+def test_next_paragraph_goes_to_the_start_of_the_next() -> None:
+    reading, _ = step(playing_at(0, 0, 0, 1, 1, 2), CommandGiven(NextParagraph()))
+    assert reading.current == 2
+
+
+def test_next_paragraph_in_the_last_paragraph_does_nothing() -> None:
+    reading = playing_at(2, 0, 0, 1, 1)
+    assert step(reading, CommandGiven(NextParagraph())) == (reading, ())
+
+
+@pytest.mark.parametrize(
+    ("current", "position_s", "expected"),
+    [
+        (4, 0.2, 2),  # mid-paragraph: this paragraph's start
+        (2, 0.4, 0),  # early in a paragraph's first sentence: the paragraph before
+        (2, 2.0, 2),  # past 1.5 s into a paragraph's first sentence: restart the paragraph
+        (0, 0.4, 0),  # nothing before the first paragraph: restart it
+    ],
+)
+def test_previous_paragraph_follows_the_restart_rule(
+    current: int, position_s: float, expected: int
+) -> None:
+    command = CommandGiven(PreviousParagraph(), position_s)
+    reading, actions = step(playing_at(current, 0, 0, 1, 1, 1), command)
+    assert (reading.current, reading.loaded) == (expected, None)
+    assert actions[0] == Stop()
+
+
+def test_jump_reads_from_there_and_resumes_a_paused_reading() -> None:
+    paused = replace(playing_at(0, 0, 0, 0, 0, 0, 0), status="paused")
+    reading, actions = step(paused, CommandGiven(Jump(3)))
+    assert (reading.current, reading.status) == (3, "playing")
+    assert actions == (Stop(), Resume(), Synthesize(rendition(3), renditions(4, 5)))
+
+
+@pytest.mark.parametrize(("index", "expected"), [(99, 2), (-5, 0)])
+def test_jump_out_of_range_goes_to_the_nearest_end(index: int, expected: int) -> None:
+    reading, _ = step(playing_at(1, 0, 0, 0), CommandGiven(Jump(index)))
+    assert reading.current == expected

@@ -13,6 +13,8 @@ type Status = Literal["playing", "paused", "ended"]
 
 # How many sentences past the current one to have synthesized in advance.
 READ_AHEAD = 3
+# Going back from further into a sentence than this restarts it instead.
+RESTART_AFTER_S = 1.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +52,52 @@ class Reading:
     loaded: Rendition | None = None
 
 
+# Commands, from the page or any later control
+
+
+@dataclass(frozen=True, slots=True)
+class Toggle:
+    """Pause if playing, play if paused."""
+
+
+@dataclass(frozen=True, slots=True)
+class NextSentence:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class PreviousSentence:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class NextParagraph:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class PreviousParagraph:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class Jump:
+    """Read from this sentence on, resuming if paused."""
+
+    index: int
+
+
+type Command = Toggle | NextSentence | PreviousSentence | NextParagraph | PreviousParagraph | Jump
+
+
 # Events
+
+
+@dataclass(frozen=True, slots=True)
+class CommandGiven:
+    command: Command
+    # How far into the current sentence the player was, for going back.
+    position_s: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,7 +110,7 @@ class SentenceFinished:
     rendition: Rendition
 
 
-type Event = AudioReady | SentenceFinished
+type Event = CommandGiven | AudioReady | SentenceFinished
 
 
 # Actions
@@ -74,6 +121,21 @@ class Play:
     """Load this audio into the player from its start. A paused player stays paused."""
 
     rendition: Rendition
+
+
+@dataclass(frozen=True, slots=True)
+class Stop:
+    """Silence the player and drop its audio."""
+
+
+@dataclass(frozen=True, slots=True)
+class Pause:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class Resume:
+    pass
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +152,7 @@ class End:
     """The reading is over."""
 
 
-type Action = Play | Synthesize | End
+type Action = Play | Stop | Pause | Resume | Synthesize | End
 
 
 def start(
@@ -106,6 +168,8 @@ def step(reading: Reading, event: Event) -> tuple[Reading, tuple[Action, ...]]:
     if reading.status == "ended":
         return reading, ()
     match event:
+        case CommandGiven(command, position_s):
+            after, actions = _command(reading, command, position_s)
         case AudioReady(rendition):
             after, actions = _audio_ready(reading, rendition)
         case SentenceFinished(rendition):
@@ -123,6 +187,56 @@ def _wanted(reading: Reading) -> Synthesize:
     voice, speed = reading.settings.voice, reading.settings.speed
     ahead = tuple(Rendition(i, voice, speed) for i in range(reading.current + 1, last + 1))
     return Synthesize(_due(reading) if reading.loaded is None else None, ahead)
+
+
+def _command(
+    reading: Reading, command: Command, position_s: float
+) -> tuple[Reading, tuple[Action, ...]]:
+    current, last = reading.current, len(reading.sentences) - 1
+    match command:
+        case Toggle():
+            if reading.status == "playing":
+                return replace(reading, status="paused"), (Pause(),)
+            return replace(reading, status="playing"), (Resume(),)
+        case NextSentence():
+            return (reading, ()) if current == last else _go(reading, current + 1)
+        case PreviousSentence():
+            if position_s > RESTART_AFTER_S or current == 0:
+                return _go(reading, current)
+            return _go(reading, current - 1)
+        case NextParagraph():
+            following = _paragraph_end(reading, current) + 1
+            return (reading, ()) if following > last else _go(reading, following)
+        case PreviousParagraph():
+            first = _paragraph_start(reading, current)
+            if current != first or position_s > RESTART_AFTER_S or first == 0:
+                return _go(reading, first)
+            return _go(reading, _paragraph_start(reading, first - 1))
+        case Jump(index):
+            after, actions = _go(reading, min(max(index, 0), last))
+            if after.status == "paused":
+                return replace(after, status="playing"), (*actions, Resume())
+            return after, actions
+
+
+def _go(reading: Reading, index: int) -> tuple[Reading, tuple[Action, ...]]:
+    """Move to a sentence, or restart this one, dropping the audio that was playing."""
+    return replace(reading, current=index, loaded=None), (Stop(),)
+
+
+def _paragraph_start(reading: Reading, index: int) -> int:
+    paragraph = reading.sentences[index].paragraph
+    while index > 0 and reading.sentences[index - 1].paragraph == paragraph:
+        index -= 1
+    return index
+
+
+def _paragraph_end(reading: Reading, index: int) -> int:
+    paragraph = reading.sentences[index].paragraph
+    last = len(reading.sentences) - 1
+    while index < last and reading.sentences[index + 1].paragraph == paragraph:
+        index += 1
+    return index
 
 
 def _audio_ready(reading: Reading, rendition: Rendition) -> tuple[Reading, tuple[Action, ...]]:
