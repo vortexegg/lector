@@ -1,14 +1,17 @@
 """Turns a reading's sentences into speech on a worker thread, ahead of when they're needed.
 
 The engine serves the session's `Synthesize` requests: the due sentence first, then the
-ones ahead, each made once and kept in the cache.
+ones ahead, each made once and kept in the cache. Kokoro is imported only when a
+`KokoroSynth` is made, so importing this module doesn't load torch.
 """
 
+import os
 import threading
 from collections import OrderedDict
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Protocol, Self
+from typing import Any, Protocol, Self
 
 import numpy as np
 import numpy.typing as npt
@@ -16,6 +19,7 @@ import numpy.typing as npt
 from lector.core.session import Rendition, Synthesize
 
 SAMPLE_RATE = 24_000
+KOKORO_REPO = "hexgrad/Kokoro-82M"
 # How many renditions the cache keeps, dropping the least recently used: about 30 MB at five
 # seconds each, so going back a few sentences needs no synthesis.
 CACHE_SIZE = 64
@@ -65,6 +69,74 @@ class FakeSynth:
         per_s = 10 * speed
         tokens = tuple(Token(w, i / per_s, (i + 1) / per_s) for i, w in enumerate(words))
         return Speech(np.zeros(round(len(words) / per_s * SAMPLE_RATE), np.float32), tokens)
+
+
+class KokoroNotDownloaded(Exception):
+    """Kokoro's weights or a voice aren't in the local Hugging Face cache."""
+
+
+class KokoroSynth:
+    """Kokoro-82M on the CPU, loaded from the local Hugging Face cache, never the network.
+
+    Loading takes a few seconds, so make one and keep it for every reading.
+    """
+
+    def __init__(self, voice: str) -> None:
+        # huggingface_hub reads this once, when it's first imported, and kokoro imports it.
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        from huggingface_hub.errors import LocalEntryNotFoundError
+        from kokoro import KModel, KPipeline
+
+        self._not_downloaded = LocalEntryNotFoundError
+        self._new_pipeline = KPipeline
+        with self._downloaded():
+            self._model = KModel(repo_id=KOKORO_REPO).to("cpu").eval()
+        self._pipelines: dict[str, Any] = {}
+        # Loads the voice now, so a missing one fails here rather than mid-reading.
+        self.synthesize("Ready.", voice, 1.0)
+
+    def synthesize(self, text: str, voice: str, speed: float) -> Speech:
+        pipeline = self._pipeline(voice)
+        # A line break inside a sentence is layout, not speech, and Kokoro would read the
+        # words either side of it as one.
+        text = " ".join(text.split())
+        parts: list[Audio] = []
+        tokens: list[Token] = []
+        offset_s = 0.0
+        # Kokoro splits a sentence over 510 phonemes into chunks, each timed from its own start.
+        for chunk in pipeline(text, voice=voice, speed=speed, split_pattern=None):
+            if chunk.audio is None:
+                continue
+            audio = chunk.audio.numpy()
+            for token in chunk.tokens or ():
+                if token.start_ts is not None and token.end_ts is not None:
+                    start_s, end_s = token.start_ts + offset_s, token.end_ts + offset_s
+                    tokens.append(Token(token.text, start_s, end_s))
+            parts.append(audio)
+            offset_s += len(audio) / SAMPLE_RATE
+        audio = np.concatenate(parts) if parts else np.zeros(0, np.float32)
+        return Speech(audio, tuple(tokens))
+
+    def _pipeline(self, voice: str) -> Any:
+        """The pipeline for the voice's language, with the voice loaded."""
+        language = voice[0]  # "a" for American English, "b" for British
+        if language not in self._pipelines:
+            self._pipelines[language] = self._new_pipeline(
+                lang_code=language, repo_id=KOKORO_REPO, model=self._model
+            )
+        pipeline = self._pipelines[language]
+        with self._downloaded():
+            pipeline.load_voice(voice)
+        return pipeline
+
+    @contextmanager
+    def _downloaded(self) -> Iterator[None]:
+        try:
+            yield
+        except self._not_downloaded as error:
+            raise KokoroNotDownloaded(
+                f"Kokoro isn't fully downloaded. Run: uv run hf download {KOKORO_REPO}"
+            ) from error
 
 
 class Engine:
