@@ -4,7 +4,12 @@ version = "0.1.0"
 description = "Reads the front Safari article aloud with the Kokoro voice, entirely on the Mac."
 readme = "README.md"
 requires-python = ">=3.15"
-dependencies = []
+dependencies = [
+    "en-core-web-sm",
+    "kokoro>=0.9.4",
+    "misaki[en]>=0.9.4",
+    "numpy>=2.5.4",
+]
 
 [dependency-groups]
 dev = [
@@ -38,6 +43,11 @@ cache-keys = [
     { file = "tsconfig.json" },
     { file = "package-lock.json" },
 ]
+
+[tool.uv.sources]
+# misaki downloads this spaCy model on first use unless it's installed, and it isn't on PyPI.
+# It's a local copy (see README) because uv asks GitHub about a URL source on every `uv run`.
+en-core-web-sm = { path = "wheels/en_core_web_sm-3.8.0-py3-none-any.whl" }
 
 [tool.ruff]
 line-length = 100

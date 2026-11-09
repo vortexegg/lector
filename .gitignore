@@ -23,6 +23,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# Wheels that aren't on PyPI, downloaded once at setup (see README)
+wheels/
+
 # Node toolchain for the page script
 node_modules/
 
