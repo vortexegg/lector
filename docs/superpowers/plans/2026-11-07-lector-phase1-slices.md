@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-09 — slices 1 to 3 done.
+Last updated: 2026-11-09 — slices 1 to 3 done; slice 4 in progress.
 
 ## Conventions
 
@@ -44,7 +44,9 @@ Last updated: 2026-11-09 — slices 1 to 3 done.
 - **Done when:** the real test passes on the owner's Mac with networking forced off; all gates green.
 - **Result (2026-11-09):** landed as planned in five tasks over commits `6301119`, `37d6912`, `9b575e3`, `8157e30` and `b1b4fb2`, plus README commits `f6c329d` and `4677c2b`. Gates at close: `pytest` 69 passed with 3 torch warnings (12 in `tests/core/test_engine.py`, 7 in `tests/core/test_kokoro.py`, 48 session, the import boundary, the page script in WebKit; about 9 s warm, the Kokoro model loads once), `ruff check` clean, `ruff format --check` 31 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. The seven real-Kokoro tests run with every connection refused and fail naming the address if anything leaks (checked by planting a leak in scratch). The owner heard `scripts/listen.py` read the sample. Deviations: `en_core_web_sm` is a local wheel in the gitignored `wheels/` folder, not a declared URL, because uv revalidated the URL against GitHub on every `uv run` and failed whenever GitHub did; `KokoroSynth` collapses whitespace before synthesis, because Kokoro read the words either side of a line break as one; `numpy` arrived here, since the engine needs it; `scripts/listen.py` was added (not in the original scope) so the engine could be heard four slices early. One unexplained 10-minute hang in a planted-leak run didn't reproduce in three reruns; the plan records what to capture if it recurs. Spec §3, §4.1 and §9 and AGENTS.md's stack notes are amended. Re-homed: see the lines added to slices 4, 6, 7 and 8 below, and the menu bar phase's install step, which takes over the wheel and Kokoro downloads that the README's setup does by hand today.
 
-### Slice 4 — Player
+### Slice 4 — Player (_in progress_)
+
+- **Plan:** [2026-11-09-lector-phase1-slice4-player.md](2026-11-09-lector-phase1-slice4-player.md)
 
 - **Goal:** one sentence's audio plays from a callback, pauses as silence, and reports position and completion.
 - **Introduces:** the dependency `sounddevice` (`numpy` arrived with the engine); `lector.core.player`: the callback player over `sounddevice`, with the device opened by a thin shell so the logic is testable without one. `scripts/listen.py` then drops its `--with sounddevice`.
