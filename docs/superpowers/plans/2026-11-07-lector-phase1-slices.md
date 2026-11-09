@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-08 — slices 1 and 2 done; slice 3 next.
+Last updated: 2026-11-09 — slices 1 and 2 done; slice 3 in progress.
 
 ## Conventions
 
@@ -34,7 +34,9 @@ Last updated: 2026-11-08 — slices 1 and 2 done; slice 3 next.
 - **Done when:** every rule in spec §4.2 items 3–4 has a test; all gates green.
 - **Result (2026-11-08):** landed as planned in four tasks over commits `bc4e44a`, `2db8698`, `aa58104` and `45ecfbe`. Gates at close: `pytest` 50 passed (48 in `tests/core/test_session.py`, the import boundary, the page script in WebKit), `ruff check` clean, `ruff format --check` 26 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. Deviations: the spec's `Request` and `Cancel` became one action, `Synthesize(due, ahead)` (a single ordered list stalled at sentence boundaries on short documents, found in scratch); `Position` became a field on `CommandGiven`; `Stop` was added; `End` has no reason. New names: `Rendition`, `Reading`, `CommandGiven`, `loaded`, `due`, `ahead`. The import-boundary test now imports every module under `lector.core`, which it hadn't (the old one would have passed with `session.py` importing AppKit). Spec §4.1 and §9 are amended to match. Re-homed: the tick's event order (player's finished flag, then page commands, then cache answers) is a tick-shell requirement with a test, since reversed it skips a sentence after a restart (reproduced against the session); a `SetSpeed` or `ChangeSpeed` value of NaN raises in the session, so the page-script slice's Python contract types must validate values before they become commands; the session assumes a paragraph's sentences are adjacent, which the page-script slice's fixtures must pin.
 
-### Slice 3 — Engine
+### Slice 3 — Engine (_in progress_)
+
+- **Plan:** [2026-11-09-lector-phase1-slice3-engine.md](2026-11-09-lector-phase1-slice3-engine.md)
 
 - **Goal:** sentences become audio with token timings on a worker thread, read ahead, cached, and offline.
 - **Introduces:** the dependencies `kokoro`, `misaki[en]` and `en_core_web_sm` (declared, so `uv sync` installs the spaCy model); `lector.core.engine`: the `Synth` protocol, `Speech`, the Kokoro synth (`HF_HUB_OFFLINE=1` before import, CPU, chunk offsets for long sentences), the fake synth, the worker with priorities, cancellation and the cache.
