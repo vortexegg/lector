@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-08 — slice 1 done; slice 2 planned and in progress.
+Last updated: 2026-11-08 — slices 1 and 2 done; slice 3 next.
 
 ## Conventions
 
@@ -24,7 +24,7 @@ Last updated: 2026-11-08 — slice 1 done; slice 2 planned and in progress.
 - **Done when:** a fresh clone gets a working environment from `npm ci` and `uv sync`; editing the TypeScript and running `uv run` picks up the change, or (on fallback) the staleness check refuses with a clear message; all gates green. Settles spec §9's skeleton questions and records the outcome in AGENTS.md's stack notes.
 - **Result (2026-11-08):** landed as planned in four tasks over commits `53c7f0d`, `dd840e0`, `ef00829` and `36d8c94`. The compile-on-`uv sync` mechanism works, so the fallback (explicit build plus a startup staleness check) wasn't built. Gates at close: `pytest` 2 passed (the import boundary, and the compiled script in WebKit), `ruff check` clean, `ruff format --check` 23 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. A fresh checkout works from `npm ci` then `uv sync`, and stops with a clear message if `npm ci` is skipped. Deviations: no runtime dependencies were added (re-homed below); the ignore blocks went into `.gitignore` above its old placeholder comment, which was then deleted; one extra stack note in AGENTS.md (ruff counts Markdown files). The plan's file counts were off by one for a reason unrelated to the code: ruff's total includes Markdown, and the plan file itself post-dated the scratch base. Re-homed: `kokoro`, `misaki` and `en_core_web_sm` to the engine slice; `sounddevice` and `numpy` to the player slice; PyObjC to the tick-shell slice; the `lector` console script to the bridge slice.
 
-### Slice 2 — Session (_in progress_)
+### Slice 2 — Session (_done_)
 
 - **Plan:** [2026-11-08-lector-phase1-slice2-session.md](2026-11-08-lector-phase1-slice2-session.md)
 
@@ -32,6 +32,7 @@ Last updated: 2026-11-08 — slice 1 done; slice 2 planned and in progress.
 - **Introduces:** `lector.core.session`: `Sentence`, `ReadingSettings`, the state, events, actions and `step` (spec §4.1); the Python `Command` types the contract will share.
 - **Tests:** pure unit tests for each rule: toggle, sentence and paragraph skips at both ends, pending speed and voice in `"next"` mode, restart in `"now"` mode, the 1.5 s previous rule, jump, the end of the reading, read-ahead requests using pending values.
 - **Done when:** every rule in spec §4.2 items 3–4 has a test; all gates green.
+- **Result (2026-11-08):** landed as planned in four tasks over commits `bc4e44a`, `2db8698`, `aa58104` and `45ecfbe`. Gates at close: `pytest` 50 passed (48 in `tests/core/test_session.py`, the import boundary, the page script in WebKit), `ruff check` clean, `ruff format --check` 26 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. Deviations: the spec's `Request` and `Cancel` became one action, `Synthesize(due, ahead)` (a single ordered list stalled at sentence boundaries on short documents, found in scratch); `Position` became a field on `CommandGiven`; `Stop` was added; `End` has no reason. New names: `Rendition`, `Reading`, `CommandGiven`, `loaded`, `due`, `ahead`. The import-boundary test now imports every module under `lector.core`, which it hadn't (the old one would have passed with `session.py` importing AppKit). Spec §4.1 and §9 are amended to match. Re-homed: the tick's event order (player's finished flag, then page commands, then cache answers) is a tick-shell requirement with a test, since reversed it skips a sentence after a restart (reproduced against the session); a `SetSpeed` or `ChangeSpeed` value of NaN raises in the session, so the page-script slice's Python contract types must validate values before they become commands; the session assumes a paragraph's sentences are adjacent, which the page-script slice's fixtures must pin.
 
 ### Slice 3 — Engine
 
@@ -58,7 +59,7 @@ Last updated: 2026-11-08 — slice 1 done; slice 2 planned and in progress.
 
 - **Goal:** an AppKit-hosted 40 ms tick drives the session, engine and player end to end against a fake page.
 - **Introduces:** the dependency `pyobjc-framework-Cocoa`; `lector.app`: the AppKit host (accessory activation policy), the common-modes tick, the wiring between the main thread, the synth worker and the player, ending a reading, Ctrl-C reaching the run loop.
-- **Tests:** the tick against a fake page and fake Safari: commands reaching the session, actions reaching the engine and player, a `"gone"` answer ending the reading, Ctrl-C shutting down cleanly.
+- **Tests:** the tick against a fake page and fake Safari: commands reaching the session, actions reaching the engine and player, a `"gone"` answer ending the reading, Ctrl-C shutting down cleanly, and the event order within a tick (a restart followed by a cache hit and a stale finished flag must not skip a sentence).
 - **Done when:** a test run reads a fixture's sentences through the fake page with the fake synth and fake player to the end; all gates green.
 
 ### Slice 7 — Safari bridge and `lector read`

@@ -47,7 +47,7 @@ Specifically checked, rather than assumed:
 
 Inputs the session's tests don't exercise, and where each is handled:
 
-- **A finish from the old play of a sentence just restarted.** If ⌥← restarts sentence *i* past 1.5 s, and the player reports the earlier play of *i* finished in the same tick, `SentenceFinished(rendition i)` matches the newly loaded rendition and skips it. The tick-shell slice orders each tick: the player's finished flag first, then the page's commands, then cache answers.
+- **A finish from the old play of a sentence just restarted.** If ⌥← restarts sentence *i* past 1.5 s, and the player reports the earlier play of *i* finished in the same tick, `SentenceFinished(rendition i)` matches the newly loaded rendition and skips it (reproduced against the session at close-out: restart sentence 1, `AudioReady`, then the old finish lands on sentence 2). The tick-shell slice orders each tick: the player's finished flag first, then the page's commands, then cache answers, and tests it.
 - **A `SetSpeed` value that isn't a number** (`NaN` from a malformed message) raises in `round`. The page-script slice's Python contract types validate values before they become commands.
 - **Paragraph indexes that aren't contiguous** (0, 1, 0). The session assumes each paragraph's sentences are adjacent, which the page script's extraction guarantees. The page-script slice's fixtures pin that.
 
@@ -57,7 +57,7 @@ Inputs the session's tests don't exercise, and where each is handled:
 
 The boundary test (spec §4.2 invariant 1) imports only `lector.core`, which imports none of its submodules, so `session.py` could import AppKit unnoticed. This task makes the test import every module under `lector.core` first, before the session exists.
 
-- [ ] **Step 1: Strengthen the test** in `tests/test_import_boundary.py` (whole file):
+- [x] **Step 1: Strengthen the test** in `tests/test_import_boundary.py` (whole file):
 
 ```python
 import subprocess
@@ -83,18 +83,18 @@ def test_core_imports_no_safari_or_appkit_code() -> None:
     assert result.stdout.strip() == ""
 ```
 
-- [ ] **Step 2: Run the gates**
+- [x] **Step 2: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `2 passed`; `All checks passed!`; `24 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`. (There is no real-tree red: see *What was verified*.)
 
-- [ ] **Step 3: Commit (owner)** — `Make the import-boundary test import every module under lector.core`
+- [x] **Step 3: Commit (owner)** — `Make the import-boundary test import every module under lector.core`
 
 ## Task 2: Start a reading and play it to the end
 
 The types, `start`, and the playback loop: ask for the first sentence and read ahead, play audio when it arrives for the current sentence, move on when it finishes, and end after the last. Stale audio and finishes are ignored. Commands arrive in Task 3, so nothing can pause or skip yet.
 
-- [ ] **Step 1: Write the failing tests** in `tests/core/test_session.py` (new file):
+- [x] **Step 1: Write the failing tests** in `tests/core/test_session.py` (new file):
 
 ```python
 from dataclasses import replace
@@ -225,12 +225,12 @@ def _reply(actions: tuple[Action, ...]) -> AudioReady | SentenceFinished:
     raise AssertionError(f"nothing to answer in {actions}")
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core`
 Expected: collection error, `ModuleNotFoundError: No module named 'lector.core.session'`
 
-- [ ] **Step 3: Implement** `src/lector/core/session.py` (new file):
+- [x] **Step 3: Implement** `src/lector/core/session.py` (new file):
 
 ```python
 """One reading of one document, as a pure state machine.
@@ -381,18 +381,18 @@ def _due(reading: Reading) -> Rendition:
     return Rendition(reading.current, reading.settings.voice, reading.settings.speed)
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `15 passed`; `All checks passed!`; `26 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`.
 
-- [ ] **Step 5: Commit (owner)** — `Add the reading state machine: start, ask for audio, play each sentence to the end`
+- [x] **Step 5: Commit (owner)** — `Add the reading state machine: start, ask for audio, play each sentence to the end`
 
 ## Task 3: Toggle, skips, the 1.5 s rule and jump
 
 The "where it reads" commands, which act at once: play/pause, next and previous sentence, next and previous paragraph, and jump. Each move drops the playing audio (`Stop`) and asks for the new sentence. Previous sentence and previous paragraph use the player's position for the 1.5 s rule (decision B2). Skips at the ends do nothing (B1), and a skip while paused stays paused (B3).
 
-- [ ] **Step 1: Write the failing tests** in `tests/core/test_session.py`: extend the import list, add a `Toggle` line to the ended-reading test, and append the new tests:
+- [x] **Step 1: Write the failing tests** in `tests/core/test_session.py`: extend the import list, add a `Toggle` line to the ended-reading test, and append the new tests:
 
 ```diff
 @@ -5,14 +5,24 @@ import pytest
@@ -533,12 +533,12 @@ The "where it reads" commands, which act at once: play/pause, next and previous 
 +    assert reading.current == expected
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core`
 Expected: collection error, `ImportError: cannot import name 'CommandGiven' from 'lector.core.session'`
 
-- [ ] **Step 3: Implement** in `src/lector/core/session.py`, applied as one write of the whole file:
+- [x] **Step 3: Implement** in `src/lector/core/session.py`, applied as one write of the whole file:
 
 ```diff
 @@ -13,6 +13,8 @@ type Status = Literal["playing", "paused", "ended"]
@@ -713,18 +713,18 @@ Expected: collection error, `ImportError: cannot import name 'CommandGiven' from
          return reading, ()
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `35 passed`; `All checks passed!`; `26 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`.
 
-- [ ] **Step 5: Commit (owner)** — `Add play/pause, sentence and paragraph skips with the 1.5 s rule, and jump to the session`
+- [x] **Step 5: Commit (owner)** — `Add play/pause, sentence and paragraph skips with the 1.5 s rule, and jump to the session`
 
 ## Task 4: Speed and voice changes
 
 The "how it reads" commands: `ChangeSpeed(delta)` (the ⌥− / ⌥= keys), `SetSpeed(value)` and `SetVoice(voice)`. Speeds snap to 0.05 steps within 0.5–2.0, including the one `start` is given. In `"next"` mode the sentence playing finishes and read-ahead switches to the new value at once. In `"now"` mode the sentence restarts with it. A sentence still waiting for its audio takes the new value straight away in either mode.
 
-- [ ] **Step 1: Write the failing tests** in `tests/core/test_session.py`: extend the import list, give `renditions` a `voice` parameter, and append the new tests:
+- [x] **Step 1: Write the failing tests** in `tests/core/test_session.py`: extend the import list, give `renditions` a `voice` parameter, and append the new tests:
 
 ```diff
 @@ -5,6 +5,7 @@ import pytest
@@ -852,12 +852,12 @@ The "how it reads" commands: `ChangeSpeed(delta)` (the ⌥− / ⌥= keys), `Set
 +    assert actions[0] == Stop()
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core`
 Expected: collection error, `ImportError: cannot import name 'ChangeSpeed' from 'lector.core.session'`
 
-- [ ] **Step 3: Implement** in `src/lector/core/session.py`, applied as one write of the whole file:
+- [x] **Step 3: Implement** in `src/lector/core/session.py`, applied as one write of the whole file:
 
 ```diff
 @@ -15,6 +15,8 @@ type Status = Literal["playing", "paused", "ended"]
@@ -946,18 +946,18 @@ Expected: collection error, `ImportError: cannot import name 'ChangeSpeed' from 
  def _go(reading: Reading, index: int) -> tuple[Reading, tuple[Action, ...]]:
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `50 passed`; `All checks passed!`; `26 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`.
 
-- [ ] **Step 5: Commit (owner)** — `Add speed and voice changes to the session, waiting for the next sentence or restarting in now mode`
+- [x] **Step 5: Commit (owner)** — `Add speed and voice changes to the session, waiting for the next sentence or restarting in now mode`
 
 ## Task 5: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Amend the spec where the plan deviated from its letter (agent): §4.1's session bullets (state as `Reading` with `settings`, `current`, `status` and `loaded`; `Rendition`; the events `CommandGiven(command, position_s)`, `AudioReady(rendition)` and `SentenceFinished(rendition)`; the actions `Play`, `Stop`, `Pause`, `Resume`, `Synthesize(due, ahead)` and `End`); §4.1's engine paragraph (it serves `Synthesize` by replacing its queue, caches by `Rendition`, and answers a cached `due` at once); §9's engine bullet (the read-ahead depth now lives in the session as `READ_AHEAD = 3`, which the engine slice may retune); §9's tick-shell bullet (each tick's event order, from *Review focus*)
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end (agent)
+- [x] Amend the spec where the plan deviated from its letter (agent): §4.1's session bullets (state as `Reading` with `settings`, `current`, `status` and `loaded`; `Rendition`; the events `CommandGiven(command, position_s)`, `AudioReady(rendition)` and `SentenceFinished(rendition)`; the actions `Play`, `Stop`, `Pause`, `Resume`, `Synthesize(due, ahead)` and `End`); §4.1's engine paragraph (it serves `Synthesize` by replacing its queue, caches by `Rendition`, and answers a cached `due` at once); §9's engine bullet (the read-ahead depth now lives in the session as `READ_AHEAD = 3`, which the engine slice may retune); §9's tick-shell bullet (each tick's event order, from *Review focus*)
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase1-slice2-session`
 
 ## Done when

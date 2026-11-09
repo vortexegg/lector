@@ -64,12 +64,13 @@ No database and no settings file in this phase. Defaults for voice, speed and ch
 
 - `Sentence`: `text` (exactly as on the page) and `paragraph` (block index).
 - `ReadingSettings`: `voice`, `speed` (0.5–2.0, snapped to 0.05), `changes` (`"next"` or `"now"`).
-- State: the sentence list; `current` index; `playing` / `paused` / `ended`; the voice and speed **in effect** for the sentence playing, and any **pending** voice and speed.
-- **Events:** `Command` (from the page, see below), `SentenceFinished(index)`, `AudioReady(index, voice, speed)`, `Position(seconds)` (the player's position in the current sentence, carried with commands that need it).
-- **Actions:** `Play(index, voice, speed)`, `Pause`, `Resume`, `Request(index, voice, speed, priority)`, `Cancel(stale requests)`, `End(reason)`.
-- `step(state, event) -> (state, actions)` is pure.
+- `Rendition`: `index`, `voice`, `speed`: one sentence as spoken, the unit of synthesized audio and the cache's key.
+- `Reading` (the state): the sentence tuple; `settings` (the latest); `current` index; `status` (`playing` / `paused` / `ended`); and `loaded`, the `Rendition` in the player, `None` while the current sentence is being synthesized. A change is **pending** while `settings` differs from `loaded`'s voice or speed; no separate field holds it.
+- **Events:** `CommandGiven(command, position_s)` (the command from the page, see below, with the player's position in the current sentence for the 1.5 s rule), `AudioReady(rendition)`, `SentenceFinished(rendition)`. Audio and finishes that no longer match what the reading wants or has loaded are ignored.
+- **Actions:** `Play(rendition)`, `Stop`, `Pause`, `Resume`, `Synthesize(due, ahead)` and `End`. `Synthesize` replaces everything asked for before: `due` is the current sentence's audio when it isn't loaded yet, `ahead` the next `READ_AHEAD = 3` sentences. The session emits it only when it changes, and every sentence boundary changes `due`. `End` carries no reason until the any-article phase adds Stop reading.
+- `start(sentences, settings) -> (reading, actions)` and `step(reading, event) -> (reading, actions)` are pure. A skip or jump at either end of the article does nothing; ⌥↑ on a paragraph's first sentence follows the same 1.5 s rule as ⌥←.
 
-**The engine** (`lector.core.engine`, the engine slice): a `Synth` protocol, `synthesize(text, voice, speed) -> Speech`, where `Speech` holds 24 kHz float32 audio and Kokoro's token timings (`text`, `start_s`, `end_s`, offset-corrected across chunks of a long sentence). The Kokoro implementation and a fake both satisfy it. A worker thread serves `Request`s by priority (needed-now before read-ahead), drops cancelled ones, and caches results by (index, voice, speed). Token timings are carried but unused this phase: aligning them to page offsets for the word highlight is the any-article phase's.
+**The engine** (`lector.core.engine`, the engine slice): a `Synth` protocol, `synthesize(text, voice, speed) -> Speech`, where `Speech` holds 24 kHz float32 audio and Kokoro's token timings (`text`, `start_s`, `end_s`, offset-corrected across chunks of a long sentence). The Kokoro implementation and a fake both satisfy it. A worker thread serves each `Synthesize` by replacing its queue with it (`due` first, then `ahead` in order, so anything left out counts as cancelled), and caches results by `Rendition`. A `due` already in the cache is answered with `AudioReady` in the same tick, so sentence boundaries gain no gap. Token timings are carried but unused this phase: aligning them to page offsets for the word highlight is the any-article phase's.
 
 **The player** (`lector.core.player`, the player slice): plays one `Speech` at a time from a `sounddevice` callback, writes silence while paused, and publishes its position and a finished flag for the tick to read.
 
@@ -142,8 +143,8 @@ All under `uv run pytest`; nothing touches the owner's Safari or plays sound.
 ## 9. Open questions deferred to their slices
 
 - **The skeleton slice (settled 2026-11-08):** hatchling's build hook plus uv's `cache-keys` does recompile the page script on `uv sync` and `uv run` after a TypeScript change, so the fallback (explicit build, startup staleness check) isn't built; `tsc` alone compiles the page script (esbuild only if it splits into several files); scratch copies set `UV_PROJECT_ENVIRONMENT` to a short path; `uv run playwright install webkit` installs WebKit once per machine.
-- **The engine slice:** the read-ahead depth (the prototype used three) and cache eviction for a 300-sentence article; how a long sentence's chunks join.
+- **The engine slice:** cache eviction for a 300-sentence article; how a long sentence's chunks join. The read-ahead depth now lives in the session as `READ_AHEAD = 3` (the prototype's value); the engine slice may retune it.
 - **The player slice:** the callback block size, and how the finished flag crosses threads.
 - **The page-script slice:** which parts of the prototype's extraction heuristic to keep verbatim; how the fixtures cover headings, lists and blockquotes.
-- **The tick-shell slice:** how the CLI's Ctrl-C reaches the AppKit run loop cleanly; the terminal status line's redraw.
+- **The tick-shell slice:** how the CLI's Ctrl-C reaches the AppKit run loop cleanly; the terminal status line's redraw. **The order of events within a tick is a requirement, with a test:** the player's finished flag first, then the page's commands, then cache answers. Run in reverse, a restart's cache hit loads audio before the old play's `SentenceFinished` arrives, and that stale finish skips the sentence (reproduced against the session: restart sentence 1, `AudioReady`, then the old `SentenceFinished` lands on sentence 2).
 - **The bridge slice:** the exact `"gone"` wrapper and the Safari error codes that mean the tab closed.
