@@ -92,5 +92,7 @@ This is a **review-gated** collaboration, not autonomous implementation: the age
 - **Kokoro runs on the CPU.** MPS was slower than CPU for sentence-sized input on the M4 Pro.
 - **Playwright's WebKit is not Safari.** It's a patched upstream WebKit build, so page-script tests passing there don't prove Safari behaviour. Keep a muted smoke test in real Safari for anything that touches the bridge or a browser API.
 - **PyObjC is dynamic.** Expect a type checker to report unknown types on PyObjC calls; contain them at the bridge and app boundary rather than loosening checking for the whole package.
+- **uv revalidates a URL or `find-links` source on every `uv run`.** `--frozen` and `--offline` skip it, and a hash fragment on the URL is rejected. A local `path` source makes no request, so `en_core_web_sm` is a wheel in the gitignored `wheels/` folder (the README's setup downloads it); without it `uv sync` stops with "failed to open file".
+- **Kokoro reads the words either side of a line break as one.** With `split_pattern=None`, `"Hello\nworld"` becomes the single token `Hello\nworld`; `KokoroSynth` collapses whitespace first.
 
 Default to the latest stable version of any language, framework or tool unless there's a concrete compatibility reason to pin lower. Check what's current; don't let an agent's training-data default become the standard.

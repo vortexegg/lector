@@ -57,7 +57,7 @@ Makes Lector something the owner reaches for without a terminal. It comes last b
 - **The status item:** a monochrome template icon only, with the dropdown's first line showing "now playing" (page title, sentence N of M), then play/pause, Stop reading and skip (§5.2).
 - **The settings in the menu:** voice, speed, when changes apply, follow along, the two shortcuts, launch at login, show debug panel.
 - **The global shortcuts** (§5.1): ⌃⌥L Listen and ⌃⌥⇧L Read this tab instead, both changeable, plus the matching menu items.
-- **Launch at login** and **first-run checks** (§5.5): the Apple Events setting, Automation permission, and the one-time model downloads.
+- **Launch at login** and **first-run checks** (§5.5): the Apple Events setting, Automation permission, and the one-time downloads: Kokoro (`uv run hf download hexgrad/Kokoro-82M`) and the spaCy model wheel into `wheels/`, which the README's setup does by hand until then.
 - **Audio device changes** mid-reading, such as headphones plugged in or unplugged.
 - **Design spike (pinned): the global shortcut mechanism.** Carbon `RegisterEventHotKey`, which needs no Accessibility permission, through `quickmachotkey` or a small binding of our own. Settle it against the real run loop the first phase built.
 - **Design spike (pinned): the login item mechanism.** A LaunchAgent plist versus anything newer that works without a bundled `.app`.

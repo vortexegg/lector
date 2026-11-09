@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-09 — slices 1 and 2 done; slice 3 in progress.
+Last updated: 2026-11-09 — slices 1 to 3 done.
 
 ## Conventions
 
@@ -34,7 +34,7 @@ Last updated: 2026-11-09 — slices 1 and 2 done; slice 3 in progress.
 - **Done when:** every rule in spec §4.2 items 3–4 has a test; all gates green.
 - **Result (2026-11-08):** landed as planned in four tasks over commits `bc4e44a`, `2db8698`, `aa58104` and `45ecfbe`. Gates at close: `pytest` 50 passed (48 in `tests/core/test_session.py`, the import boundary, the page script in WebKit), `ruff check` clean, `ruff format --check` 26 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. Deviations: the spec's `Request` and `Cancel` became one action, `Synthesize(due, ahead)` (a single ordered list stalled at sentence boundaries on short documents, found in scratch); `Position` became a field on `CommandGiven`; `Stop` was added; `End` has no reason. New names: `Rendition`, `Reading`, `CommandGiven`, `loaded`, `due`, `ahead`. The import-boundary test now imports every module under `lector.core`, which it hadn't (the old one would have passed with `session.py` importing AppKit). Spec §4.1 and §9 are amended to match. Re-homed: the tick's event order (player's finished flag, then page commands, then cache answers) is a tick-shell requirement with a test, since reversed it skips a sentence after a restart (reproduced against the session); a `SetSpeed` or `ChangeSpeed` value of NaN raises in the session, so the page-script slice's Python contract types must validate values before they become commands; the session assumes a paragraph's sentences are adjacent, which the page-script slice's fixtures must pin.
 
-### Slice 3 — Engine (_in progress_)
+### Slice 3 — Engine (_done_)
 
 - **Plan:** [2026-11-09-lector-phase1-slice3-engine.md](2026-11-09-lector-phase1-slice3-engine.md)
 
@@ -42,12 +42,13 @@ Last updated: 2026-11-09 — slices 1 and 2 done; slice 3 in progress.
 - **Introduces:** the dependencies `kokoro`, `misaki[en]` and `en_core_web_sm` (declared, so `uv sync` installs the spaCy model); `lector.core.engine`: the `Synth` protocol, `Speech`, the Kokoro synth (`HF_HUB_OFFLINE=1` before import, CPU, chunk offsets for long sentences), the fake synth, the worker with priorities, cancellation and the cache.
 - **Tests:** worker behaviour against the fake (priority order, cancelled requests dropped, cache hits, cache keyed by index, voice and speed); one real-Kokoro sentence offline, skipped when weights are absent.
 - **Done when:** the real test passes on the owner's Mac with networking forced off; all gates green.
+- **Result (2026-11-09):** landed as planned in five tasks over commits `6301119`, `37d6912`, `9b575e3`, `8157e30` and `b1b4fb2`, plus README commits `f6c329d` and `4677c2b`. Gates at close: `pytest` 69 passed with 3 torch warnings (12 in `tests/core/test_engine.py`, 7 in `tests/core/test_kokoro.py`, 48 session, the import boundary, the page script in WebKit; about 9 s warm, the Kokoro model loads once), `ruff check` clean, `ruff format --check` 31 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. The seven real-Kokoro tests run with every connection refused and fail naming the address if anything leaks (checked by planting a leak in scratch). The owner heard `scripts/listen.py` read the sample. Deviations: `en_core_web_sm` is a local wheel in the gitignored `wheels/` folder, not a declared URL, because uv revalidated the URL against GitHub on every `uv run` and failed whenever GitHub did; `KokoroSynth` collapses whitespace before synthesis, because Kokoro read the words either side of a line break as one; `numpy` arrived here, since the engine needs it; `scripts/listen.py` was added (not in the original scope) so the engine could be heard four slices early. One unexplained 10-minute hang in a planted-leak run didn't reproduce in three reruns; the plan records what to capture if it recurs. Spec §3, §4.1 and §9 and AGENTS.md's stack notes are amended. Re-homed: see the lines added to slices 4, 6, 7 and 8 below, and the menu bar phase's install step, which takes over the wheel and Kokoro downloads that the README's setup does by hand today.
 
 ### Slice 4 — Player
 
 - **Goal:** one sentence's audio plays from a callback, pauses as silence, and reports position and completion.
-- **Introduces:** the dependencies `sounddevice` and `numpy`; `lector.core.player`: the callback player over `sounddevice`, with the device opened by a thin shell so the logic is testable without one.
-- **Tests:** the callback called directly: position advances by frames, pause writes zeros and holds position, the finished flag at the buffer's end, a block that straddles the end.
+- **Introduces:** the dependency `sounddevice` (`numpy` arrived with the engine); `lector.core.player`: the callback player over `sounddevice`, with the device opened by a thin shell so the logic is testable without one. `scripts/listen.py` then drops its `--with sounddevice`.
+- **Tests:** the callback called directly: position advances by frames, pause writes zeros and holds position, the finished flag at the buffer's end, a block that straddles the end, and an empty buffer (Kokoro returns one for text with nothing to say) finishing at once.
 - **Done when:** all gates green, and a muted run against the real output device opens and closes the stream cleanly.
 
 ### Slice 5 — Page script
@@ -60,14 +61,14 @@ Last updated: 2026-11-09 — slices 1 and 2 done; slice 3 in progress.
 ### Slice 6 — Tick shell
 
 - **Goal:** an AppKit-hosted 40 ms tick drives the session, engine and player end to end against a fake page.
-- **Introduces:** the dependency `pyobjc-framework-Cocoa`; `lector.app`: the AppKit host (accessory activation policy), the common-modes tick, the wiring between the main thread, the synth worker and the player, ending a reading, Ctrl-C reaching the run loop.
+- **Introduces:** the dependency `pyobjc-framework-Cocoa`; `lector.app`: the AppKit host (accessory activation policy), the common-modes tick, the wiring between the main thread, the synth worker and the player, ending a reading, Ctrl-C reaching the run loop. It builds one `Engine(synth, texts)` per reading around a `KokoroSynth` made once; each tick polls `engine.get(due)` and keeps that `Speech` for `Play`, and closes the engine when the reading ends (a request after `close` is ignored); a `SynthesisError` from `request` or `get` ends the reading with its message.
 - **Tests:** the tick against a fake page and fake Safari: commands reaching the session, actions reaching the engine and player, a `"gone"` answer ending the reading, Ctrl-C shutting down cleanly, and the event order within a tick (a restart followed by a cache hit and a stale finished flag must not skip a sentence).
 - **Done when:** a test run reads a fixture's sentences through the fake page with the fake synth and fake player to the end; all gates green.
 
 ### Slice 7 — Safari bridge and `lector read`
 
 - **Goal:** `uv run lector read` reads the front Safari tab aloud with the sentence highlight and the ⌥-keys.
-- **Introduces:** `lector.safari`'s bridge (in-process `NSAppleScript`, front window and tab, inject, `init`, the token-checked tick wrapper, Safari errors meaning the tab is gone, `destroy`); `lector.cli` with a `lector` console script and `--voice`, `--speed`, `--changes` and the terminal status line; the muted real-Safari smoke script in `scripts/`.
+- **Introduces:** `lector.safari`'s bridge (in-process `NSAppleScript`, front window and tab, inject, `init`, the token-checked tick wrapper, Safari errors meaning the tab is gone, `destroy`); `lector.cli` with a `lector` console script and `--voice`, `--speed`, `--changes` and the terminal status line; the muted real-Safari smoke script in `scripts/`. `lector read` quiets the torch warnings Kokoro prints while loading, and checks `--voice` early: `KokoroNotDownloaded` becomes a one-line message and an unknown first letter of the voice name (only `a` and `b` have a pipeline) is refused.
 - **Tests:** the bridge's script building and answer parsing against a fake `NSAppleScript`; the smoke script run on request in a temporary window on a fixture page.
 - **Done when:** the smoke script passes; the owner hears the test article read with the highlight and keys working; all gates green.
 
@@ -75,7 +76,7 @@ Last updated: 2026-11-09 — slices 1 and 2 done; slice 3 in progress.
 
 - **Goal:** the phase's exit criteria hold against the running system.
 - **Introduces:** fixes the walk finds, as added TDD tasks; docs; the roadmap's "done" mark and learnings.
-- **Done when:** every exit criterion below is walked and holds, chaining operations across slices rather than repeating each slice's own check (for example: pause, change speed while paused, skip back across a paragraph, resume, then reload the page mid-sentence). Fixes found by the walk land in this slice.
+- **Done when:** every exit criterion below is walked and holds, chaining operations across slices rather than repeating each slice's own check (for example: pause, change speed while paused, skip back across a paragraph, resume, then reload the page mid-sentence). Fixes found by the walk land in this slice. The walk also judges the wait after a skip: Kokoro can't be interrupted, so a skip that lands while it is making a long sentence waits for it (about 3 s worst case, for a 33 s sentence); if it's noticeable, the fix is a design decision, not a bug.
 
 ## Exit criteria
 

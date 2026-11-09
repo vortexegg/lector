@@ -69,7 +69,7 @@ Inputs and conditions the tests don't exercise, and where each is handled:
 
 Declare kokoro, misaki's English extras, numpy and spaCy's English model, with the model from a local wheel so `uv run` never asks GitHub about it. Nothing imports them yet, so the tests are unchanged.
 
-- [ ] **Step 1: Ignore the wheels folder** in `.gitignore`:
+- [x] **Step 1: Ignore the wheels folder** in `.gitignore`:
 
 ```diff
 @@ -23,6 +23,9 @@ __pycache__/
@@ -84,12 +84,12 @@ Declare kokoro, misaki's English extras, numpy and spaCy's English model, with t
  
 ```
 
-- [ ] **Step 2: Download spaCy's English model** (agent, per-command approval)
+- [x] **Step 2: Download spaCy's English model** (agent, per-command approval)
 
 Run: `curl -fsSL --retry 5 --retry-all-errors --create-dirs -o wheels/en_core_web_sm-3.8.0-py3-none-any.whl https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl && shasum -a 256 wheels/en_core_web_sm-3.8.0-py3-none-any.whl`
 Expected: `1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85`, and `git status` doesn't list `wheels/`
 
-- [ ] **Step 3: Declare the dependencies** in `pyproject.toml`, applied as one write of the whole file:
+- [x] **Step 3: Declare the dependencies** in `pyproject.toml`, applied as one write of the whole file:
 
 ```diff
 @@ -4,7 +4,12 @@ version = "0.1.0"
@@ -120,25 +120,25 @@ Expected: `1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85`, an
  # Prototypes are throwaway code outside the gates.
 ```
 
-- [ ] **Step 4: Lock and install** (agent, per-command approval)
+- [x] **Step 4: Lock and install** (agent, per-command approval)
 
 Run: `uv sync`, then `diff uv.lock <scratch copy's uv.lock>`
 Expected: kokoro 0.9.4, misaki 0.9.4, numpy 2.5.4, torch 2.15.0, spacy 3.8.18 and en-core-web-sm 3.8.0 among the installs; no difference from scratch's `uv.lock`
 
-- [ ] **Step 5: Run the gates**
+- [x] **Step 5: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `50 passed`; `All checks passed!`; `27 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`.
 
-- [ ] **Step 6: README (agent, committed by the agent):** the *Development* section's setup gains the wheel download before `uv sync` and the Kokoro download after it.
+- [x] **Step 6: README (agent, committed by the agent):** the *Development* section's setup gains the wheel download before `uv sync` and the Kokoro download after it.
 
-- [ ] **Step 7: Commit (owner)** — `Add kokoro, misaki, numpy and spaCy's English model from a local wheel`
+- [x] **Step 7: Commit (owner)** — `Add kokoro, misaki, numpy and spaCy's English model from a local wheel`
 
 ## Task 2: The engine makes sentences in the order asked
 
 `Speech` (audio plus token timings), the `Synth` protocol, a fake synth for tests, and the engine's worker: the due sentence first, then the ones ahead, a new request replacing the old one, and nothing made twice. A `GatedSynth` in the tests holds each sentence until the test lets it through, so the tests that act mid-sentence don't depend on timing.
 
-- [ ] **Step 1: Write the failing tests** in `tests/core/test_engine.py` (new file):
+- [x] **Step 1: Write the failing tests** in `tests/core/test_engine.py` (new file):
 
 ```python
 import threading
@@ -288,12 +288,12 @@ def test_closing_waits_for_the_sentence_being_made_and_starts_no_more() -> None:
     assert spoken(synth) == [TEXTS[0]]
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core`
 Expected: collection error, `ModuleNotFoundError: No module named 'lector.core.engine'`
 
-- [ ] **Step 3: Implement** `src/lector/core/engine.py` (new file):
+- [x] **Step 3: Implement** `src/lector/core/engine.py` (new file):
 
 ```python
 """Turns a reading's sentences into speech on a worker thread, ahead of when they're needed.
@@ -415,18 +415,18 @@ class Engine:
         return next((r for r in self._wanted if r not in self._cache), None)
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `60 passed`; `All checks passed!`; `29 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`.
 
-- [ ] **Step 5: Commit (owner)** — `Add the engine: speech types, a fake synth, and a worker that makes the due sentence first then reads ahead`
+- [x] **Step 5: Commit (owner)** — `Add the engine: speech types, a fake synth, and a worker that makes the due sentence first then reads ahead`
 
 ## Task 3: The cache's limit, and synth failures
 
 The cache drops the least recently used speech past 64 renditions (decision M3), and a synth failure reaches the caller's thread instead of silently stopping the worker (M4).
 
-- [ ] **Step 1: Write the failing tests** in `tests/core/test_engine.py`, applied as one write of the whole file:
+- [x] **Step 1: Write the failing tests** in `tests/core/test_engine.py`, applied as one write of the whole file:
 
 ```diff
 @@ -2,8 +2,9 @@ import threading
@@ -479,12 +479,12 @@ The cache drops the least recently used speech past 64 renditions (decision M3),
 +            engine.request(Synthesize(rendition(4), ()))
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core`
 Expected: collection error, `ImportError: cannot import name 'SynthesisError' from 'lector.core.engine'`
 
-- [ ] **Step 3: Implement** in `src/lector/core/engine.py`, applied as one write of the whole file:
+- [x] **Step 3: Implement** in `src/lector/core/engine.py`, applied as one write of the whole file:
 
 ```diff
 @@ -16,6 +16,9 @@ import numpy.typing as npt
@@ -573,18 +573,18 @@ Expected: collection error, `ImportError: cannot import name 'SynthesisError' fr
          """The first rendition asked for that hasn't been made."""
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `62 passed`; `All checks passed!`; `29 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`.
 
-- [ ] **Step 5: Commit (owner)** — `Drop the least recently used speech past 64 renditions, and raise synth failures on the caller's thread`
+- [x] **Step 5: Commit (owner)** — `Drop the least recently used speech past 64 renditions, and raise synth failures on the caller's thread`
 
 ## Task 4: Kokoro, offline
 
 `KokoroSynth`: Kokoro on the CPU from the local cache, with whitespace collapsed (M5), chunks joined (M5), untimed tokens dropped, and a clear error when something isn't downloaded (M7). Its tests run real Kokoro with the network refused (M8).
 
-- [ ] **Step 1: Write the failing tests** in `tests/core/test_kokoro.py` (new file):
+- [x] **Step 1: Write the failing tests** in `tests/core/test_kokoro.py` (new file):
 
 ```python
 """Real Kokoro, loaded from the local cache with every network connection blocked.
@@ -702,12 +702,12 @@ def test_a_voice_that_isnt_downloaded_says_how_to_get_it(kokoro: KokoroSynth) ->
         kokoro.synthesize("Hello.", "af_nonexistent", 1.0)
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core`
 Expected: collection error, `ImportError: cannot import name 'KokoroNotDownloaded' from 'lector.core.engine'`
 
-- [ ] **Step 3: Implement** in `src/lector/core/engine.py`, applied as one write of the whole file:
+- [x] **Step 3: Implement** in `src/lector/core/engine.py`, applied as one write of the whole file:
 
 ```diff
 @@ -1,14 +1,17 @@
@@ -816,18 +816,18 @@ Expected: collection error, `ImportError: cannot import name 'KokoroNotDownloade
  
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `69 passed, 3 warnings` in about 9 s (the warnings are torch's, at model load); `All checks passed!`; `30 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`.
 
-- [ ] **Step 5: Commit (owner)** — `Add the Kokoro synth, loaded offline, with tests that refuse every network connection`
+- [x] **Step 5: Commit (owner)** — `Add the Kokoro synth, loaded offline, with tests that refuse every network connection`
 
 ## Task 5: Listen to the engine
 
 A script that speaks text through the real engine to the default output device (L1), so the owner hears the engine four slices before `lector read` exists. It requests sentences the way the session will: the current one, then `READ_AHEAD` more.
 
-- [ ] **Step 1: Write** `scripts/listen.py` (new file):
+- [x] **Step 1: Write** `scripts/listen.py` (new file):
 
 ```python
 """Speak text through the engine to the default output device, as a listening check.
@@ -895,27 +895,27 @@ if __name__ == "__main__":
     main()
 ```
 
-- [ ] **Step 2: Run the gates**
+- [x] **Step 2: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `69 passed, 3 warnings`; `All checks passed!`; `31 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`. (`scripts/` is linted and formatted by ruff but outside basedpyright's `include`, as before.)
 
-- [ ] **Step 3: Listen (owner)**
+- [x] **Step 3: Listen (owner)**
 
 Run: `uv run --with sounddevice scripts/listen.py`, then try `--voice af_bella --speed 1.1` and some text of your own
 Expected: the sample's three sentences, read in turn with no stall between them; the long middle one has no click or gap where Kokoro's two chunks meet; the voice and speed change with the flags. The terminal shows the load time and each sentence's wait; the first wait was 0.41 s in scratch, and the rest should be near 0.
 
-- [ ] **Step 4: README (agent, committed by the agent):** a line under *Development* on `scripts/listen.py`.
+- [x] **Step 4: README (agent, committed by the agent):** a line under *Development* on `scripts/listen.py`.
 
-- [ ] **Step 5: Commit (owner)** — `Add a script that speaks text through the engine for a listening check`
+- [x] **Step 5: Commit (owner)** — `Add a script that speaks text through the engine for a listening check`
 
 ## Task 6: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Amend the spec where the plan deviated from its letter (agent): §3's offline bullet (the spaCy model is a local wheel, and why); §4.1's engine paragraph (`Engine(synth, texts)` per reading with `request` and `get`, the cache of 64, `SynthesisError`, whitespace collapsed before synthesis, `KokoroNotDownloaded`); §9's engine bullet (eviction and chunk joining settled; `READ_AHEAD` stays 3)
-- [ ] Add AGENTS.md stack notes (agent): uv revalidates a URL or `find-links` source on every `uv run`; Kokoro reads the words either side of a line break as one
-- [ ] Re-home in the slice index (agent): numpy now arrives here, not in the player slice; the player slice's test that an empty buffer finishes at once; the tick shell polls `get(due)` and keeps that `Speech` for `Play`; the bridge slice quiets torch's load-time output; the menu bar phase's install step takes over the wheel and Kokoro downloads; the exit walk judges the worst-case wait after a skip
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end (agent)
+- [x] Amend the spec where the plan deviated from its letter (agent): §3's offline bullet (the spaCy model is a local wheel, and why); §4.1's engine paragraph (`Engine(synth, texts)` per reading with `request` and `get`, the cache of 64, `SynthesisError`, whitespace collapsed before synthesis, `KokoroNotDownloaded`); §9's engine bullet (eviction and chunk joining settled; `READ_AHEAD` stays 3)
+- [x] Add AGENTS.md stack notes (agent): uv revalidates a URL or `find-links` source on every `uv run`; Kokoro reads the words either side of a line break as one
+- [x] Re-home in the slice index (agent): numpy now arrives here, not in the player slice; the player slice's test that an empty buffer finishes at once; the tick shell polls `get(due)` and keeps that `Speech` for `Play`; the bridge slice quiets torch's load-time output; the menu bar phase's install step takes over the wheel and Kokoro downloads; the exit walk judges the worst-case wait after a skip
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase1-slice3-engine`
 
 ## Done when
