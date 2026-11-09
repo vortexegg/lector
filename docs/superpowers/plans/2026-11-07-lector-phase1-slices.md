@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-08 — slice 1 done; slice 2 next.
+Last updated: 2026-11-08 — slice 1 done; slice 2 planned and in progress.
 
 ## Conventions
 
@@ -24,7 +24,9 @@ Last updated: 2026-11-08 — slice 1 done; slice 2 next.
 - **Done when:** a fresh clone gets a working environment from `npm ci` and `uv sync`; editing the TypeScript and running `uv run` picks up the change, or (on fallback) the staleness check refuses with a clear message; all gates green. Settles spec §9's skeleton questions and records the outcome in AGENTS.md's stack notes.
 - **Result (2026-11-08):** landed as planned in four tasks over commits `53c7f0d`, `dd840e0`, `ef00829` and `36d8c94`. The compile-on-`uv sync` mechanism works, so the fallback (explicit build plus a startup staleness check) wasn't built. Gates at close: `pytest` 2 passed (the import boundary, and the compiled script in WebKit), `ruff check` clean, `ruff format --check` 23 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. A fresh checkout works from `npm ci` then `uv sync`, and stops with a clear message if `npm ci` is skipped. Deviations: no runtime dependencies were added (re-homed below); the ignore blocks went into `.gitignore` above its old placeholder comment, which was then deleted; one extra stack note in AGENTS.md (ruff counts Markdown files). The plan's file counts were off by one for a reason unrelated to the code: ruff's total includes Markdown, and the plan file itself post-dated the scratch base. Re-homed: `kokoro`, `misaki` and `en_core_web_sm` to the engine slice; `sounddevice` and `numpy` to the player slice; PyObjC to the tick-shell slice; the `lector` console script to the bridge slice.
 
-### Slice 2 — Session
+### Slice 2 — Session (_in progress_)
+
+- **Plan:** [2026-11-08-lector-phase1-slice2-session.md](2026-11-08-lector-phase1-slice2-session.md)
 
 - **Goal:** the reading state machine implements every rule of design §5.3–5.4 as a pure function.
 - **Introduces:** `lector.core.session`: `Sentence`, `ReadingSettings`, the state, events, actions and `step` (spec §4.1); the Python `Command` types the contract will share.

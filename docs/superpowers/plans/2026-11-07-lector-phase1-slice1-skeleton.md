@@ -453,7 +453,7 @@ npm run lint                  # Biome
 - [x] Review the slice's diffs end to end (agent)
 - [x] Amend the spec where the plan deviated from its letter (agent): §9's skeleton questions are settled (option (ii) verified, `tsc` alone, the short scratch path); the slice index's Slice 1 "Introduces" moves the runtime dependencies to the engine, player and tick-shell slices
 - [x] Write the slice index's Result note and tick this plan's boxes (agent)
-- [ ] Merge (owner): `git checkout main && git merge phase1-slice1-skeleton`
+- [x] Merge (owner): `git checkout main && git merge phase1-slice1-skeleton` (not needed: the slice's commits landed directly on `main`)
 
 ## Done when
 
