@@ -52,7 +52,12 @@ Needs macOS 15 on Apple Silicon, [uv](https://docs.astral.sh/uv/), and Node with
 
 ```bash
 npm ci                              # TypeScript and Biome
+curl -fsSL --retry 5 --retry-all-errors --create-dirs \
+  -o wheels/en_core_web_sm-3.8.0-py3-none-any.whl \
+  https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+                                    # once: spaCy's English model, which isn't on PyPI (uv sync needs it)
 uv sync                             # Python 3.15, the dependencies, and the compiled page script
+uv run hf download hexgrad/Kokoro-82M   # once: the voice, about 360 MB, into the Hugging Face cache
 uv run playwright install webkit    # once per machine: the WebKit build the page tests use
 ```
 
