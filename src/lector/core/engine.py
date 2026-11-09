@@ -16,6 +16,9 @@ import numpy.typing as npt
 from lector.core.session import Rendition, Synthesize
 
 SAMPLE_RATE = 24_000
+# How many renditions the cache keeps, dropping the least recently used: about 30 MB at five
+# seconds each, so going back a few sentences needs no synthesis.
+CACHE_SIZE = 64
 
 type Audio = npt.NDArray[np.float32]
 
@@ -39,6 +42,11 @@ class Speech:
     @property
     def duration_s(self) -> float:
         return len(self.audio) / SAMPLE_RATE
+
+
+class SynthesisError(Exception):
+    """The synth failed on the worker thread. Raised to the engine's caller, from the synth's
+    own error."""
 
 
 class Synth(Protocol):
@@ -65,12 +73,14 @@ class Engine:
     Call it from one thread only. The worker is the only thread that uses the synth.
     """
 
-    def __init__(self, synth: Synth, texts: Sequence[str]) -> None:
+    def __init__(self, synth: Synth, texts: Sequence[str], cache_size: int = CACHE_SIZE) -> None:
         self._synth = synth
         self._texts = tuple(texts)
+        self._cache_size = cache_size
         self._cache: OrderedDict[Rendition, Speech] = OrderedDict()
         self._wanted: tuple[Rendition, ...] = ()
         self._closed = False
+        self._failure: tuple[Rendition, Exception] | None = None
         # Guards everything above, and wakes the worker when it changes.
         self._changed = threading.Condition()
         self._worker = threading.Thread(target=self._work, name="lector-synth", daemon=True)
@@ -85,13 +95,18 @@ class Engine:
     def request(self, wanted: Synthesize) -> None:
         """Replace everything asked for before: `due` first, then `ahead` in order."""
         with self._changed:
+            self._raise_failure()
             self._wanted = ((wanted.due,) if wanted.due is not None else ()) + wanted.ahead
             self._changed.notify()
 
     def get(self, rendition: Rendition) -> Speech | None:
         """The speech for a rendition, if it has been made."""
         with self._changed:
-            return self._cache.get(rendition)
+            self._raise_failure()
+            speech = self._cache.get(rendition)
+            if speech is not None:
+                self._cache.move_to_end(rendition)
+            return speech
 
     def close(self) -> None:
         """Stop the worker, waiting for the sentence it is making."""
@@ -108,9 +123,24 @@ class Engine:
                 if self._closed or rendition is None:
                     return
             text = self._texts[rendition.index]
-            speech = self._synth.synthesize(text, rendition.voice, rendition.speed)
+            try:
+                speech = self._synth.synthesize(text, rendition.voice, rendition.speed)
+            except Exception as error:
+                with self._changed:
+                    self._failure = (rendition, error)
+                return
             with self._changed:
                 self._cache[rendition] = speech
+                if len(self._cache) > self._cache_size:
+                    self._cache.popitem(last=False)
+
+    def _raise_failure(self) -> None:
+        if self._failure is not None:
+            rendition, error = self._failure
+            raise SynthesisError(
+                f"synthesizing sentence {rendition.index} in {rendition.voice}"
+                f" at {rendition.speed}× failed"
+            ) from error
 
     def _next(self) -> Rendition | None:
         """The first rendition asked for that hasn't been made."""

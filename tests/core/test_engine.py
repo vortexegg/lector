@@ -2,8 +2,9 @@ import threading
 import time
 
 import numpy as np
+import pytest
 
-from lector.core.engine import SAMPLE_RATE, Engine, FakeSynth, Speech
+from lector.core.engine import SAMPLE_RATE, Engine, FakeSynth, Speech, SynthesisError
 from lector.core.session import Rendition, Synthesize
 
 TEXTS = tuple(f"Sentence number {i}." for i in range(10))
@@ -44,6 +45,11 @@ class GatedSynth(FakeSynth):
 
     def let_through(self, count: int) -> None:
         self.go.release(count)
+
+
+class FailingSynth:
+    def synthesize(self, text: str, voice: str, speed: float) -> Speech:
+        raise ValueError("no such voice")
 
 
 def test_the_fake_synth_speaks_a_tenth_of_a_second_per_word() -> None:
@@ -143,3 +149,24 @@ def test_closing_waits_for_the_sentence_being_made_and_starts_no_more() -> None:
     closing.join(5)
     assert not closing.is_alive()
     assert spoken(synth) == [TEXTS[0]]
+
+
+def test_the_least_recently_used_speech_is_dropped_past_the_cache_size() -> None:
+    with Engine(FakeSynth(), TEXTS, cache_size=2) as engine:
+        engine.request(Synthesize(rendition(0), (rendition(1),)))
+        made(engine, rendition(1))
+        engine.get(rendition(0))  # now used more recently than sentence 1
+        engine.request(Synthesize(rendition(2), ()))
+        made(engine, rendition(2))
+        assert engine.get(rendition(1)) is None
+        assert engine.get(rendition(0)) is not None
+
+
+def test_a_synth_failure_is_raised_on_the_callers_thread_from_then_on() -> None:
+    with Engine(FailingSynth(), TEXTS) as engine:
+        engine.request(Synthesize(rendition(3), ()))
+        with pytest.raises(SynthesisError, match="sentence 3 in af_heart at 1.0×") as raised:
+            made(engine, rendition(3))
+        assert isinstance(raised.value.__cause__, ValueError)
+        with pytest.raises(SynthesisError):
+            engine.request(Synthesize(rendition(4), ()))
