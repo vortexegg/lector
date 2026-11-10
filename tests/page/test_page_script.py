@@ -30,8 +30,51 @@ def init(page: Page) -> Any:
     return page.evaluate("request => window.__lector.init(request)", {"token": TOKEN})
 
 
+def tick(page: Page, state: Any) -> Any:
+    return page.evaluate("state => window.__lector.tick(state)", state)
+
+
 def texts(answer: Any) -> list[str]:
     return [sentence["t"] for sentence in answer["sentences"]]
+
+
+def highlighted(page: Page) -> list[str] | None:
+    """The text of each range in Lector's highlight, or None when there's no highlight."""
+    return page.evaluate(
+        """() => {
+            const highlight = CSS.highlights.get("lector-sentence");
+            return highlight === undefined ? null : [...highlight].map((range) => range.toString());
+        }"""
+    )
+
+
+# What a page script could leave behind: the DOM, adopted style sheets, highlights, globals.
+SNAPSHOT = """() => ({
+    html: document.documentElement.outerHTML,
+    sheets: document.adoptedStyleSheets.length,
+    highlights: CSS.highlights.size,
+    globals: Object.getOwnPropertyNames(window).sort(),
+})"""
+
+# Records every event listener added and not yet removed, as window.__liveListeners().
+LISTENER_SPY = """() => {
+    const live = [];
+    const add = EventTarget.prototype.addEventListener;
+    const remove = EventTarget.prototype.removeEventListener;
+    const capture = (options) => typeof options === "boolean" ? options : Boolean(options?.capture);
+    EventTarget.prototype.addEventListener = function (type, listener, options) {
+        live.push({ target: this, type, listener, capture: capture(options) });
+        return add.call(this, type, listener, options);
+    };
+    EventTarget.prototype.removeEventListener = function (type, listener, options) {
+        const index = live.findIndex((entry) =>
+            entry.target === this && entry.type === type && entry.listener === listener
+            && entry.capture === capture(options));
+        if (index >= 0) live.splice(index, 1);
+        return remove.call(this, type, listener, options);
+    };
+    window.__liveListeners = () => live.map((entry) => entry.type);
+}"""
 
 
 def test_injecting_defines_the_page_and_completes_with_ok(page: Page) -> None:
@@ -102,3 +145,56 @@ def test_destroy_removes_the_global(page: Page) -> None:
     init(page)
     page.evaluate("window.__lector.destroy()")
     assert page.evaluate("'__lector' in window") is False
+
+
+def test_tick_highlights_the_sentence_in_the_contract_example(page: Page) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    init(page)
+    tick(page, example("tick-state"))
+    assert highlighted(page) == ["She counted forty trees that still bore fruit."]
+
+
+def test_each_sentence_highlights_exactly_its_text(page: Page) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    sentences = texts(init(page))
+    for index, text in enumerate(sentences):
+        tick(page, {"cur": index})
+        assert highlighted(page) == [text]
+
+
+def test_a_current_sentence_outside_the_article_clears_the_highlight(page: Page) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    init(page)
+    tick(page, {"cur": 2})
+    tick(page, {"cur": 16})
+    assert highlighted(page) is None
+    tick(page, {"cur": 2})
+    tick(page, {"cur": -1})
+    assert highlighted(page) is None
+
+
+def test_tick_answers_no_commands_when_none_were_given(page: Page) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    init(page)
+    assert tick(page, {"cur": 0}) == []
+
+
+@pytest.mark.parametrize("injections", [1, 2])
+def test_the_page_is_left_as_it_was(page: Page, injections: int) -> None:
+    open_fixture(page, "article.html")
+    page.evaluate(LISTENER_SPY)
+    before = page.evaluate(SNAPSHOT)
+    for _ in range(injections):
+        inject(page)
+        init(page)
+        tick(page, {"cur": 3})
+    during = page.evaluate(SNAPSHOT)
+    assert during["html"] == before["html"]
+    assert (during["sheets"], during["highlights"]) == (before["sheets"] + 1, 1)
+    page.evaluate("window.__lector.destroy()")
+    assert page.evaluate(SNAPSHOT) == before
+    assert page.evaluate("window.__liveListeners()") == []

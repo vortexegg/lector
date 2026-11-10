@@ -8,6 +8,8 @@ interface LectorPage {
   token: string | null;
   /** Finds the article and splits it into sentences. */
   init(request: InitRequest): InitAnswer;
+  /** Takes the app's state, and hands over the commands given since the last tick. */
+  tick(state: TickState): Command[];
   /** Removes everything the page script added, `window.__lector` included. */
   destroy(): void;
 }
@@ -29,3 +31,19 @@ interface PageSentence {
   t: string;
   p: number;
 }
+
+/** The app's state on each tick: the sentence to highlight. */
+interface TickState {
+  cur: number;
+}
+
+type Command =
+  | { cmd: "toggle" }
+  | { cmd: "next" }
+  | { cmd: "prev" }
+  | { cmd: "nextPara" }
+  | { cmd: "prevPara" }
+  | { cmd: "speed"; delta: number }
+  | { cmd: "jump"; i: number }
+  | { cmd: "setSpeed"; value: number }
+  | { cmd: "voice"; voice: string };

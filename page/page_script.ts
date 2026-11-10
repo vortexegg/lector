@@ -1,8 +1,8 @@
 // The page script Lector injects into the Safari tab it reads. It finds the article in the
-// live DOM and splits it into sentences. It changes nothing in the page's DOM, and `destroy`
-// removes everything it added. Everything sits inside one function so that
-// `window.__lector` is its only global, and the function's result, "ok", is the script's
-// completion value, which tells the app it loaded.
+// live DOM, splits it into sentences, and highlights the one being read. It changes nothing
+// in the page's DOM, and `destroy` removes everything it added. Everything sits inside one
+// function so that `window.__lector` is its only global, and the function's result, "ok",
+// is the script's completion value, which tells the app it loaded.
 
 (() => {
   // A page injected twice keeps only the newest script.
@@ -41,6 +41,13 @@
   }
 
   const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+
+  // The current sentence is drawn through the CSS Custom Highlight API, styled from an
+  // adopted style sheet, so neither touches the page's DOM.
+  const HIGHLIGHT = "lector-sentence";
+  const style = new CSSStyleSheet();
+  style.replaceSync(`::highlight(${HIGHLIGHT}) { background-color: rgba(255, 214, 10, 0.3); }`);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
 
   function paragraphText(element: Element): number {
     let total = 0;
@@ -160,16 +167,56 @@
     return sentences;
   }
 
+  // The article as `init` found it, and the sentence highlighted now (-1 for none).
+  let blocks: Block[] = [];
   let sentences: Located[] = [];
+  let highlighted = -1;
+
+  /** The text node and offset where a block's text offset falls. An end offset that falls
+   * where one node meets the next stays in the earlier node, so a range ends where its text
+   * does rather than at the start of whatever follows. */
+  function position(block: Block, offset: number, isEnd: boolean): [Text, number] {
+    for (let index = block.nodes.length - 1; index >= 0; index--) {
+      const { node, start } = block.nodes[index];
+      if (isEnd ? start < offset : start <= offset) {
+        return [node, Math.min(offset - start, node.data.length)];
+      }
+    }
+    return [block.nodes[0].node, 0];
+  }
+
+  function rangeOf(sentence: Located): Range {
+    const block = blocks[sentence.block];
+    const range = document.createRange();
+    range.setStart(...position(block, sentence.start, false));
+    range.setEnd(...position(block, sentence.end, true));
+    return range;
+  }
+
+  function highlight(index: number): void {
+    if (index === highlighted) return;
+    highlighted = index;
+    const sentence = sentences[index];
+    if (sentence === undefined) CSS.highlights.delete(HIGHLIGHT);
+    else CSS.highlights.set(HIGHLIGHT, new Highlight(rangeOf(sentence)));
+  }
 
   const lector: LectorPage = {
     token: null,
     init(request) {
       lector.token = request.token;
-      sentences = locateSentences(findBlocks().map(readBlock));
+      blocks = findBlocks().map(readBlock);
+      sentences = locateSentences(blocks);
+      highlighted = -1;
       return { sentences: sentences.map((sentence) => ({ t: sentence.text, p: sentence.block })) };
     },
+    tick(state) {
+      highlight(state.cur);
+      return [];
+    },
     destroy() {
+      CSS.highlights.delete(HIGHLIGHT);
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== style);
       delete window.__lector;
     },
   };
