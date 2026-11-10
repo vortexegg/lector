@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-09 — slices 1 to 4 done.
+Last updated: 2026-11-09 — slices 1 to 4 done; slice 5 in progress.
 
 ## Conventions
 
@@ -54,7 +54,9 @@ Last updated: 2026-11-09 — slices 1 to 4 done.
 - **Done when:** all gates green, and a muted run against the real output device opens and closes the stream cleanly.
 - **Result (2026-11-09):** landed as planned in four tasks over commits `8543d3f`, `e742d71`, `19b9ef4` and `0c12ed0`, plus README commit `703a5e5`. Gates at close: `pytest` 83 passed with 3 torch warnings (14 in `tests/core/test_player.py`, 12 engine, 7 Kokoro, 48 session, the import boundary, the page script in WebKit; about 10 s), `ruff check` clean, `ruff format --check` 34 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. The real-device test plays 0.2 s of zeros through the default output in about 0.4 to 0.7 s and skips when there is no output device. The owner heard `scripts/listen.py` read the sample through the player. Deviations: a `pyproject.toml` filter for sounddevice 0.5.6's NumPy 2.5 deprecation warning (about 10 warnings per run from the real-device test, fixed upstream but unreleased), found in scratch. Decisions the plan made that the index didn't: `BLOCK_FRAMES = 512` (measured against 0, 256 and 1024), a track per `play` instead of a shared position (the safari-ui prototype's `load()` raced the callback), a callback that never raises and surfaces `PlayerError` on the reader's thread, and one stream per reading because a running stream holds a no-idle-sleep assertion. Spec §4.1 and §9 and AGENTS.md's stack notes are amended. Re-homed: see the lines added to slices 6 and 8 below, the menu bar phase's close-the-stream-after-a-long-pause, and the any-article phase's output-latency correction of `position_s`.
 
-### Slice 5 — Page script
+### Slice 5 — Page script (_in progress_)
+
+- **Plan:** [2026-11-09-lector-phase1-slice5-page-script.md](2026-11-09-lector-phase1-slice5-page-script.md)
 
 - **Goal:** the page script finds the article, splits it into sentences, highlights the current one, turns ⌥-keys into commands, and leaves the page untouched.
 - **Introduces:** the TypeScript page script in `page/` (extraction heuristic from the safari-ui prototype, `Intl.Segmenter`, the Custom Highlight API, ⌥-key handling, `init` / `tick` / `destroy` on `window.__lector`); the TypeScript contract types; the Python contract types in `lector.safari`; `tests/contract/` examples; `tests/page/fixtures/`.
