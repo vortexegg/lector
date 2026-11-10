@@ -4,8 +4,13 @@ The tick calls `play`, `stop`, `pause` and `resume`, and reads `position_s` and 
 The audio thread calls `callback`. They share no lock: each `play` makes a new track, and
 the callback only ever advances the track it read at the start of a block, so a block still
 being written for the old sentence can't move or finish the new one.
+
+`output` connects a player to the default output device. sounddevice is imported only
+there, because importing it starts PortAudio, so importing this module opens no device.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import numpy as np
@@ -102,3 +107,19 @@ class Player:
     def _raise_failure(self) -> None:
         if self._failure is not None:
             raise PlayerError("the audio callback failed") from self._failure
+
+
+@contextmanager
+def output(player: Player) -> Iterator[None]:
+    """Play through the default output device until the block ends. Open one per reading
+    and close it after: while it's open, macOS won't idle-sleep, even when it's silent."""
+    import sounddevice
+
+    with sounddevice.OutputStream(
+        samplerate=SAMPLE_RATE,
+        blocksize=BLOCK_FRAMES,
+        channels=1,
+        dtype="float32",
+        callback=player.callback,
+    ):
+        yield
