@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-09 — slices 1 to 3 done; slice 4 in progress.
+Last updated: 2026-11-09 — slices 1 to 4 done.
 
 ## Conventions
 
@@ -44,7 +44,7 @@ Last updated: 2026-11-09 — slices 1 to 3 done; slice 4 in progress.
 - **Done when:** the real test passes on the owner's Mac with networking forced off; all gates green.
 - **Result (2026-11-09):** landed as planned in five tasks over commits `6301119`, `37d6912`, `9b575e3`, `8157e30` and `b1b4fb2`, plus README commits `f6c329d` and `4677c2b`. Gates at close: `pytest` 69 passed with 3 torch warnings (12 in `tests/core/test_engine.py`, 7 in `tests/core/test_kokoro.py`, 48 session, the import boundary, the page script in WebKit; about 9 s warm, the Kokoro model loads once), `ruff check` clean, `ruff format --check` 31 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. The seven real-Kokoro tests run with every connection refused and fail naming the address if anything leaks (checked by planting a leak in scratch). The owner heard `scripts/listen.py` read the sample. Deviations: `en_core_web_sm` is a local wheel in the gitignored `wheels/` folder, not a declared URL, because uv revalidated the URL against GitHub on every `uv run` and failed whenever GitHub did; `KokoroSynth` collapses whitespace before synthesis, because Kokoro read the words either side of a line break as one; `numpy` arrived here, since the engine needs it; `scripts/listen.py` was added (not in the original scope) so the engine could be heard four slices early. One unexplained 10-minute hang in a planted-leak run didn't reproduce in three reruns; the plan records what to capture if it recurs. Spec §3, §4.1 and §9 and AGENTS.md's stack notes are amended. Re-homed: see the lines added to slices 4, 6, 7 and 8 below, and the menu bar phase's install step, which takes over the wheel and Kokoro downloads that the README's setup does by hand today.
 
-### Slice 4 — Player (_in progress_)
+### Slice 4 — Player (_done_)
 
 - **Plan:** [2026-11-09-lector-phase1-slice4-player.md](2026-11-09-lector-phase1-slice4-player.md)
 
@@ -52,6 +52,7 @@ Last updated: 2026-11-09 — slices 1 to 3 done; slice 4 in progress.
 - **Introduces:** the dependency `sounddevice` (`numpy` arrived with the engine); `lector.core.player`: the callback player over `sounddevice`, with the device opened by a thin shell so the logic is testable without one. `scripts/listen.py` then drops its `--with sounddevice`.
 - **Tests:** the callback called directly: position advances by frames, pause writes zeros and holds position, the finished flag at the buffer's end, a block that straddles the end, and an empty buffer (Kokoro returns one for text with nothing to say) finishing at once.
 - **Done when:** all gates green, and a muted run against the real output device opens and closes the stream cleanly.
+- **Result (2026-11-09):** landed as planned in four tasks over commits `8543d3f`, `e742d71`, `19b9ef4` and `0c12ed0`, plus README commit `703a5e5`. Gates at close: `pytest` 83 passed with 3 torch warnings (14 in `tests/core/test_player.py`, 12 engine, 7 Kokoro, 48 session, the import boundary, the page script in WebKit; about 10 s), `ruff check` clean, `ruff format --check` 34 files, `basedpyright` 0 errors, `tsc` clean, Biome 5 files. The real-device test plays 0.2 s of zeros through the default output in about 0.4 to 0.7 s and skips when there is no output device. The owner heard `scripts/listen.py` read the sample through the player. Deviations: a `pyproject.toml` filter for sounddevice 0.5.6's NumPy 2.5 deprecation warning (about 10 warnings per run from the real-device test, fixed upstream but unreleased), found in scratch. Decisions the plan made that the index didn't: `BLOCK_FRAMES = 512` (measured against 0, 256 and 1024), a track per `play` instead of a shared position (the safari-ui prototype's `load()` raced the callback), a callback that never raises and surfaces `PlayerError` on the reader's thread, and one stream per reading because a running stream holds a no-idle-sleep assertion. Spec §4.1 and §9 and AGENTS.md's stack notes are amended. Re-homed: see the lines added to slices 6 and 8 below, the menu bar phase's close-the-stream-after-a-long-pause, and the any-article phase's output-latency correction of `position_s`.
 
 ### Slice 5 — Page script
 
@@ -63,7 +64,7 @@ Last updated: 2026-11-09 — slices 1 to 3 done; slice 4 in progress.
 ### Slice 6 — Tick shell
 
 - **Goal:** an AppKit-hosted 40 ms tick drives the session, engine and player end to end against a fake page.
-- **Introduces:** the dependency `pyobjc-framework-Cocoa`; `lector.app`: the AppKit host (accessory activation policy), the common-modes tick, the wiring between the main thread, the synth worker and the player, ending a reading, Ctrl-C reaching the run loop. It builds one `Engine(synth, texts)` per reading around a `KokoroSynth` made once; each tick polls `engine.get(due)` and keeps that `Speech` for `Play`, and closes the engine when the reading ends (a request after `close` is ignored); a `SynthesisError` from `request` or `get` ends the reading with its message.
+- **Introduces:** the dependency `pyobjc-framework-Cocoa`; `lector.app`: the AppKit host (accessory activation policy), the common-modes tick, the wiring between the main thread, the synth worker and the player, ending a reading, Ctrl-C reaching the run loop. It builds one `Engine(synth, texts)` per reading around a `KokoroSynth` made once; each tick polls `engine.get(due)` and keeps that `Speech` for `Play`, and closes the engine when the reading ends (a request after `close` is ignored); a `SynthesisError` from `request` or `get` ends the reading with its message. It makes one `Player` per reading and opens `output(player)` for its length, sends `player.position_s` with each `CommandGiven` and `SentenceFinished(player.finished)` on the tick's first step, and ends the reading on a `PlayerError` from either read, the way it does for `SynthesisError`.
 - **Tests:** the tick against a fake page and fake Safari: commands reaching the session, actions reaching the engine and player, a `"gone"` answer ending the reading, Ctrl-C shutting down cleanly, and the event order within a tick (a restart followed by a cache hit and a stale finished flag must not skip a sentence).
 - **Done when:** a test run reads a fixture's sentences through the fake page with the fake synth and fake player to the end; all gates green.
 
@@ -78,7 +79,7 @@ Last updated: 2026-11-09 — slices 1 to 3 done; slice 4 in progress.
 
 - **Goal:** the phase's exit criteria hold against the running system.
 - **Introduces:** fixes the walk finds, as added TDD tasks; docs; the roadmap's "done" mark and learnings.
-- **Done when:** every exit criterion below is walked and holds, chaining operations across slices rather than repeating each slice's own check (for example: pause, change speed while paused, skip back across a paragraph, resume, then reload the page mid-sentence). Fixes found by the walk land in this slice. The walk also judges the wait after a skip: Kokoro can't be interrupted, so a skip that lands while it is making a long sentence waits for it (about 3 s worst case, for a 33 s sentence); if it's noticeable, the fix is a design decision, not a bug.
+- **Done when:** every exit criterion below is walked and holds, chaining operations across slices rather than repeating each slice's own check (for example: pause, change speed while paused, skip back across a paragraph, resume, then reload the page mid-sentence). Fixes found by the walk land in this slice. The walk also judges the wait after a skip: Kokoro can't be interrupted, so a skip that lands while it is making a long sentence waits for it (about 3 s worst case, for a 33 s sentence); if it's noticeable, the fix is a design decision, not a bug. It also judges the click on pause and stop: the player cuts the audio instantly with no fade.
 
 ## Exit criteria
 

@@ -40,7 +40,7 @@ Turns the thin core into the full on-page experience, and makes it hold up on th
 - **Design spike (pinned): the extraction corpus.** Sample a broad, varied set of saved articles from the brickle app's bookmark database (`~/Code/brickle`), capture each from the owner's **live Safari** through the bridge (the serialized DOM after load), and keep the captures gitignored with the capture script committed. Then choose between the prototype's heuristic and Mozilla Readability.js run on a clone of the live DOM, judged against the corpus. This can't be done now: it needs the bridge from the first phase, and the choice should rest on the corpus, not on one article.
 - **Extraction hardening** for what the corpus turns up: lazy-loaded content, single-page-app navigation, paywall overlays, iframes, private windows and tab groups (§8.1, §8.3).
 - **Text clean-up before synthesis:** footnote markers, URLs, bracketed citations, image captions; sentences longer than Kokoro's ~510-phoneme chunk; Kokoro's reading of numbers, abbreviations and acronyms (§8.4).
-- **The word highlight:** Kokoro tokens aligned to the page's sentence text as UTF-16 offsets, animated on the page from the playback position.
+- **The word highlight:** Kokoro tokens aligned to the page's sentence text as UTF-16 offsets, animated on the page from the playback position. The player's `position_s` counts audio handed to the device, about 15 ms ahead of what's heard, so correct it by the output latency (`outputBufferDacTime` in the callback's time argument) before animating against it.
 - **The popover** (§5.3 of the design): shadow-DOM panel at the top right, ■ Stop reading, progress, transport, speed slider, voice menu, the "Follow along on page" checkbox; draggable, collapses to a pill.
 - **Follow along, ⌥-click to jump, and start at the selection.**
 - **Tab identity:** something sturdier than `tab N of window id W`, such as a per-reading token checked on every tick.
@@ -59,6 +59,7 @@ Makes Lector something the owner reaches for without a terminal. It comes last b
 - **The global shortcuts** (§5.1): ⌃⌥L Listen and ⌃⌥⇧L Read this tab instead, both changeable, plus the matching menu items.
 - **Launch at login** and **first-run checks** (§5.5): the Apple Events setting, Automation permission, and the one-time downloads: Kokoro (`uv run hf download hexgrad/Kokoro-82M`) and the spaCy model wheel into `wheels/`, which the README's setup does by hand until then.
 - **Audio device changes** mid-reading, such as headphones plugged in or unplugged.
+- **Close the audio stream after a long pause.** A paused reading still writes silence through an open stream, which keeps the Mac awake; the player's `output` is opened once per reading, so the menu bar phase decides how long a pause may hold it.
 - **Design spike (pinned): the global shortcut mechanism.** Carbon `RegisterEventHotKey`, which needs no Accessibility permission, through `quickmachotkey` or a small binding of our own. Settle it against the real run loop the first phase built.
 - **Design spike (pinned): the login item mechanism.** A LaunchAgent plist versus anything newer that works without a bundled `.app`.
 - **Open question:** the icon's design (a speaker or waveform that changes while reading is the starting idea).

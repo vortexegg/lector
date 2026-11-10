@@ -73,7 +73,7 @@ Inputs and conditions the tests don't exercise, and where each is handled:
 
 Declare sounddevice. Nothing imports it yet, so the tests are unchanged.
 
-- [ ] **Step 1: Declare it** in `pyproject.toml`:
+- [x] **Step 1: Declare it** in `pyproject.toml`:
 
 ```diff
 @@ -9,6 +9,7 @@ dependencies = [
@@ -86,23 +86,23 @@ Declare sounddevice. Nothing imports it yet, so the tests are unchanged.
  [dependency-groups]
 ```
 
-- [ ] **Step 2: Lock and install** (agent, per-command approval)
+- [x] **Step 2: Lock and install** (agent, per-command approval)
 
 Run: `uv sync`, then `diff uv.lock <scratch copy's uv.lock>`
 Expected: `cffi==2.1.1`, `pycparser==3.12` and `sounddevice==0.5.6` among the installs; no difference from scratch's `uv.lock`
 
-- [ ] **Step 3: Run the gates**
+- [x] **Step 3: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `69 passed, 3 warnings`; `All checks passed!`; `32 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`
 
-- [ ] **Step 4: Commit (owner)** — `Add sounddevice for the audio player`
+- [x] **Step 4: Commit (owner)** — `Add sounddevice for the audio player`
 
 ## Task 2: The player and its callback
 
 `Player` takes the session's play, stop, pause and resume, and fills each block the device asks for. Every behaviour is tested by calling the callback directly with an array, as PortAudio would, so no device is involved.
 
-- [ ] **Step 1: Write the failing tests** in `tests/core/test_player.py` (new):
+- [x] **Step 1: Write the failing tests** in `tests/core/test_player.py` (new):
 
 ```python
 import numpy as np
@@ -263,12 +263,12 @@ def test_a_failing_callback_writes_silence_and_raises_on_the_next_read() -> None
     assert np.array_equal(block(player), np.zeros(BLOCK_FRAMES, np.float32))
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/core/test_player.py`
 Expected: FAIL at collection, `ModuleNotFoundError: No module named 'lector.core.player'`
 
-- [ ] **Step 3: Implement** in `src/lector/core/player.py` (new):
+- [x] **Step 3: Implement** in `src/lector/core/player.py` (new):
 
 ```python
 """Plays one sentence's speech at a time, from the audio device's callback.
@@ -377,18 +377,18 @@ class Player:
             raise PlayerError("the audio callback failed") from self._failure
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `82 passed, 3 warnings` (13 in `tests/core/test_player.py`); `All checks passed!`; `34 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`
 
-- [ ] **Step 5: Commit (owner)** — `Add the player: one sentence at a time from the audio callback, pause as silence, finished per track`
+- [x] **Step 5: Commit (owner)** — `Add the player: one sentence at a time from the audio callback, pause as silence, finished per track`
 
 ## Task 3: Opening the output device
 
 `output(player)` opens the default output for the length of a `with` block and closes it after. A test plays 0.2 s of zeros through the real device; it's silent, and skips when there's no device.
 
-- [ ] **Step 1: Write the failing test** in `tests/core/test_player.py`, applied as one write of the whole file:
+- [x] **Step 1: Write the failing test** in `tests/core/test_player.py`, applied as one write of the whole file:
 
 ```diff
 @@ -1,9 +1,11 @@
@@ -428,12 +428,12 @@ Expected: `82 passed, 3 warnings` (13 in `tests/core/test_player.py`); `All chec
 +    assert player.position_s == silence.duration_s == 0.2
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/core/test_player.py`
 Expected: FAIL at collection, `ImportError: cannot import name 'output' from 'lector.core.player'`
 
-- [ ] **Step 3: Implement** in `src/lector/core/player.py`, applied as one write of the whole file:
+- [x] **Step 3: Implement** in `src/lector/core/player.py`, applied as one write of the whole file:
 
 ```diff
 @@ -4,8 +4,13 @@ The tick calls `play`, `stop`, `pause` and `resume`, and reads `position_s` and
@@ -472,12 +472,12 @@ Expected: FAIL at collection, `ImportError: cannot import name 'output' from 'le
 +        yield
 ```
 
-- [ ] **Step 4: Run the player tests**
+- [x] **Step 4: Run the player tests**
 
 Run: `uv run pytest tests/core/test_player.py`
 Expected: `14 passed, 10 warnings`, each `DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5` from `sounddevice.py:2795`. Step 5 filters them.
 
-- [ ] **Step 5: Filter sounddevice's NumPy warning** in `pyproject.toml`:
+- [x] **Step 5: Filter sounddevice's NumPy warning** in `pyproject.toml`:
 
 ```diff
 @@ -70,4 +70,7 @@ filterwarnings = [
@@ -490,18 +490,18 @@ Expected: `14 passed, 10 warnings`, each `DeprecationWarning: Setting the shape 
  ]
 ```
 
-- [ ] **Step 6: Run the gates**
+- [x] **Step 6: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `83 passed, 3 warnings` (the real-device test takes about 0.4 s); `All checks passed!`; `34 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`; `uv.lock` unchanged
 
-- [ ] **Step 7: Commit (owner)** — `Open the default output device for a player, tested silently against the real device`
+- [x] **Step 7: Commit (owner)** — `Open the default output device for a player, tested silently against the real device`
 
 ## Task 4: The listening script plays through the player
 
 `scripts/listen.py` swaps sounddevice's blocking `play` and `wait` for `Player` and `output`, so a listening check hears the real player, and it no longer needs `--with sounddevice`.
 
-- [ ] **Step 1: Move the script onto the player** in `scripts/listen.py`, applied as one write of the whole file:
+- [x] **Step 1: Move the script onto the player** in `scripts/listen.py`, applied as one write of the whole file:
 
 ```diff
 @@ -1,19 +1,19 @@
@@ -555,36 +555,36 @@ Expected: `83 passed, 3 warnings` (the real-device test takes about 0.4 s); `All
  if __name__ == "__main__":
 ```
 
-- [ ] **Step 2: Run the gates**
+- [x] **Step 2: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `83 passed, 3 warnings`; `All checks passed!`; `34 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`
 
-- [ ] **Step 3: Check the script runs** (agent)
+- [x] **Step 3: Check the script runs** (agent)
 
 Run: `uv run scripts/listen.py --help`
 Expected: `usage: listen.py [-h] [--voice VOICE] [--speed SPEED] [text]`
 
-- [ ] **Step 4: Listen (owner)**
+- [x] **Step 4: Listen (owner)**
 
 Run: `uv run scripts/listen.py`
 Expected: the three sample sentences read in turn, with no click or gap beyond a short pause between them.
 
-- [ ] **Step 5: Update the README's development notes** (agent commits)
+- [x] **Step 5: Update the README's development notes** (agent commits)
 
 ```diff
 -To hear the voice engine before `lector read` exists, run `uv run --with sounddevice scripts/listen.py`. It speaks a sample, or your own text (`"Some text." --voice af_bella --speed 1.1`), through the default output device.
 +To hear the voice engine before `lector read` exists, run `uv run scripts/listen.py`. It speaks a sample, or your own text (`"Some text." --voice af_bella --speed 1.1`), through the player to the default output device.
 ```
 
-- [ ] **Step 6: Commit (owner)** — `Play the listening script through the player instead of sounddevice's play`
+- [x] **Step 6: Commit (owner)** — `Play the listening script through the player instead of sounddevice's play`
 
 ## Task 5: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Amend the spec (agent): §4.1's player paragraph as built (`Player`, `output`, `PlayerError`, the per-track finished flag, `BLOCK_FRAMES`); §9's player-slice question settled (512 frames; the finished flag lives on each track, written only by the callback)
-- [ ] Record what this slice found (agent): AGENTS.md's stack notes get sounddevice's NumPy warning filter and the sleep assertion; the slice index's tick-shell entry gets "open `output` per reading, close it when the reading ends, feed `player.position_s` to `CommandGiven` and `player.finished` to `SentenceFinished`, and end the reading on `PlayerError`"; the menu bar phase gets "close the stream after a long pause"; the any-article phase's word highlight gets "correct `position_s` by the output latency"; slice 8's walk gets "judge the click on pause and stop"
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end (agent)
+- [x] Amend the spec (agent): §4.1's player paragraph as built (`Player`, `output`, `PlayerError`, the per-track finished flag, `BLOCK_FRAMES`); §9's player-slice question settled (512 frames; the finished flag lives on each track, written only by the callback)
+- [x] Record what this slice found (agent): AGENTS.md's stack notes get sounddevice's NumPy warning filter and the sleep assertion; the slice index's tick-shell entry gets "open `output` per reading, close it when the reading ends, feed `player.position_s` to `CommandGiven` and `player.finished` to `SentenceFinished`, and end the reading on `PlayerError`"; the menu bar phase gets "close the stream after a long pause"; the any-article phase's word highlight gets "correct `position_s` by the output latency"; slice 8's walk gets "judge the click on pause and stop"
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase1-slice4-player`
 
 ## Done when
