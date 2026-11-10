@@ -29,6 +29,9 @@ from lector.core.session import (
 
 # The furthest one speed change can move: from one end of the range to the other.
 MAX_SPEED_CHANGE = MAX_SPEED - MIN_SPEED
+# The bridge's answer in place of the page's once the page has gone: reloaded, navigated
+# away from, or closed.
+GONE = "gone"
 
 
 class ContractError(ValueError):
