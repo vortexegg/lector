@@ -11,8 +11,8 @@ the next sentence starts in the tick the last one finishes.
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-from lector.core.engine import Engine, Speech
-from lector.core.player import Player
+from lector.core.engine import Engine, Speech, SynthesisError
+from lector.core.player import Player, PlayerError
 from lector.core.session import (
     Action,
     AudioReady,
@@ -31,7 +31,7 @@ from lector.core.session import (
     start,
     step,
 )
-from lector.safari.contract import GONE, TickState, parse_commands
+from lector.safari.contract import GONE, ContractError, TickState, parse_commands
 
 type Reason = Literal["finished", "gone", "interrupted", "failed"]
 
@@ -53,7 +53,11 @@ class Page(Protocol):
 
 class Reader:
     """Reads one page's sentences through an engine and a player. Call it from one thread
-    only, except `interrupt`."""
+    only, except `interrupt`.
+
+    An error ends the reading as failed. One the reading doesn't expect is also kept as
+    `error`, for the caller to raise once it has closed everything.
+    """
 
     def __init__(
         self,
@@ -69,6 +73,7 @@ class Reader:
         self._due: Rendition | None = None
         self._interrupted = False
         self.ended: Ended | None = None
+        self.error: Exception | None = None
         self.reading, actions = start(sentences, settings)
         self._carry_out(actions)
 
@@ -78,8 +83,17 @@ class Reader:
         self._interrupted = True
 
     def tick(self) -> None:
-        if self.ended is not None:
-            return
+        """Move the reading on. This never raises: an exception escaping a run-loop timer
+        stops the timer without a word, so an error ends the reading instead."""
+        if self.ended is None:
+            try:
+                self._tick()
+            except Exception as error:
+                if not isinstance(error, ContractError | SynthesisError | PlayerError):
+                    self.error = error
+                self._end(Ended("failed", _describe(error)))
+
+    def _tick(self) -> None:
         if self._interrupted:
             self._end(Ended("interrupted"))
             return
@@ -125,3 +139,10 @@ class Reader:
         if self.ended is None:
             self.ended = ended
             self._player.stop()
+
+
+def _describe(error: Exception) -> str:
+    """The error's message, followed by its cause's: the engine and the player each raise
+    their own error from the one that failed on their thread."""
+    cause = error.__cause__
+    return f"{error}: {cause}" if cause is not None else str(error)

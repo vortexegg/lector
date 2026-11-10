@@ -167,3 +167,46 @@ def test_an_interrupt_ends_the_reading_at_the_next_tick_and_ticks_stop() -> None
         assert reader.ended == Ended("interrupted")
         reader.tick()
         assert len(page.highlighted) == 1
+
+
+class FailingSynth:
+    def synthesize(self, text: str, voice: str, speed: float) -> Speech:
+        raise ValueError("no such voice")
+
+
+def test_a_malformed_command_ends_the_reading_with_its_message() -> None:
+    page = FakePage()
+    with reading(page) as (reader, _, _):
+        page.press({"cmd": "fly"})
+        reader.tick()
+    assert reader.ended == Ended("failed", "not a command: {'cmd': 'fly'}")
+    assert reader.error is None
+
+
+def test_a_synth_failure_ends_the_reading_with_its_cause() -> None:
+    with reading(FakePage(), FailingSynth()) as (reader, _, _):
+        tick_until(reader, lambda: reader.ended is not None)
+    message = "synthesizing sentence 0 in af_heart at 1.0× failed: no such voice"
+    assert reader.ended == Ended("failed", message)
+
+
+def test_an_audio_failure_ends_the_reading_with_its_cause() -> None:
+    with reading(FakePage()) as (reader, player, _):
+        tick_until(reader, lambda: reader.reading.loaded is not None)
+        # A buffer of the wrong shape makes the callback fail, as a broken device might.
+        player.callback(np.zeros(BLOCK_FRAMES, np.float32), BLOCK_FRAMES, None, None)
+        reader.tick()
+    message = (
+        "the audio callback failed: too many indices for array:"
+        " array is 1-dimensional, but 2 were indexed"
+    )
+    assert reader.ended == Ended("failed", message)
+
+
+def test_an_unexpected_error_ends_the_reading_and_is_kept_for_the_caller() -> None:
+    page = FakePage()
+    page.failure = RuntimeError("the page broke")
+    with reading(page) as (reader, _, _):
+        reader.tick()
+    assert reader.ended == Ended("failed", "the page broke")
+    assert reader.error is page.failure
