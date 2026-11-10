@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-10 — slices 1 to 5 done.
+Last updated: 2026-11-10 — slices 1 to 5 done; slice 6 in progress.
 
 ## Conventions
 
@@ -64,7 +64,9 @@ Last updated: 2026-11-10 — slices 1 to 5 done.
 - **Done when:** all gates green, including `tsc` and Biome on the page script.
 - **Result (2026-11-10):** landed as planned in four tasks over commits `538849a`, `e5e1626`, `89f6dc2` and `d46afda`, plus the plan commit `ec9a22c`. Gates at close: `pytest` 149 passed with 3 torch warnings (39 in `tests/safari/test_contract.py`, 28 in `tests/page/test_page_script.py`, 48 session, 14 player, 12 engine, 7 Kokoro, the import boundary; about 11 s), `ruff check` clean, `ruff format --check` 37 files, `basedpyright` 0 errors, `tsc` clean, Biome 6 files. In scratch, 16 mutations of the page script and the contract each turned at least one test red, and the page and contract tests passed 10 runs of 10. Deviations, all found in scratch: the page segments line breaks as spaces, because `Intl.Segmenter` ends a sentence at a line feed (the prototype's bug too); `setSpeed` and `speed` values are range-checked, not only finite, because `SetSpeed(1e307)` raises `OverflowError` in the session as NaN raises `ValueError`; there are four contract examples, not three, each with its producer (`commands.json` became `tick-answer.json`, holding the seven ⌥-key commands, and `init-request.json` was added); `parse_init` refuses a paragraph number that goes backwards; and the contract was trimmed to `{token}` in, `{sentences: [{t, p}]}` out and `{cur}` per tick, since nothing reads the spec's other fields yet. Also decided: the highlight is styled from an adopted style sheet, so the DOM is untouched; sentence breaks after titles are joined; keys ignore ⇧, repeats and text fields. Spec §4.1, §4.2 invariant 7 and §9, the roadmap and AGENTS.md's stack notes are amended. Re-homed: see the lines added to slices 6 and 7 below, and the any-article phase's extraction hardening in the roadmap (`<br>`, abbreviations that can end a sentence, a page that changes after `init`, a mid-sentence footnote marker). Nothing in real Safari has been checked yet: that's slice 7's smoke test.
 
-### Slice 6 — Tick shell
+### Slice 6 — Tick shell (_in progress_)
+
+- **Plan:** [2026-11-10-lector-phase1-slice6-tick-shell.md](2026-11-10-lector-phase1-slice6-tick-shell.md)
 
 - **Goal:** an AppKit-hosted 40 ms tick drives the session, engine and player end to end against a fake page.
 - **Introduces:** the dependency `pyobjc-framework-Cocoa`; `lector.app`: the AppKit host (accessory activation policy), the common-modes tick, the wiring between the main thread, the synth worker and the player, ending a reading, Ctrl-C reaching the run loop. It builds one `Engine(synth, texts)` per reading around a `KokoroSynth` made once; each tick polls `engine.get(due)` and keeps that `Speech` for `Play`, and closes the engine when the reading ends (a request after `close` is ignored); a `SynthesisError` from `request` or `get` ends the reading with its message. It makes one `Player` per reading and opens `output(player)` for its length, sends `player.position_s` with each `CommandGiven` and `SentenceFinished(player.finished)` on the tick's first step, and ends the reading on a `PlayerError` from either read, the way it does for `SynthesisError`.
