@@ -1,19 +1,19 @@
-"""Speak text through the engine to the default output device, as a listening check.
+"""Speak text through the engine and the player to the default output device, as a
+listening check.
 
-    uv run --with sounddevice scripts/listen.py
-    uv run --with sounddevice scripts/listen.py "Your own text. More of it." --voice af_bella
+    uv run scripts/listen.py
+    uv run scripts/listen.py "Your own text. More of it." --voice af_bella
 
 With no text it reads a sample whose middle sentence is long enough for Kokoro to split
-into chunks. `--with` supplies sounddevice until the player adds it to the project.
+into chunks.
 """
 
 import argparse
 import re
 import time
 
-import sounddevice as sd
-
-from lector.core.engine import SAMPLE_RATE, Engine, KokoroSynth
+from lector.core.engine import Engine, KokoroSynth
+from lector.core.player import Player, output
 from lector.core.session import READ_AHEAD, Rendition, Synthesize
 
 SAMPLE = (
@@ -44,7 +44,8 @@ def main() -> None:
     def rendition(index: int) -> Rendition:
         return Rendition(index, args.voice, args.speed)
 
-    with Engine(synth, sentences) as engine:
+    player = Player()
+    with Engine(synth, sentences) as engine, output(player):
         for i, text in enumerate(sentences):
             last = min(i + READ_AHEAD, len(sentences) - 1)
             ahead = tuple(rendition(j) for j in range(i + 1, last + 1))
@@ -55,8 +56,9 @@ def main() -> None:
             waited = time.perf_counter() - asked
             print(f"{i + 1}/{len(sentences)}  after {waited:.2f} s, {speech.duration_s:.1f} s:")
             print(f"    {text}")
-            sd.play(speech.audio, SAMPLE_RATE)
-            sd.wait()
+            player.play(rendition(i), speech)
+            while player.finished is None:
+                time.sleep(0.01)
 
 
 if __name__ == "__main__":
