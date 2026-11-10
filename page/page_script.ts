@@ -1,10 +1,178 @@
-// The page script Lector injects into the Safari tab it reads. Running it
-// defines `window.__lector`; its completion value tells the caller it loaded.
+// The page script Lector injects into the Safari tab it reads. It finds the article in the
+// live DOM and splits it into sentences. It changes nothing in the page's DOM, and `destroy`
+// removes everything it added. Everything sits inside one function so that
+// `window.__lector` is its only global, and the function's result, "ok", is the script's
+// completion value, which tells the app it loaded.
 
-interface LectorPage {
-  readonly version: string;
-}
+(() => {
+  // A page injected twice keeps only the newest script.
+  window.__lector?.destroy();
 
-(window as Window & { __lector?: LectorPage }).__lector = { version: "0.1.0" };
+  // The blocks text is read from, and what disqualifies one (by ancestor, or by an
+  // ancestor's class or id).
+  const BLOCKS = "h1, h2, h3, h4, h5, h6, p, li, blockquote, dd";
+  const SKIPPED =
+    "nav, aside, footer, form, button, figure, script, style, noscript, [aria-hidden=true], [hidden]";
+  const SKIPPED_NAMES =
+    /(comment|related|share|social|newsletter|promo|subscribe|cookie|consent|banner|advert|sidebar|byline-share|paywall)/i;
+  // Text inside these is never read: footnote markers, button labels, scripts and styles.
+  const UNREAD = "script, style, noscript, sup, button";
+  // A root with less paragraph text than this loses to the densest parent of paragraphs.
+  const MIN_ROOT_TEXT = 500;
+  // Titles that come before a name, so a sentence break just after one is a false break.
+  const TITLE = /\b(?:Mr|Mrs|Ms|Mx|Dr|Prof|Rev|Gen|Col|Capt|Lt|Sgt|Gov|Sen|Rep)\.$/;
+  // Line breaks, which the segmenter takes as sentence ends even mid-sentence.
+  const LINE_BREAKS = /[\n\r\v\f\u0085\u2028\u2029]/g;
+  // A sentence must have a letter or a digit to be read.
+  const READABLE = /[\p{L}\p{N}]/u;
 
-("ok");
+  /** A block's text, and where each of its text nodes starts in it. */
+  interface Block {
+    text: string;
+    nodes: { node: Text; start: number }[];
+  }
+
+  /** A sentence and where it is: its block, and its offsets in the block's text. */
+  interface Located {
+    text: string;
+    block: number;
+    start: number;
+    end: number;
+  }
+
+  const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+
+  function paragraphText(element: Element): number {
+    let total = 0;
+    for (const p of element.querySelectorAll("p")) total += (p.textContent ?? "").trim().length;
+    return total;
+  }
+
+  /** The element holding the article: the article or main element with the most paragraph
+   * text, or failing that the element that directly holds the most paragraph text. */
+  function findRoot(): Element {
+    let best: Element | null = null;
+    let bestText = 0;
+    for (const candidate of document.querySelectorAll("article, [role=main], main")) {
+      const text = paragraphText(candidate);
+      if (text > bestText) {
+        best = candidate;
+        bestText = text;
+      }
+    }
+    if (best !== null && bestText >= MIN_ROOT_TEXT) return best;
+    const byParent = new Map<Element, number>();
+    for (const p of document.querySelectorAll("p")) {
+      const parent = p.parentElement;
+      if (parent !== null) {
+        byParent.set(parent, (byParent.get(parent) ?? 0) + (p.textContent ?? "").trim().length);
+      }
+    }
+    let dense: Element | null = null;
+    let denseText = 0;
+    for (const [element, text] of byParent) {
+      if (text > denseText) {
+        dense = element;
+        denseText = text;
+      }
+    }
+    return dense ?? document.body;
+  }
+
+  function visible(element: Element): boolean {
+    if (element.getClientRects().length === 0) return false;
+    const style = getComputedStyle(element);
+    return style.visibility !== "hidden" && style.display !== "none";
+  }
+
+  function skipped(element: Element, root: Element): boolean {
+    for (
+      let at: Element | null = element;
+      at !== null && at !== root.parentElement;
+      at = at.parentElement
+    ) {
+      if (at.matches(SKIPPED)) return true;
+      const names = `${typeof at.className === "string" ? at.className : ""} ${at.id}`;
+      if (at !== root && SKIPPED_NAMES.test(names)) return true;
+    }
+    return false;
+  }
+
+  function readBlock(element: Element): Block {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) =>
+        node.parentElement === null || node.parentElement.closest(UNREAD) !== null
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT,
+    });
+    const nodes: Block["nodes"] = [];
+    let text = "";
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      nodes.push({ node: node as Text, start: text.length });
+      text += (node as Text).data;
+    }
+    return { text, nodes };
+  }
+
+  /** The blocks to read, in page order: visible leaf blocks under the root, outside
+   * anything skipped, led by the page's first visible h1 when the root has none. */
+  function findBlocks(): Element[] {
+    const root = findRoot();
+    const blocks = [...root.querySelectorAll(BLOCKS)].filter(
+      (element) =>
+        element.querySelector(BLOCKS) === null &&
+        visible(element) &&
+        !skipped(element, root) &&
+        (element.textContent ?? "").trim().length > 1,
+    );
+    if (!blocks.some((element) => element.tagName === "H1")) {
+      const heading = [...document.querySelectorAll("h1")].find(visible);
+      if (heading !== undefined && !root.contains(heading)) blocks.unshift(heading);
+    }
+    return blocks;
+  }
+
+  /** Where each sentence in the text starts and ends. Line breaks are segmented as spaces,
+   * one character for one so the offsets hold, and a break just after a title is joined. */
+  function sentenceSpans(text: string): [number, number][] {
+    const spans: [number, number][] = [];
+    let joinNext = false;
+    for (const { segment, index } of segmenter.segment(text.replace(LINE_BREAKS, " "))) {
+      const last = spans.at(-1);
+      if (joinNext && last !== undefined) last[1] = index + segment.length;
+      else spans.push([index, index + segment.length]);
+      joinNext = TITLE.test(segment.trimEnd());
+    }
+    return spans;
+  }
+
+  function locateSentences(blocks: Block[]): Located[] {
+    const sentences: Located[] = [];
+    blocks.forEach((block, index) => {
+      for (const [from, to] of sentenceSpans(block.text)) {
+        const raw = block.text.slice(from, to);
+        const text = raw.trim();
+        if (!READABLE.test(text)) continue;
+        const start = from + raw.length - raw.trimStart().length;
+        sentences.push({ text, block: index, start, end: start + text.length });
+      }
+    });
+    return sentences;
+  }
+
+  let sentences: Located[] = [];
+
+  const lector: LectorPage = {
+    token: null,
+    init(request) {
+      lector.token = request.token;
+      sentences = locateSentences(findBlocks().map(readBlock));
+      return { sentences: sentences.map((sentence) => ({ t: sentence.text, p: sentence.block })) };
+    },
+    destroy() {
+      delete window.__lector;
+    },
+  };
+  window.__lector = lector;
+  return "ok";
+})();
