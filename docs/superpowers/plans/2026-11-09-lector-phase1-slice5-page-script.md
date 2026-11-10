@@ -71,7 +71,7 @@ Inputs the tests don't exercise, and where each is handled:
 
 The Python side of the page–app contract. It covers what the app sends the page (`InitRequest`, `TickState`) and what it reads back (`parse_init`, `parse_commands`), and it checks every message from the page before it becomes a session value. The two examples Python produces land here; the two the page produces land with the page code that makes them.
 
-- [ ] **Step 1: Write the examples Python produces**
+- [x] **Step 1: Write the examples Python produces**
 
 `tests/contract/init-request.json` (new):
 
@@ -85,7 +85,7 @@ The Python side of the page–app contract. It covers what the app sends the pag
 { "cur": 3 }
 ```
 
-- [ ] **Step 2: Write the failing tests** in `tests/safari/test_contract.py` (new):
+- [x] **Step 2: Write the failing tests** in `tests/safari/test_contract.py` (new):
 
 ```python
 import json
@@ -235,12 +235,12 @@ def test_the_whole_answer_is_refused_when_one_command_is_malformed() -> None:
         parse_commands('[{"cmd": "toggle"}, {"cmd": "speed", "delta": NaN}]')
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest tests/safari -q`
 Expected: collection error, `ModuleNotFoundError: No module named 'lector.safari.contract'`
 
-- [ ] **Step 4: Implement** `src/lector/safari/contract.py` (new):
+- [x] **Step 4: Implement** `src/lector/safari/contract.py` (new):
 
 ```python
 """The messages Lector's app and its page script exchange, as JSON text.
@@ -392,18 +392,18 @@ def _text(value: object) -> str:
     return value
 ```
 
-- [ ] **Step 5: Run the gates**
+- [x] **Step 5: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `122 passed, 3 warnings`; `All checks passed!`; `37 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 5 files`
 
-- [ ] **Step 6: Commit (owner)** — `Add the Python side of the page contract, checking each command before it reaches the session`
+- [x] **Step 6: Commit (owner)** — `Add the Python side of the page contract, checking each command before it reaches the session`
 
 ## Task 2: Find the article and split it into sentences
 
 The page script's `init`. It finds the article's root and its blocks, splits each block into sentences, and answers with the text and block of each one. It also keeps the token and can destroy itself. The article fixture's answer becomes the `init-answer.json` example, and each fixture's answer goes through `parse_init`, which pins paragraph adjacency.
 
-- [ ] **Step 1: Write the fixtures**
+- [x] **Step 1: Write the fixtures**
 
 `tests/page/fixtures/article.html` (new):
 
@@ -474,7 +474,7 @@ The page script's `init`. It finds the article's root and its blocks, splits eac
 </html>
 ```
 
-- [ ] **Step 2: Write the example the page produces**, `tests/contract/init-answer.json` (new). Block 8 is the punctuation-only `* * *`, which gives no sentence, so the paragraph numbers skip it.
+- [x] **Step 2: Write the example the page produces**, `tests/contract/init-answer.json` (new). Block 8 is the punctuation-only `* * *`, which gives no sentence, so the paragraph numbers skip it.
 
 ```json
 {
@@ -499,7 +499,7 @@ The page script's `init`. It finds the article's root and its blocks, splits eac
 }
 ```
 
-- [ ] **Step 3: Write the failing tests**, replacing `tests/page/test_page_script.py`. The old placeholder test checked `__lector.version`, which goes.
+- [x] **Step 3: Write the failing tests**, replacing `tests/page/test_page_script.py`. The old placeholder test checked `__lector.version`, which goes.
 
 ```python
 import json
@@ -608,12 +608,12 @@ def test_destroy_removes_the_global(page: Page) -> None:
     assert page.evaluate("'__lector' in window") is False
 ```
 
-- [ ] **Step 4: Run them and watch them fail** against the placeholder script
+- [x] **Step 4: Run them and watch them fail** against the placeholder script
 
 Run: `uv run pytest tests/page -q`
 Expected: `9 failed`, eight with `TypeError: window.__lector.init is not a function` and one with `assert 'undefined' == 'function'`
 
-- [ ] **Step 5: Write the page's contract types**, `page/contract.d.ts` (new):
+- [x] **Step 5: Write the page's contract types**, `page/contract.d.ts` (new):
 
 ```typescript
 // The messages Lector's app and this page script exchange. Each type has a twin in the
@@ -649,7 +649,7 @@ interface PageSentence {
 }
 ```
 
-- [ ] **Step 6: Implement** `page/page_script.ts` (whole file replaced):
+- [x] **Step 6: Implement** `page/page_script.ts` (whole file replaced):
 
 ```typescript
 // The page script Lector injects into the Safari tab it reads. It finds the article in the
@@ -832,18 +832,18 @@ interface PageSentence {
 })();
 ```
 
-- [ ] **Step 7: Run the gates.** `uv run` recompiles the page script first, since `page/**/*.ts` is one of uv's cache keys.
+- [x] **Step 7: Run the gates.** `uv run` recompiles the page script first, since `page/**/*.ts` is one of uv's cache keys.
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `130 passed, 3 warnings`; `All checks passed!`; `37 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 6 files`
 
-- [ ] **Step 8: Commit (owner)** — `Find the article and split it into sentences on the page, keeping titles and line breaks inside a sentence`
+- [x] **Step 8: Commit (owner)** — `Find the article and split it into sentences on the page, keeping titles and line breaks inside a sentence`
 
 ## Task 3: Highlight the current sentence
 
 The page's `tick`. It takes the app's state and highlights sentence `cur` through the CSS Custom Highlight API, styled from an adopted style sheet, and `destroy` removes both. This task also adds the look-don't-touch test. Its listener check passes trivially until Task 4 adds a listener, and from then on it guards that listener's removal.
 
-- [ ] **Step 1: Write the failing tests** in `tests/page/test_page_script.py`, as one write of the whole file:
+- [x] **Step 1: Write the failing tests** in `tests/page/test_page_script.py`, as one write of the whole file:
 
 ```diff
 @@ -30,10 +30,53 @@ def init(page: Page) -> Any:
@@ -959,12 +959,12 @@ The page's `tick`. It takes the app's state and highlights sentence `cur` throug
 +    assert page.evaluate("window.__liveListeners()") == []
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/page -q`
 Expected: `6 failed, 9 passed`, all six with `TypeError: window.__lector.tick is not a function`
 
-- [ ] **Step 3: Add `tick`, `TickState` and `Command` to `page/contract.d.ts`**, as one write of the whole file:
+- [x] **Step 3: Add `tick`, `TickState` and `Command` to `page/contract.d.ts`**, as one write of the whole file:
 
 ```diff
 @@ -8,6 +8,8 @@ interface LectorPage {
@@ -998,7 +998,7 @@ Expected: `6 failed, 9 passed`, all six with `TypeError: window.__lector.tick is
 +  | { cmd: "voice"; voice: string };
 ```
 
-- [ ] **Step 4: Implement** in `page/page_script.ts`, as one write of the whole file:
+- [x] **Step 4: Implement** in `page/page_script.ts`, as one write of the whole file:
 
 ```diff
 @@ -1,8 +1,8 @@
@@ -1088,18 +1088,18 @@ Expected: `6 failed, 9 passed`, all six with `TypeError: window.__lector.tick is
    };
 ```
 
-- [ ] **Step 5: Run the gates**
+- [x] **Step 5: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `136 passed, 3 warnings`; `All checks passed!`; `37 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 6 files`
 
-- [ ] **Step 6: Commit (owner)** — `Highlight the current sentence on each tick, styled from an adopted style sheet so the page's DOM is untouched`
+- [x] **Step 6: Commit (owner)** — `Highlight the current sentence on each tick, styled from an adopted style sheet so the page's DOM is untouched`
 
 ## Task 4: The ⌥-keys become commands
 
 A capture-phase `keydown` listener queues each ⌥-key's command, and `tick` hands the queue over and empties it. The seven commands the keys make become the `tick-answer.json` example, and Python parses them back into session commands.
 
-- [ ] **Step 1: Write the example the page produces**, `tests/contract/tick-answer.json` (new):
+- [x] **Step 1: Write the example the page produces**, `tests/contract/tick-answer.json` (new):
 
 ```json
 [
@@ -1113,7 +1113,7 @@ A capture-phase `keydown` listener queues each ⌥-key's command, and `tick` han
 ]
 ```
 
-- [ ] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`, as one write of the whole file:
+- [x] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`, as one write of the whole file:
 
 ```diff
 @@ -5,8 +5,16 @@ from typing import Any
@@ -1246,12 +1246,12 @@ A capture-phase `keydown` listener queues each ⌥-key's command, and `tick` han
 +    assert page.evaluate("window.prevented") is False
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest tests/page -q`
 Expected: `4 failed, 24 passed`. Two fail with `assert [] == [{'cmd': 'next'}]`, one with the example's commands against `[]`, and one with `assert False is True` (no default prevented). The other-key and text-field tests pass vacuously until keys exist; the mutations above show they catch a missing check.
 
-- [ ] **Step 4: Implement** in `page/page_script.ts`, as one write of the whole file:
+- [x] **Step 4: Implement** in `page/page_script.ts`, as one write of the whole file:
 
 ```diff
 @@ -1,8 +1,9 @@
@@ -1329,23 +1329,23 @@ Expected: `4 failed, 24 passed`. Two fail with `assert [] == [{'cmd': 'next'}]`,
        delete window.__lector;
 ```
 
-- [ ] **Step 5: Run the gates**
+- [x] **Step 5: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `149 passed, 3 warnings`; `All checks passed!`; `37 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 6 files`
 
-- [ ] **Step 6: Commit (owner)** — `Queue the ⌥-key commands on the page and hand them over on each tick`
+- [x] **Step 6: Commit (owner)** — `Queue the ⌥-key commands on the page and hand them over on each tick`
 
 ## Task 5: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Amend the spec (agent): §4.1's contract to the trimmed messages, the four examples and `ContractError`; §4.2 invariant 7 to the adopted style sheet; §9's page-script questions as settled (M3, T1); and the roadmap's open question on renaming `window.__listen` as answered.
-- [ ] Record in AGENTS.md's stack notes (agent): `Intl.Segmenter` breaks at line breaks and after titles; TypeScript 7 has no `outFile`; page tests inject with indirect `eval`, not `add_script_tag`.
-- [ ] Re-home (agent), in the slice index:
+- [x] Review the slice's diffs end to end (agent)
+- [x] Amend the spec (agent): §4.1's contract to the trimmed messages, the four examples and `ContractError`; §4.2 invariant 7 to the adopted style sheet; §9's page-script questions as settled (M3, T1); and the roadmap's open question on renaming `window.__listen` as answered.
+- [x] Record in AGENTS.md's stack notes (agent): `Intl.Segmenter` breaks at line breaks and after titles; TypeScript 7 has no `outFile`; page tests inject with indirect `eval`, not `add_script_tag`.
+- [x] Re-home (agent), in the slice index:
   - **Tick-shell slice:** a `ContractError` from `parse_commands` ends the reading with its message, as `SynthesisError` does; the tick sends `TickState(reading.current)`.
   - **Bridge slice:** call `init` with `InitRequest(token).to_json()` and `tick` with `TickState(...).to_json()`; read the answers with `parse_init` and `parse_commands`; have the wrapper compare `__lector.token`; end with a one-line message when `parse_init` finds no sentences, since `session.start` refuses an empty reading; check the adopted sheet, the highlight and the keys in the real-Safari smoke test.
   - **Any-article phase:** `<br>` inside a block; abbreviations that can end a sentence (St., Jr., No., vs.), judged on the corpus; a page that changes after `init`; a mid-sentence footnote marker under the highlight.
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase1-slice5-page-script`
 
 ## Done when
