@@ -1,0 +1,145 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from lector.core.session import (
+    ChangeSpeed,
+    Jump,
+    NextParagraph,
+    NextSentence,
+    PreviousParagraph,
+    PreviousSentence,
+    Sentence,
+    SetSpeed,
+    SetVoice,
+    Toggle,
+)
+from lector.safari.contract import (
+    ContractError,
+    InitRequest,
+    TickState,
+    parse_commands,
+    parse_init,
+)
+
+CONTRACT = Path(__file__).parents[1] / "contract"
+
+
+def example(name: str) -> object:
+    return json.loads((CONTRACT / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def test_init_request_matches_its_example() -> None:
+    assert json.loads(InitRequest("3f9c2d71e8a64b05").to_json()) == example("init-request")
+
+
+def test_tick_state_matches_its_example() -> None:
+    assert json.loads(TickState(3).to_json()) == example("tick-state")
+
+
+def test_init_answer_becomes_sentences() -> None:
+    text = '{"sentences": [{"t": "A title", "p": 0}, {"t": "One.", "p": 2}, {"t": "Two.", "p": 2}]}'
+    assert parse_init(text) == (
+        Sentence("A title", 0),
+        Sentence("One.", 2),
+        Sentence("Two.", 2),
+    )
+
+
+def test_an_article_with_no_sentences_is_not_malformed() -> None:
+    assert parse_init('{"sentences": []}') == ()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not json",
+        "[]",
+        '{"sentences": {}}',
+        '{"sentences": [], "title": "Extra"}',
+        '{"sentences": ["One."]}',
+        '{"sentences": [{"t": "One."}]}',
+        '{"sentences": [{"t": "", "p": 0}]}',
+        '{"sentences": [{"t": 1, "p": 0}]}',
+        '{"sentences": [{"t": "One.", "p": -1}]}',
+        '{"sentences": [{"t": "One.", "p": 1.5}]}',
+        '{"sentences": [{"t": "One.", "p": true}]}',
+        '{"sentences": [{"t": "One.", "p": 0, "tag": "P"}]}',
+    ],
+)
+def test_malformed_init_answers_are_refused(text: str) -> None:
+    with pytest.raises(ContractError):
+        parse_init(text)
+
+
+def test_a_paragraph_must_not_come_back_after_another() -> None:
+    # The session finds a paragraph's sentences by looking at their neighbours.
+    text = '{"sentences": [{"t": "One.", "p": 1}, {"t": "Two.", "p": 0}]}'
+    with pytest.raises(ContractError, match="paragraph 0 follows paragraph 1"):
+        parse_init(text)
+
+
+def test_every_command_becomes_a_session_command() -> None:
+    text = json.dumps(
+        [
+            {"cmd": "toggle"},
+            {"cmd": "next"},
+            {"cmd": "prev"},
+            {"cmd": "nextPara"},
+            {"cmd": "prevPara"},
+            {"cmd": "speed", "delta": -0.05},
+            {"cmd": "jump", "i": 12},
+            {"cmd": "setSpeed", "value": 1.25},
+            {"cmd": "voice", "voice": "bf_emma"},
+        ]
+    )
+    assert parse_commands(text) == (
+        Toggle(),
+        NextSentence(),
+        PreviousSentence(),
+        NextParagraph(),
+        PreviousParagraph(),
+        ChangeSpeed(-0.05),
+        Jump(12),
+        SetSpeed(1.25),
+        SetVoice("bf_emma"),
+    )
+
+
+def test_no_commands_is_an_empty_answer() -> None:
+    assert parse_commands("[]") == ()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not json",
+        "{}",
+        '["toggle"]',
+        "[{}]",
+        '[{"cmd": "close"}]',
+        '[{"cmd": "toggle", "extra": 1}]',
+        '[{"cmd": "speed"}]',
+        '[{"cmd": "speed", "delta": "0.05"}]',
+        '[{"cmd": "speed", "delta": true}]',
+        '[{"cmd": "speed", "delta": NaN}]',
+        '[{"cmd": "speed", "delta": Infinity}]',
+        '[{"cmd": "speed", "delta": 1.55}]',
+        '[{"cmd": "setSpeed", "value": 0.45}]',
+        '[{"cmd": "setSpeed", "value": 1e307}]',
+        '[{"cmd": "jump", "i": -1}]',
+        '[{"cmd": "jump", "i": 1.5}]',
+        '[{"cmd": "jump", "i": false}]',
+        '[{"cmd": "voice", "voice": ""}]',
+        '[{"cmd": "voice", "voice": 3}]',
+    ],
+)
+def test_malformed_commands_are_refused(text: str) -> None:
+    with pytest.raises(ContractError):
+        parse_commands(text)
+
+
+def test_the_whole_answer_is_refused_when_one_command_is_malformed() -> None:
+    with pytest.raises(ContractError, match="nan is outside"):
+        parse_commands('[{"cmd": "toggle"}, {"cmd": "speed", "delta": NaN}]')

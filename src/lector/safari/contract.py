@@ -1,0 +1,147 @@
+"""The messages Lector's app and its page script exchange, as JSON text.
+
+Each type here has a twin in the page script's `page/contract.d.ts`, and the example
+messages in `tests/contract/` are checked against both sides. A message from the page is
+checked before it becomes a session value, so a malformed one raises `ContractError`
+instead of reaching the session.
+"""
+
+import json
+import math
+from dataclasses import dataclass
+from itertools import pairwise
+
+from lector.core.session import (
+    MAX_SPEED,
+    MIN_SPEED,
+    ChangeSpeed,
+    Command,
+    Jump,
+    NextParagraph,
+    NextSentence,
+    PreviousParagraph,
+    PreviousSentence,
+    Sentence,
+    SetSpeed,
+    SetVoice,
+    Toggle,
+)
+
+# The furthest one speed change can move: from one end of the range to the other.
+MAX_SPEED_CHANGE = MAX_SPEED - MIN_SPEED
+
+
+class ContractError(ValueError):
+    """A message from the page that doesn't match the contract."""
+
+
+@dataclass(frozen=True, slots=True)
+class InitRequest:
+    """What the page's `init` is given: a token unique to this reading."""
+
+    token: str
+
+    def to_json(self) -> str:
+        return json.dumps({"token": self.token})
+
+
+@dataclass(frozen=True, slots=True)
+class TickState:
+    """What the page's `tick` is given: the sentence to highlight."""
+
+    current: int
+
+    def to_json(self) -> str:
+        return json.dumps({"cur": self.current})
+
+
+def parse_init(text: str) -> tuple[Sentence, ...]:
+    """The sentences in `init`'s answer, in reading order."""
+    items = _fields(_load(text), "sentences")["sentences"]
+    if not isinstance(items, list):
+        raise ContractError(f"sentences isn't a list: {items!r}")
+    sentences = tuple(_sentence(item) for item in items)
+    for before, after in pairwise(sentences):
+        if after.paragraph < before.paragraph:
+            raise ContractError(f"paragraph {after.paragraph} follows paragraph {before.paragraph}")
+    return sentences
+
+
+def parse_commands(text: str) -> tuple[Command, ...]:
+    """The commands in `tick`'s answer, in the order they were given."""
+    items = _load(text)
+    if not isinstance(items, list):
+        raise ContractError(f"commands aren't a list: {items!r}")
+    return tuple(_command(item) for item in items)
+
+
+def _sentence(item: object) -> Sentence:
+    fields = _fields(item, "t", "p")
+    return Sentence(_text(fields["t"]), _index(fields["p"]))
+
+
+def _command(item: object) -> Command:
+    name = item.get("cmd") if isinstance(item, dict) else None
+    match name:
+        case "toggle":
+            _fields(item, "cmd")
+            return Toggle()
+        case "next":
+            _fields(item, "cmd")
+            return NextSentence()
+        case "prev":
+            _fields(item, "cmd")
+            return PreviousSentence()
+        case "nextPara":
+            _fields(item, "cmd")
+            return NextParagraph()
+        case "prevPara":
+            _fields(item, "cmd")
+            return PreviousParagraph()
+        case "speed":
+            delta = _fields(item, "cmd", "delta")["delta"]
+            return ChangeSpeed(_number(delta, -MAX_SPEED_CHANGE, MAX_SPEED_CHANGE))
+        case "setSpeed":
+            value = _fields(item, "cmd", "value")["value"]
+            return SetSpeed(_number(value, MIN_SPEED, MAX_SPEED))
+        case "jump":
+            return Jump(_index(_fields(item, "cmd", "i")["i"]))
+        case "voice":
+            return SetVoice(_text(_fields(item, "cmd", "voice")["voice"]))
+        case _:
+            raise ContractError(f"not a command: {item!r}")
+
+
+def _load(text: str) -> object:
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ContractError(f"not JSON: {error}") from error
+
+
+def _fields(value: object, *names: str) -> dict[str, object]:
+    """The object's fields, which must be exactly these."""
+    if not isinstance(value, dict) or set(value) != set(names):
+        raise ContractError(f"expected an object with {', '.join(names)}: {value!r}")
+    return value
+
+
+def _number(value: object, low: float, high: float) -> float:
+    # bool is an int in Python, but true is not a number in JSON.
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise ContractError(f"not a number: {value!r}")
+    if not math.isfinite(value) or not low <= value <= high:
+        raise ContractError(f"{value!r} is outside {low} to {high}")
+    return float(value)
+
+
+def _index(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ContractError(f"not an index: {value!r}")
+    return value
+
+
+def _text(value: object) -> str:
+    if not isinstance(value, str) or not value:
+        raise ContractError(f"not text: {value!r}")
+    return value
