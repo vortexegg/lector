@@ -1,0 +1,9 @@
+[
+  { "cmd": "toggle" },
+  { "cmd": "next" },
+  { "cmd": "prev" },
+  { "cmd": "nextPara" },
+  { "cmd": "prevPara" },
+  { "cmd": "speed", "delta": 0.05 },
+  { "cmd": "speed", "delta": -0.05 }
+]

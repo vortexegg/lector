@@ -1,8 +1,9 @@
 // The page script Lector injects into the Safari tab it reads. It finds the article in the
-// live DOM, splits it into sentences, and highlights the one being read. It changes nothing
-// in the page's DOM, and `destroy` removes everything it added. Everything sits inside one
-// function so that `window.__lector` is its only global, and the function's result, "ok",
-// is the script's completion value, which tells the app it loaded.
+// live DOM, splits it into sentences, highlights the one being read, and queues the ⌥-key
+// commands for the app's next tick. It changes nothing in the page's DOM, and `destroy`
+// removes everything it added. Everything sits inside one function so that
+// `window.__lector` is its only global, and the function's result, "ok", is the script's
+// completion value, which tells the app it loaded.
 
 (() => {
   // A page injected twice keeps only the newest script.
@@ -167,6 +168,44 @@
     return sentences;
   }
 
+  // The ⌥-keys, by physical key, since ⌥ changes the character a key types on a Mac.
+  const KEY_COMMANDS = new Map<string, Command>([
+    ["Space", { cmd: "toggle" }],
+    ["ArrowRight", { cmd: "next" }],
+    ["ArrowLeft", { cmd: "prev" }],
+    ["ArrowDown", { cmd: "nextPara" }],
+    ["ArrowUp", { cmd: "prevPara" }],
+    ["Equal", { cmd: "speed", delta: 0.05 }],
+    ["Minus", { cmd: "speed", delta: -0.05 }],
+  ]);
+  // Where the ⌥-keys keep their usual meaning, such as moving by word.
+  const TEXT_FIELDS = "input, textarea, select";
+
+  // Commands given since the last tick.
+  let queued: Command[] = [];
+
+  function inTextField(event: KeyboardEvent): boolean {
+    // The element the key went to, even inside a shadow root.
+    const target = event.composedPath()[0];
+    return (
+      target instanceof HTMLElement &&
+      (target.isContentEditable || target.closest(TEXT_FIELDS) !== null)
+    );
+  }
+
+  /** Queues the command for an ⌥-key, unless another modifier is held, the key is
+   * repeating, or it was typed into a text field. Safari's own action for the key is
+   * prevented; the page's listeners still see it. */
+  function onKeyDown(event: KeyboardEvent): void {
+    if (!event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || event.repeat) return;
+    const command = KEY_COMMANDS.get(event.code);
+    if (command === undefined || inTextField(event)) return;
+    event.preventDefault();
+    queued.push(command);
+  }
+
+  document.addEventListener("keydown", onKeyDown, true);
+
   // The article as `init` found it, and the sentence highlighted now (-1 for none).
   let blocks: Block[] = [];
   let sentences: Located[] = [];
@@ -212,9 +251,12 @@
     },
     tick(state) {
       highlight(state.cur);
-      return [];
+      const given = queued;
+      queued = [];
+      return given;
     },
     destroy() {
+      document.removeEventListener("keydown", onKeyDown, true);
       CSS.highlights.delete(HIGHLIGHT);
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== style);
       delete window.__lector;

@@ -5,8 +5,16 @@ from typing import Any
 import pytest
 from playwright.sync_api import Page
 
+from lector.core.session import (
+    ChangeSpeed,
+    NextParagraph,
+    NextSentence,
+    PreviousParagraph,
+    PreviousSentence,
+    Toggle,
+)
 from lector.safari import page_script
-from lector.safari.contract import parse_init
+from lector.safari.contract import parse_commands, parse_init
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CONTRACT = Path(__file__).parents[1] / "contract"
@@ -46,6 +54,18 @@ def highlighted(page: Page) -> list[str] | None:
             return highlight === undefined ? null : [...highlight].map((range) => range.toString());
         }"""
     )
+
+
+# The ⌥-keys, in the order of the commands in the tick-answer example.
+ALT_KEYS = [
+    "Alt+Space",
+    "Alt+ArrowRight",
+    "Alt+ArrowLeft",
+    "Alt+ArrowDown",
+    "Alt+ArrowUp",
+    "Alt+Equal",
+    "Alt+Minus",
+]
 
 
 # What a page script could leave behind: the DOM, adopted style sheets, highlights, globals.
@@ -198,3 +218,90 @@ def test_the_page_is_left_as_it_was(page: Page, injections: int) -> None:
     page.evaluate("window.__lector.destroy()")
     assert page.evaluate(SNAPSHOT) == before
     assert page.evaluate("window.__liveListeners()") == []
+
+
+def test_the_alt_keys_give_the_commands_in_the_contract_example(page: Page) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    init(page)
+    for key in ALT_KEYS:
+        page.keyboard.press(key)
+    answer = tick(page, {"cur": 0})
+    assert answer == example("tick-answer")
+    assert parse_commands(json.dumps(answer)) == (
+        Toggle(),
+        NextSentence(),
+        PreviousSentence(),
+        NextParagraph(),
+        PreviousParagraph(),
+        ChangeSpeed(0.05),
+        ChangeSpeed(-0.05),
+    )
+
+
+def test_tick_hands_each_command_over_once(page: Page) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    init(page)
+    page.keyboard.press("Alt+ArrowRight")
+    assert tick(page, {"cur": 0}) == [{"cmd": "next"}]
+    assert tick(page, {"cur": 0}) == []
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "ArrowRight",
+        "Alt+Shift+ArrowRight",
+        "Alt+Meta+ArrowRight",
+        "Alt+Control+ArrowRight",
+        "Alt+KeyA",
+    ],
+)
+def test_other_keys_give_no_command(page: Page, key: str) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    init(page)
+    page.keyboard.press(key)
+    assert tick(page, {"cur": 0}) == []
+
+
+@pytest.mark.parametrize("field", ["input", "textarea", "select", "[contenteditable]"])
+def test_alt_keys_in_a_text_field_give_no_command(page: Page, field: str) -> None:
+    page.set_content(
+        "<p>Text to read.</p><input><textarea></textarea>"
+        "<select><option>One</option></select><div contenteditable>Editable.</div>"
+    )
+    inject(page)
+    init(page)
+    page.focus(field)
+    page.keyboard.press("Alt+ArrowRight")
+    assert tick(page, {"cur": 0}) == []
+
+
+def test_holding_an_alt_key_gives_one_command(page: Page) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    init(page)
+    page.keyboard.down("Alt")
+    for _ in range(3):
+        page.keyboard.down("ArrowRight")
+    page.keyboard.up("ArrowRight")
+    page.keyboard.up("Alt")
+    assert tick(page, {"cur": 0}) == [{"cmd": "next"}]
+
+
+def test_an_alt_key_reaches_the_page_with_its_default_prevented(page: Page) -> None:
+    # Prevented, so Safari doesn't also scroll the page on ⌥↓; not stopped, so the page's
+    # own listeners still see the key.
+    open_fixture(page, "article.html")
+    page.evaluate(
+        "window.addEventListener('keydown', (event) => {"
+        " window.prevented = event.defaultPrevented; })"
+    )
+    inject(page)
+    init(page)
+    page.keyboard.press("Alt+ArrowDown")
+    assert page.evaluate("window.prevented") is True
+    page.keyboard.press("Alt+KeyA")
+    assert page.evaluate("window.prevented") is False
