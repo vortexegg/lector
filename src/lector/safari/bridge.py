@@ -1,0 +1,131 @@
+# PyObjC makes its names at run time, so the type checker can't see them.
+# pyright: reportAttributeAccessIssue=false
+"""Drives one Safari tab through AppleScript's `do JavaScript`, run in-process.
+
+`NSAppleScript` isn't thread-safe: two threads using it at once fail. Use a tab from one
+thread only, the main run loop's.
+"""
+
+import json
+import secrets
+from collections.abc import Callable
+from typing import Self
+
+from Foundation import NSAppleScript
+
+from lector.core.session import Sentence
+from lector.safari import page_script
+from lector.safari.contract import GONE, InitRequest, TickState, parse_init
+
+# Safari's error number when the tab or window asked about no longer exists.
+NO_SUCH_OBJECT = -1728
+# What the call wrapper puts before the message of an error thrown on the page.
+_FAILED = "error: "
+
+type Run = Callable[[str], str | None]
+
+
+class SafariError(Exception):
+    """AppleScript or Safari reported an error, or the page script failed in the page."""
+
+    def __init__(self, message: str, number: int | None = None) -> None:
+        super().__init__(message)
+        self.number = number
+
+
+def run_applescript(source: str) -> str | None:
+    """Run AppleScript and return its result as text, or None when it has no value. Safari
+    answers None for a JavaScript result of undefined or null, and for a thrown error."""
+    script = NSAppleScript.alloc().initWithSource_(source)
+    result, error = script.executeAndReturnError_(None)
+    if error is not None:
+        number = error.get("NSAppleScriptErrorNumber")
+        message = error.get("NSAppleScriptErrorMessage", "AppleScript failed")
+        raise SafariError(str(message), None if number is None else int(number))
+    return None if result is None else result.stringValue()
+
+
+def literal(text: str) -> str:
+    """The text as an AppleScript string literal."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+class SafariTab:
+    """One Safari tab, found by its window's id and its place in that window, and the page
+    script Lector puts in it for one reading."""
+
+    def __init__(self, window_id: int, tab_index: int, run: Run = run_applescript) -> None:
+        self._where = f"tab {tab_index} of window id {window_id}"
+        self._run = run
+        self._token = secrets.token_hex(8)
+        self._destroyed = False
+
+    @classmethod
+    def front(cls, run: Run = run_applescript) -> Self:
+        """The current tab of Safari's front window. Refuses rather than launching Safari."""
+        if run('return (application "Safari" is running) as text') != "true":
+            raise SafariError("Safari isn't running.")
+        try:
+            answer = run(
+                'tell application "Safari" to return (id of front window as text) & " " & '
+                "(index of current tab of front window as text)"
+            )
+        except SafariError as error:
+            if error.number == NO_SUCH_OBJECT:
+                raise SafariError("Safari has no window open.", error.number) from error
+            raise
+        window_id, tab_index = str(answer).split()
+        return cls(int(window_id), int(tab_index), run)
+
+    def start(self) -> tuple[Sentence, ...]:
+        """Put the page script in the tab, and find the article's sentences."""
+        loaded = self._javascript(page_script())
+        if loaded != "ok":
+            raise SafariError(f"the page script didn't load: it answered {loaded!r}")
+        return parse_init(self._call(f"init({InitRequest(self._token).to_json()})", mine=False))
+
+    def tick(self, state: TickState) -> str:
+        """Highlight the current sentence and take the commands given since the last tick,
+        as JSON text, or `GONE` once the page has gone."""
+        try:
+            return self._call(f"tick({state.to_json()})")
+        except SafariError as error:
+            if error.number == NO_SUCH_OBJECT:
+                return GONE
+            raise
+
+    def destroy(self) -> None:
+        """Remove the page script, if the page still has this reading's. Only the first call
+        does anything, and a tab that has closed is left alone."""
+        if self._destroyed:
+            return
+        self._destroyed = True
+        try:
+            self._call("destroy()")
+        except SafariError as error:
+            if error.number != NO_SUCH_OBJECT:
+                raise
+
+    def _call(self, call: str, *, mine: bool = True) -> str:
+        """Call a method of the page script and answer its result as JSON text, or `GONE`
+        when the page has no page script, or (when `mine`) another reading's, or when the
+        page didn't run the call at all, as happens while its tab is closing."""
+        missing = "lector === undefined"
+        if mine:
+            missing += f" || lector.token !== {json.dumps(self._token)}"
+        answer = self._javascript(
+            "(() => { const lector = window.__lector;"
+            f" if ({missing}) return {json.dumps(GONE)};"
+            f' try {{ return JSON.stringify(lector.{call}) ?? "null"; }}'
+            f" catch (error) {{ return {json.dumps(_FAILED)} + error; }} }})()"
+        )
+        if answer is None:
+            return GONE
+        if answer.startswith(_FAILED):
+            raise SafariError(f"the page script failed: {answer.removeprefix(_FAILED)}")
+        return answer
+
+    def _javascript(self, script: str) -> str | None:
+        return self._run(
+            f'tell application "Safari" to do JavaScript {literal(script)} in {self._where}'
+        )
