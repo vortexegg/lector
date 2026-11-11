@@ -99,7 +99,7 @@ Inputs the tests don't exercise, and where each is handled:
 
 `SafariTab` drives one tab through in-process `NSAppleScript`: it finds the front tab (refusing to launch Safari), puts the page script in, calls `init`, `tick` and `destroy` through a wrapper that answers `gone` for a page that has gone, and implements the reader's `Page`. Nothing calls it yet.
 
-- [ ] **Step 1: Write the failing test** in `tests/safari/test_bridge.py` (new)
+- [x] **Step 1: Write the failing test** in `tests/safari/test_bridge.py` (new)
 
 ```python
 # PyObjC makes its names at run time, so the type checker can't see them.
@@ -299,12 +299,12 @@ def test_front_says_when_safari_has_no_window() -> None:
         SafariTab.front(run=safari)
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/safari/test_bridge.py`
 Expected: FAIL at collection, `ModuleNotFoundError: No module named 'lector.safari.bridge'`
 
-- [ ] **Step 3: Implement** in `src/lector/safari/bridge.py` (new)
+- [x] **Step 3: Implement** in `src/lector/safari/bridge.py` (new)
 
 ```python
 # PyObjC makes its names at run time, so the type checker can't see them.
@@ -440,7 +440,7 @@ class SafariTab:
         )
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `190 passed, 3 warnings` (24 in `tests/safari/test_bridge.py`); ruff clean; `46 files already formatted`; basedpyright `0 errors`; tsc clean; Biome `Checked 6 files`
