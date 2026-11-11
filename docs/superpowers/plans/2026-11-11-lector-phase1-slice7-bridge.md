@@ -1186,7 +1186,7 @@ Expected: `lector read: error: argument --speed: 3.0 is outside 0.5 to 2.0`, bef
 
 `scripts/smoke_safari.py` checks in Safari what Playwright's WebKit can't vouch for (T3). It's run on request, not a gate.
 
-- [ ] **Step 1: Add** `scripts/smoke_safari.py` (new)
+- [x] **Step 1: Add** `scripts/smoke_safari.py` (new)
 
 ```python
 """Check the bridge and the page script in real Safari, in a window of the script's own.
@@ -1355,12 +1355,12 @@ if __name__ == "__main__":
     main()
 ```
 
-- [ ] **Step 2: Run the gates**
+- [x] **Step 2: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `220 passed, 3 warnings`; ruff clean; `49 files already formatted`; basedpyright `0 errors`; tsc clean; Biome `Checked 6 files`
 
-- [ ] **Step 3: Run it** (agent; it opens and closes its own Safari window, silently)
+- [x] **Step 3: Run it** (agent; it opens and closes its own Safari window, silently)
 
 Run: `uv run scripts/smoke_safari.py`
 Expected:
