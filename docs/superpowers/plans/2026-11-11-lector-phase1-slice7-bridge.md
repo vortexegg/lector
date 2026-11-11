@@ -451,7 +451,7 @@ Expected: `190 passed, 3 warnings` (24 in `tests/safari/test_bridge.py`); ruff c
 
 `read` takes an `after_tick` callback, which the `Reader` calls with the reading at the end of every tick, inside the `try` that keeps errors from escaping the run-loop timer (D2). `lector read` will draw its status line from it.
 
-- [ ] **Step 1: Write the failing tests.** In `tests/app/test_reader.py` (three regions, so one write of the whole file):
+- [x] **Step 1: Write the failing tests.** In `tests/app/test_reader.py` (three regions, so one write of the whole file):
 
 ```diff
 @@ -9,7 +9,7 @@ from fakes import FakePage
@@ -534,12 +534,12 @@ and in `tests/app/test_host.py` (one region, appended):
 +    assert list(dict.fromkeys(seen)) == list(range(len(ARTICLE)))
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app`
 Expected: `15 failed, 5 passed`: 14 with `TypeError: Reader.__init__() takes 6 positional arguments but 7 were given` (the `reading` helper now passes `after_tick`), and 1 with `TypeError: read() got an unexpected keyword argument 'after_tick'`
 
-- [ ] **Step 3: Implement.** In `src/lector/app/reader.py` (five regions, so one write of the whole file):
+- [x] **Step 3: Implement.** In `src/lector/app/reader.py` (five regions, so one write of the whole file):
 
 ```diff
 @@ -8,6 +8,7 @@ still be heard, so a key pressed then means what the listener hears. Audio goes
@@ -623,7 +623,7 @@ and in `src/lector/app/host.py` (two regions, so one write of the whole file):
              page.destroy()
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `193 passed, 3 warnings`; ruff clean; `46 files already formatted`; basedpyright `0 errors`; tsc clean; Biome `Checked 6 files`
