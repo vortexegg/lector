@@ -68,7 +68,7 @@ Inputs the tests don't exercise, and where each is handled:
 
 Declare `pyobjc-framework-cocoa`, which brings `pyobjc-core`. Nothing imports it yet, so the tests are unchanged.
 
-- [ ] **Step 1: Declare it** in `pyproject.toml`:
+- [x] **Step 1: Declare it** in `pyproject.toml`:
 
 ```diff
 @@ -9,6 +9,7 @@ dependencies = [
@@ -80,23 +80,23 @@ Declare `pyobjc-framework-cocoa`, which brings `pyobjc-core`. Nothing imports it
  ]
 ```
 
-- [ ] **Step 2: Lock and install** (agent, per-command approval)
+- [x] **Step 2: Lock and install** (agent, per-command approval)
 
 Run: `uv sync`, then `diff uv.lock <scratch copy's uv.lock>`
 Expected: `pyobjc-core==13.0` and `pyobjc-framework-cocoa==13.0` installed; no difference from scratch's `uv.lock` (25 lines added: the two packages and their entries under `lector`)
 
-- [ ] **Step 3: Run the gates**
+- [x] **Step 3: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `149 passed, 3 warnings`; `All checks passed!`; `38 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 6 files`
 
-- [ ] **Step 4: Commit (owner)** — `Add PyObjC's Cocoa bindings for the app's run loop`
+- [x] **Step 4: Commit (owner)** — `Add PyObjC's Cocoa bindings for the app's run loop`
 
 ## Task 2: The reader
 
 `Reader` moves one reading on a tick at a time: it gives the page the sentence to highlight, takes its commands, tells the session what the player and engine report, in the order B1 sets, and carries out the session's actions. It keeps the session's latest `due` from `Synthesize`, so it polls the engine for exactly the audio the session is waiting for. Errors arrive in Task 3; here an error would still escape `tick`.
 
-- [ ] **Step 1: Write the fake page** in `tests/app/fakes.py` (new):
+- [x] **Step 1: Write the fake page** in `tests/app/fakes.py` (new):
 
 ```python
 import json
@@ -131,7 +131,7 @@ class FakePage:
         self._log.append("destroy")
 ```
 
-- [ ] **Step 2: Write the failing tests** in `tests/app/test_reader.py` (new):
+- [x] **Step 2: Write the failing tests** in `tests/app/test_reader.py` (new):
 
 ```python
 import threading
@@ -305,12 +305,12 @@ def test_an_interrupt_ends_the_reading_at_the_next_tick_and_ticks_stop() -> None
         assert len(page.highlighted) == 1
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest tests/app`
 Expected: collection error, `ImportError: cannot import name 'GONE' from 'lector.safari.contract'`
 
-- [ ] **Step 4: Add `GONE` to the contract** in `src/lector/safari/contract.py`:
+- [x] **Step 4: Add `GONE` to the contract** in `src/lector/safari/contract.py`:
 
 ```diff
 @@ -29,6 +29,9 @@ from lector.core.session import (
@@ -325,7 +325,7 @@ Expected: collection error, `ImportError: cannot import name 'GONE' from 'lector
  class ContractError(ValueError):
 ```
 
-- [ ] **Step 5: Implement** in `src/lector/app/reader.py` (new):
+- [x] **Step 5: Implement** in `src/lector/app/reader.py` (new):
 
 ```python
 """One reading, moved on a tick at a time from the app's main thread.
@@ -457,18 +457,18 @@ class Reader:
             self._player.stop()
 ```
 
-- [ ] **Step 6: Run the gates**
+- [x] **Step 6: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `157 passed, 3 warnings` (8 in `tests/app/test_reader.py`); `All checks passed!`; `41 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 6 files`
 
-- [ ] **Step 7: Commit (owner)** — `Add the reader: one reading moved on each tick, commands before the finished sentence before new audio`
+- [x] **Step 7: Commit (owner)** — `Add the reader: one reading moved on each tick, commands before the finished sentence before new audio`
 
 ## Task 3: Failures end the reading
 
 A run-loop timer whose callback raises stops firing without a word (M2), so `tick` must never raise. The errors a reading expects (a malformed command, a synth failure, an audio failure) end it as `failed`, with the message and the cause the engine and player wrap. Anything else ends it the same way and is kept as `error`, for `read` to raise in Task 4.
 
-- [ ] **Step 1: Write the failing tests**, added to the end of `tests/app/test_reader.py` after two blank lines:
+- [x] **Step 1: Write the failing tests**, added to the end of `tests/app/test_reader.py` after two blank lines:
 
 ```python
 class FailingSynth:
@@ -514,12 +514,12 @@ def test_an_unexpected_error_ends_the_reading_and_is_kept_for_the_caller() -> No
     assert reader.error is page.failure
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app`
 Expected: `4 failed, 8 passed`; each error escapes `tick`: `ContractError: not a command: {'cmd': 'fly'}`, `SynthesisError: synthesizing sentence 0 in af_heart at 1.0× failed`, `PlayerError: the audio callback failed`, `RuntimeError: the page broke`
 
-- [ ] **Step 3: Implement** in `src/lector/app/reader.py`, four separate regions, so one write of the whole file:
+- [x] **Step 3: Implement** in `src/lector/app/reader.py`, four separate regions, so one write of the whole file:
 
 ```diff
 @@ -11,8 +11,8 @@ the next sentence starts in the tick the last one finishes.
@@ -596,18 +596,18 @@ Expected: `4 failed, 8 passed`; each error escapes `tick`: `ContractError: not a
 +    return f"{error}: {cause}" if cause is not None else str(error)
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `161 passed, 3 warnings` (12 in `tests/app/test_reader.py`); `All checks passed!`; `41 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 6 files`
 
-- [ ] **Step 5: Commit (owner)** — `End a reading on a malformed command, a synth or audio failure, or any other error, instead of raising from the tick`
+- [x] **Step 5: Commit (owner)** — `End a reading on a malformed command, a synth or audio failure, or any other error, instead of raising from the tick`
 
 ## Task 4: The host and `read`
 
 `run` ticks a reader every 40 ms on AppKit's main run loop, in the common modes, until the reading ends, and turns Ctrl-C into an interrupt (M1). `read` is one whole reading: a player, an engine and the audio output around a reader, and on the way out the page script destroyed, the output closed, then the engine (B3). The bridge slice's `lector read` calls `read` with the real page and `KokoroSynth`.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_host.py` (new):
+- [x] **Step 1: Write the failing tests** in `tests/app/test_host.py` (new):
 
 ```python
 # PyObjC makes its names at run time, so the type checker can't see them.
@@ -726,12 +726,12 @@ def test_a_repeating_timer_keeps_firing_while_a_menu_is_open() -> None:
     assert len(fired) >= 10
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_host.py`
 Expected: collection error, `ModuleNotFoundError: No module named 'lector.app.host'`
 
-- [ ] **Step 3: Implement** in `src/lector/app/host.py` (new):
+- [x] **Step 3: Implement** in `src/lector/app/host.py` (new):
 
 ```python
 # PyObjC makes its names at run time, so the type checker can't see them.
@@ -828,20 +828,20 @@ def _stop(app: Any) -> None:
     app.postEvent_atStart_(event, True)
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `166 passed, 3 warnings` (5 in `tests/app/test_host.py`, the whole of `tests/app` in about 1.8 s); `All checks passed!`; `43 files already formatted`; `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 6 files`
 
-- [ ] **Step 5: Commit (owner)** — `Run a reading on AppKit's run loop every 40 ms, stopping without terminate so Ctrl-C and every ending close the page, output and engine`
+- [x] **Step 5: Commit (owner)** — `Run a reading on AppKit's run loop every 40 ms, stopping without terminate so Ctrl-C and every ending close the page, output and engine`
 
 ## Task 5: Close out the slice
 
-- [ ] Review the slice's diffs end to end, and walk the index's Slice 6 scope line by line against what landed (agent)
-- [ ] Amend the spec (agent): §4.1, the tick and the host as built (`Reader`, `Page`, `GONE`, `Ended`, `read`, `run`, `repeat`, the event order and why, position 0 while unloaded, the ending order); §9's tick-shell entry, settled, with the order changed from the session-only reproduction and the status line moved to the bridge slice
-- [ ] Amend the index (agent): Slice 6's event-order line, then its Result note; Slice 7's lines for what this slice re-homes there (the status line from `Reader.reading`, Ctrl-C and `PortAudioError` outside `read`, `destroy` after the page has gone, the `Page` it implements)
-- [ ] Add AGENTS.md stack notes (agent): `AppHelper` stops through `terminate:`, which skips `finally`, so stop with `stop:` plus a posted event; an exception in a timer block silently stops the timer; PyObjC modules carry the file-level `reportAttributeAccessIssue` comment; mutation runs need `PYTHONDONTWRITEBYTECODE=1`
-- [ ] Tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end, and walk the index's Slice 6 scope line by line against what landed (agent)
+- [x] Amend the spec (agent): §4.1, the tick and the host as built (`Reader`, `Page`, `GONE`, `Ended`, `read`, `run`, `repeat`, the event order and why, position 0 while unloaded, the ending order); §9's tick-shell entry, settled, with the order changed from the session-only reproduction and the status line moved to the bridge slice
+- [x] Amend the index (agent): Slice 6's event-order line, then its Result note; Slice 7's lines for what this slice re-homes there (the status line from `Reader.reading`, Ctrl-C and `PortAudioError` outside `read`, `destroy` after the page has gone, the `Page` it implements)
+- [x] Add AGENTS.md stack notes (agent): `AppHelper` stops through `terminate:`, which skips `finally`, so stop with `stop:` plus a posted event; an exception in a timer block silently stops the timer; PyObjC modules carry the file-level `reportAttributeAccessIssue` comment; mutation runs need `PYTHONDONTWRITEBYTECODE=1`
+- [x] Tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase1-slice6-tick-shell`
 
 ## Done when
