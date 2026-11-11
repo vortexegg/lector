@@ -112,3 +112,17 @@ def test_a_repeating_timer_keeps_firing_while_a_menu_is_open() -> None:
     finally:
         timer.invalidate()
     assert len(fired) >= 10
+
+
+def test_the_caller_sees_every_sentence_after_a_tick() -> None:
+    log: list[str] = []
+    seen: list[int] = []
+    read(
+        FakePage(log),
+        FakeSynth(),
+        ARTICLE,
+        SETTINGS,
+        open_output=fake_output(log),
+        after_tick=lambda reading: seen.append(reading.current),
+    )
+    assert list(dict.fromkeys(seen)) == list(range(len(ARTICLE)))

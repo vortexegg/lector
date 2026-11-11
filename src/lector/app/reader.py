@@ -8,6 +8,7 @@ still be heard, so a key pressed then means what the listener hears. Audio goes 
 the next sentence starts in the tick the last one finishes.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -21,6 +22,7 @@ from lector.core.session import (
     Event,
     Pause,
     Play,
+    Reading,
     ReadingSettings,
     Rendition,
     Resume,
@@ -56,7 +58,8 @@ class Reader:
     only, except `interrupt`.
 
     An error ends the reading as failed. One the reading doesn't expect is also kept as
-    `error`, for the caller to raise once it has closed everything.
+    `error`, for the caller to raise once it has closed everything. `after_tick` is given
+    the reading after every tick, and an error it raises is treated the same way.
     """
 
     def __init__(
@@ -66,10 +69,12 @@ class Reader:
         player: Player,
         sentences: tuple[Sentence, ...],
         settings: ReadingSettings,
+        after_tick: Callable[[Reading], None] | None = None,
     ) -> None:
         self._page = page
         self._engine = engine
         self._player = player
+        self._after_tick = after_tick
         self._due: Rendition | None = None
         self._interrupted = False
         self.ended: Ended | None = None
@@ -88,6 +93,8 @@ class Reader:
         if self.ended is None:
             try:
                 self._tick()
+                if self._after_tick is not None:
+                    self._after_tick(self.reading)
             except Exception as error:
                 if not isinstance(error, ContractError | SynthesisError | PlayerError):
                     self.error = error

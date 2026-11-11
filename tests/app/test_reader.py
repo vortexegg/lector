@@ -9,7 +9,7 @@ from fakes import FakePage
 from lector.app.reader import Ended, Reader
 from lector.core.engine import Engine, FakeSynth, Speech, Synth
 from lector.core.player import BLOCK_FRAMES, Player
-from lector.core.session import ReadingSettings, Rendition, Sentence
+from lector.core.session import Reading, ReadingSettings, Rendition, Sentence
 
 # 21 words each, so 2.1 s of fake speech: past the 1.5 s after which going back restarts.
 SENTENCES = tuple(Sentence(f"Sentence {i} {'word ' * 19}end.", i // 2) for i in range(6))
@@ -20,11 +20,16 @@ def rendition(index: int) -> Rendition:
 
 
 @contextmanager
-def reading(page: FakePage, synth: Synth | None = None) -> Iterator[tuple[Reader, Player, Engine]]:
+def reading(
+    page: FakePage,
+    synth: Synth | None = None,
+    after_tick: Callable[[Reading], None] | None = None,
+) -> Iterator[tuple[Reader, Player, Engine]]:
     player = Player()
     with Engine(synth or FakeSynth(), [s.text for s in SENTENCES]) as engine:
         settings = ReadingSettings("af_heart", 1.0)
-        yield Reader(page, engine, player, SENTENCES, settings), player, engine
+        reader = Reader(page, engine, player, SENTENCES, settings, after_tick)
+        yield reader, player, engine
 
 
 def block(player: Player) -> None:
@@ -210,3 +215,26 @@ def test_an_unexpected_error_ends_the_reading_and_is_kept_for_the_caller() -> No
         reader.tick()
     assert reader.ended == Ended("failed", "the page broke")
     assert reader.error is page.failure
+
+
+def test_the_caller_sees_the_reading_after_each_tick() -> None:
+    page = FakePage()
+    seen: list[int] = []
+    with reading(page, after_tick=lambda reading: seen.append(reading.current)) as (reader, _, _):
+        page.press({"cmd": "next"})
+        reader.tick()
+        page.gone = True
+        reader.tick()
+    assert seen == [1, 1]
+
+
+def test_an_error_after_a_tick_ends_the_reading_and_is_kept_for_the_caller() -> None:
+    failure = BrokenPipeError("the terminal has gone")
+
+    def broken(_: Reading) -> None:
+        raise failure
+
+    with reading(FakePage(), after_tick=broken) as (reader, _, _):
+        reader.tick()
+    assert reader.ended == Ended("failed", "the terminal has gone")
+    assert reader.error is failure

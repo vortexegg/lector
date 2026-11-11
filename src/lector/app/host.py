@@ -24,7 +24,7 @@ from Foundation import NSPoint, NSRunLoop, NSRunLoopCommonModes, NSTimer
 from lector.app.reader import Ended, Page, Reader
 from lector.core.engine import Engine, Synth
 from lector.core.player import Player, output
-from lector.core.session import ReadingSettings, Sentence
+from lector.core.session import Reading, ReadingSettings, Sentence
 
 TICK_S = 0.040
 
@@ -36,13 +36,14 @@ def read(
     settings: ReadingSettings,
     *,
     open_output: Callable[[Player], AbstractContextManager[None]] = output,
+    after_tick: Callable[[Reading], None] | None = None,
 ) -> Ended:
     """Read the sentences aloud until the reading ends, then leave the page as it was. An
     error the reading didn't expect is raised once the page, the audio output and the
-    engine are closed."""
+    engine are closed. `after_tick` is given the reading after every tick."""
     player = Player()
     with Engine(synth, [s.text for s in sentences]) as engine, open_output(player):
-        reader = Reader(page, engine, player, tuple(sentences), settings)
+        reader = Reader(page, engine, player, tuple(sentences), settings, after_tick)
         ended = run(reader)
         if ended.reason != "gone":
             page.destroy()
