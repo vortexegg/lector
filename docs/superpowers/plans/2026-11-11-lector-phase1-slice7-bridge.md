@@ -634,7 +634,7 @@ Expected: `193 passed, 3 warnings`; ruff clean; `46 files already formatted`; ba
 
 `lector.cli` starts with the parts that don't touch Safari or Kokoro: `parse_args` (B4, D3), `status_line` and `StatusLine` (B1). `main` arrives in Task 4.
 
-- [ ] **Step 1: Write the failing test** in `tests/test_cli.py` (new)
+- [x] **Step 1: Write the failing test** in `tests/test_cli.py` (new)
 
 ```python
 import io
@@ -732,12 +732,12 @@ def test_read_refuses_what_it_cannot_use(
     assert message in capsys.readouterr().err
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/test_cli.py`
 Expected: FAIL at collection, `ModuleNotFoundError: No module named 'lector.cli'`
 
-- [ ] **Step 3: Implement** in `src/lector/cli.py` (new)
+- [x] **Step 3: Implement** in `src/lector/cli.py` (new)
 
 ```python
 """`lector read`: reads the front Safari tab aloud, with a status line in the terminal."""
@@ -829,7 +829,7 @@ def _speed(text: str) -> float:
     return speed
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `207 passed, 3 warnings` (14 in `tests/test_cli.py`); ruff clean; `48 files already formatted`; basedpyright `0 errors`; tsc clean; Biome `Checked 6 files`
