@@ -840,7 +840,7 @@ Expected: `207 passed, 3 warnings` (14 in `tests/test_cli.py`); ruff clean; `48 
 
 `main` finds the front tab, starts the page script and checks for an article before loading Kokoro (M3), loads it quietly (B3), runs the reading with the status line, and reports each ending (B2). The page script is destroyed in a `finally`, whatever happens after `start`. The `lector` console script points at it.
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_cli.py` (two regions, so one write of the whole file):
+- [x] **Step 1: Write the failing tests** in `tests/test_cli.py` (two regions, so one write of the whole file):
 
 ```diff
 @@ -1,10 +1,20 @@
@@ -1054,12 +1054,12 @@ Expected: `207 passed, 3 warnings` (14 in `tests/test_cli.py`); ruff clean; `48 
 +    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/test_cli.py`
 Expected: FAIL at collection, `ImportError: cannot import name 'main' from 'lector.cli'`
 
-- [ ] **Step 3: Declare the console script** in `pyproject.toml`:
+- [x] **Step 3: Declare the console script** in `pyproject.toml`:
 
 ```diff
 @@ -13,6 +13,9 @@ dependencies = [
@@ -1077,7 +1077,7 @@ Expected: FAIL at collection, `ImportError: cannot import name 'main' from 'lect
 Run (agent, per-command approval): `uv sync`, then `git diff --stat uv.lock`
 Expected: `~ lector==0.1.0` reinstalled; `uv.lock` unchanged
 
-- [ ] **Step 4: Implement** in `src/lector/cli.py` (two regions, so one write of the whole file):
+- [x] **Step 4: Implement** in `src/lector/cli.py` (two regions, so one write of the whole file):
 
 ```diff
 @@ -1,14 +1,80 @@
@@ -1172,7 +1172,7 @@ Expected: `~ lector==0.1.0` reinstalled; `uv.lock` unchanged
 +    return 1
 ```
 
-- [ ] **Step 5: Run the gates, and the script once**
+- [x] **Step 5: Run the gates, and the script once**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `220 passed, 3 warnings` (27 in `tests/test_cli.py`, one of them loading Kokoro in a subprocess for about 4 s); ruff clean; `48 files already formatted`; basedpyright `0 errors`; tsc clean; Biome `Checked 6 files`
