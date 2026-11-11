@@ -1,10 +1,20 @@
 import io
-from dataclasses import replace
+import subprocess
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 import pytest
+from sounddevice import PortAudioError
 
-from lector.cli import StatusLine, parse_args, status_line
+from lector import cli
+from lector.app.reader import Ended, Reason
+from lector.cli import StatusLine, main, parse_args, status_line
+from lector.core.engine import FakeSynth, KokoroNotDownloaded, Synth
 from lector.core.session import Reading, ReadingSettings, Rendition, Sentence
+from lector.safari.bridge import SafariError
+from lector.safari.contract import ContractError, TickState, parse_init
 
 SENTENCES = tuple(Sentence(f"Sentence {i}.", i) for i in range(307))
 SETTINGS = ReadingSettings("af_heart", 1.1)
@@ -91,3 +101,185 @@ def test_read_refuses_what_it_cannot_use(
         parse_args(["read", *arguments])
     assert exited.value.code == 2
     assert message in capsys.readouterr().err
+
+
+ARTICLE = parse_init((Path(__file__).parent / "contract" / "init-answer.json").read_text())
+
+
+class FakeTab:
+    def __init__(self, sentences: tuple[Sentence, ...] = ARTICLE) -> None:
+        self.sentences = sentences
+        self.failure: Exception | None = None
+        self.log: list[str] = []
+
+    def start(self) -> tuple[Sentence, ...]:
+        self.log.append("start")
+        if self.failure is not None:
+            raise self.failure
+        return self.sentences
+
+    def tick(self, state: TickState) -> str:
+        return "[]"
+
+    def destroy(self) -> None:
+        self.log.append("destroy")
+
+
+@dataclass
+class Lector:
+    """`lector read` with Safari, Kokoro and the reading itself stood in for."""
+
+    tab: FakeTab = field(default_factory=FakeTab)
+    ended: Ended | BaseException = field(default_factory=lambda: Ended("finished"))
+    voice: Synth | BaseException = field(default_factory=FakeSynth)
+    calls: list[tuple[object, ...]] = field(default_factory=list)
+
+    def front(self) -> FakeTab:
+        return self.tab
+
+    def load_voice(self, voice: str) -> Synth:
+        self.calls.append(("load_voice", voice))
+        if isinstance(self.voice, BaseException):
+            raise self.voice
+        return self.voice
+
+    def read(
+        self,
+        page: FakeTab,
+        synth: Synth,
+        sentences: tuple[Sentence, ...],
+        settings: ReadingSettings,
+        *,
+        after_tick: Callable[[Reading], None] | None = None,
+    ) -> Ended:
+        self.calls.append(("read", sentences, settings, after_tick is not None))
+        if isinstance(self.ended, BaseException):
+            raise self.ended
+        return self.ended
+
+
+@pytest.fixture
+def lector(monkeypatch: pytest.MonkeyPatch) -> Lector:
+    stand_in = Lector()
+    monkeypatch.setattr(cli.SafariTab, "front", lambda: stand_in.front())
+    monkeypatch.setattr(cli, "load_voice", stand_in.load_voice)
+    monkeypatch.setattr(cli, "read", stand_in.read)
+    return stand_in
+
+
+def test_read_reads_the_front_tab_with_the_settings_given(lector: Lector) -> None:
+    assert main(["read", "--voice", "bf_emma", "--speed", "1.5"]) == 0
+    assert lector.calls == [
+        ("load_voice", "bf_emma"),
+        ("read", ARTICLE, ReadingSettings("bf_emma", 1.5, "next"), True),
+    ]
+    assert lector.tab.log == ["start", "destroy"]
+
+
+@pytest.mark.parametrize(
+    ("reason", "status", "said"),
+    [
+        ("finished", 0, "Finished."),
+        ("gone", 0, "The page went away."),
+        ("interrupted", 130, "Stopped."),
+    ],
+)
+def test_each_ending_is_reported(
+    lector: Lector, reason: Reason, status: int, said: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lector.ended = Ended(reason)
+    assert main(["read"]) == status
+    out = capsys.readouterr().out
+    assert out == f"Found {len(ARTICLE)} sentences. Loading the voice…\n{said}\n"
+
+
+def test_a_failed_reading_says_why(lector: Lector, capsys: pytest.CaptureFixture[str]) -> None:
+    lector.ended = Ended("failed", "the audio callback failed: no device")
+    assert main(["read"]) == 1
+    assert capsys.readouterr().err == "Reading failed: the audio callback failed: no device\n"
+    assert lector.tab.log == ["start", "destroy"]
+
+
+def test_a_page_with_no_article_is_left_before_the_voice_loads(
+    lector: Lector, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lector.tab = FakeTab(sentences=())
+    assert main(["read"]) == 1
+    assert capsys.readouterr().err == "No article text found on this page.\n"
+    assert lector.calls == []
+    assert lector.tab.log == ["start", "destroy"]
+
+
+def test_ctrl_c_while_the_voice_loads_leaves_the_page(
+    lector: Lector, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lector.voice = KeyboardInterrupt()
+    assert main(["read"]) == 130
+    assert capsys.readouterr().out.endswith("Stopped.\n")
+    assert lector.tab.log == ["start", "destroy"]
+
+
+NOT_ALLOWED = "Not authorized to send Apple events to Safari."
+NOT_DOWNLOADED = "Kokoro isn't fully downloaded."
+
+
+@pytest.mark.parametrize(
+    ("step", "failure", "said"),
+    [
+        ("start", SafariError(NOT_ALLOWED, -1743), NOT_ALLOWED),
+        ("start", ContractError("not JSON: oops"), "not JSON: oops"),
+        ("load_voice", KokoroNotDownloaded(NOT_DOWNLOADED), NOT_DOWNLOADED),
+        (
+            "read",
+            PortAudioError("Error opening OutputStream"),
+            "No audio output: Error opening OutputStream",
+        ),
+    ],
+)
+def test_a_failure_before_the_reading_says_what_and_leaves_the_page(
+    lector: Lector, step: str, failure: Exception, said: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    match step:
+        case "start":
+            lector.tab.failure = failure
+        case "load_voice":
+            lector.voice = failure
+        case _:
+            lector.ended = failure
+    assert main(["read"]) == 1
+    assert capsys.readouterr().err == f"{said}\n"
+    assert lector.tab.log == ["start", "destroy"]
+
+
+def test_no_safari_tab_means_nothing_to_leave(
+    lector: Lector, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def no_safari() -> FakeTab:
+        raise SafariError("Safari isn't running.")
+
+    monkeypatch.setattr(cli.SafariTab, "front", no_safari)
+    assert main(["read"]) == 1
+    assert capsys.readouterr().err == "Safari isn't running.\n"
+    assert lector.calls == []
+
+
+# Exits with this when Kokoro's weights aren't downloaded.
+NOT_DOWNLOADED_STATUS = 3
+
+
+def test_the_voice_loads_without_torch_talking_about_itself() -> None:
+    # A fresh interpreter, since torch warns about some things only once per process, and
+    # importing huggingface_hub here would read HF_HUB_OFFLINE before Kokoro sets it.
+    loading = (
+        "import sys\n"
+        "from lector.cli import load_voice\n"
+        "from lector.core.engine import KokoroNotDownloaded\n"
+        "try:\n"
+        "    load_voice('af_heart')\n"
+        "except KokoroNotDownloaded:\n"
+        f"    sys.exit({NOT_DOWNLOADED_STATUS})\n"
+    )
+    result = subprocess.run([sys.executable, "-c", loading], capture_output=True, text=True)
+    if result.returncode == NOT_DOWNLOADED_STATUS:
+        pytest.skip("Kokoro's weights aren't downloaded")
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")

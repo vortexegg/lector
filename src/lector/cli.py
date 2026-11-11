@@ -1,14 +1,80 @@
 """`lector read`: reads the front Safari tab aloud, with a status line in the terminal."""
 
 import argparse
+import logging
+import re
+import sys
+import warnings
 from collections.abc import Sequence
 from typing import TextIO
 
+from sounddevice import PortAudioError
+
+from lector.app.host import read
+from lector.core.engine import KokoroNotDownloaded, KokoroSynth
 from lector.core.session import MAX_SPEED, MIN_SPEED, Reading, ReadingSettings
+from lector.safari.bridge import SafariError, SafariTab
+from lector.safari.contract import ContractError
 
 # Kokoro has a pipeline for American ("a") and British ("b") English only, and a voice's
 # name starts with the letter of its pipeline.
 LANGUAGES = ("a", "b")
+# What torch says about its own internals while Kokoro loads, none of it ours to act on:
+# three warnings, and a log line about a feature macOS lacks.
+_LOAD_WARNINGS = (
+    "dropout option adds dropout after all but last recurrent layer",
+    "`torch.nn.utils.weight_norm` is deprecated",
+    "`torch.jit.script` is not supported in Python 3.14+",
+)
+_LOAD_LOGGER = "torch.distributed.elastic.multiprocessing.redirects"
+_ENDINGS = {"finished": "Finished.", "gone": "The page went away.", "interrupted": "Stopped."}
+# The exit status for Ctrl-C, by the shell's convention: 128 plus SIGINT's number.
+_INTERRUPTED = 130
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """`lector read`: read the front Safari tab aloud. Answers the exit status."""
+    settings = parse_args(argv)
+    status = StatusLine(sys.stdout)
+    tab: SafariTab | None = None
+    try:
+        # The tab is found before the voice loads, so it's the one in front when the
+        # command was given, and a problem with Safari shows at once.
+        tab = SafariTab.front()
+        sentences = tab.start()
+        if not sentences:
+            return _failed("No article text found on this page.")
+        print(f"Found {len(sentences)} sentences. Loading the voice…", flush=True)
+        synth = load_voice(settings.voice)
+        ended = read(tab, synth, sentences, settings, after_tick=status.draw)
+    except KeyboardInterrupt:
+        status.end()
+        print(_ENDINGS["interrupted"])
+        return _INTERRUPTED
+    except PortAudioError as error:
+        status.end()
+        return _failed(f"No audio output: {error}")
+    except (SafariError, ContractError, KokoroNotDownloaded) as error:
+        status.end()
+        return _failed(str(error))
+    finally:
+        # The page script is in the page from `start` on, whatever happens after.
+        if tab is not None:
+            tab.destroy()
+    status.end()
+    if ended.reason == "failed":
+        return _failed(f"Reading failed: {ended.message}")
+    print(_ENDINGS[ended.reason])
+    return _INTERRUPTED if ended.reason == "interrupted" else 0
+
+
+def load_voice(voice: str) -> KokoroSynth:
+    """Kokoro with the voice loaded, without torch's notes about its own internals."""
+    logging.getLogger(_LOAD_LOGGER).setLevel(logging.ERROR)
+    with warnings.catch_warnings():
+        for message in _LOAD_WARNINGS:
+            warnings.filterwarnings("ignore", message=re.escape(message))
+        return KokoroSynth(voice)
 
 
 def parse_args(argv: Sequence[str] | None = None) -> ReadingSettings:
@@ -85,3 +151,8 @@ def _speed(text: str) -> float:
     if not MIN_SPEED <= speed <= MAX_SPEED:
         raise argparse.ArgumentTypeError(f"{speed} is outside {MIN_SPEED} to {MAX_SPEED}")
     return speed
+
+
+def _failed(message: str) -> int:
+    print(message, file=sys.stderr)
+    return 1
