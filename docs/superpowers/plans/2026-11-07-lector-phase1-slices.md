@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-11 — slices 1 to 6 done; slice 7 next.
+Last updated: 2026-11-11 — slices 1 to 6 done; slice 7 in progress.
 
 ## Conventions
 
@@ -75,7 +75,9 @@ Last updated: 2026-11-11 — slices 1 to 6 done; slice 7 next.
 - **Done when:** a test run reads a fixture's sentences through the fake page with the fake synth and fake player to the end; all gates green.
 - **Result:** `lector.app.reader` (`Reader`, `Page`, `Ended`) and `lector.app.host` (`read`, `run`, `repeat`), 17 tests in `tests/app`, gates green at 166 passed and 43 files formatted. The 16-sentence fixture reads to `Ended("finished")` on the real run loop, with Ctrl-C, a gone page and an unexpected error each closing the page, output and engine in order. Deviations from the plan: the event order is commands, finished, audio, not finished first (the session-only reproduction didn't hold against the real player), with a command's position 0 while unloaded; the loop stops with `stop:` plus a posted event, because `AppHelper` ends in `terminate:` and skips `finally`; `Reader.tick` never raises, because an exception in a timer block silently stops the timer; the terminal status line moved to the next slice. Spec §4.1 and §9 are amended.
 
-### Slice 7 — Safari bridge and `lector read`
+### Slice 7 — Safari bridge and `lector read` (_in progress_)
+
+- **Plan:** [2026-11-11-lector-phase1-slice7-bridge.md](2026-11-11-lector-phase1-slice7-bridge.md)
 
 - **Goal:** `uv run lector read` reads the front Safari tab aloud with the sentence highlight and the ⌥-keys.
 - **Introduces:** `lector.safari`'s bridge (in-process `NSAppleScript`, front window and tab, inject, `init`, the token-checked tick wrapper, Safari errors meaning the tab is gone, `destroy`); `lector.cli` with a `lector` console script and `--voice`, `--speed`, `--changes` and the terminal status line; the muted real-Safari smoke script in `scripts/`. `lector read` quiets the torch warnings Kokoro prints while loading, and checks `--voice` early: `KokoroNotDownloaded` becomes a one-line message and an unknown first letter of the voice name (only `a` and `b` have a pipeline) is refused.
