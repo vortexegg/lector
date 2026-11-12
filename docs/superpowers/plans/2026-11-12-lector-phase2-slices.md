@@ -15,7 +15,9 @@ Last updated: 2026-11-12 — phase designed; slice 1 next.
 
 ## Slices
 
-### Slice 1 — Page script modules and esbuild
+### Slice 1 — Page script modules and esbuild (_in progress_)
+
+- **Plan:** [2026-11-12-lector-phase2-slice1-esbuild.md](2026-11-12-lector-phase2-slice1-esbuild.md)
 
 - **Goal:** the page script is split into modules and bundled by esbuild, with no change in behaviour.
 - **Introduces:** the `esbuild` dev dependency; `page/` as modules with one entry; `npm run build` running esbuild and `npm run check` running `tsc --noEmit`; `tsconfig.json` for a bundler (`moduleResolution: "bundler"`, no emit). The bundle is still `src/lector/safari/page_script.js`, one IIFE whose completion value is `"ok"`.
@@ -68,6 +70,7 @@ Last updated: 2026-11-12 — phase designed; slice 1 next.
 
 - **Goal:** a reading follows its tab when it is dragged, and private windows and tab groups behave predictably.
 - **Introduces:** the bridge's token search across the window's tabs, then every window; a check of what `do JavaScript` can reach in private windows and tab groups, and the one-line message where it can't.
+- **Also owns: the agent's Safari runs closed the owner's other windows.** On 2026-11-12, the extraction spike's `safari_spike.py` (all afternoon) and `scripts/smoke_safari.py` (during slice 1's planning) each opened a window with `make new document`, found it by comparing window ids, and closed it with `close window id N`, and each time the owner's other Safari windows (several separate windows, each with several tabs, none full screen) disappeared. Their settings: Safari's "Open pages in tabs instead of windows" is Automatically, and macOS's "Prefer tabs when opening documents" is In full screen. The cause isn't known: `close window id N` should close one window at most. The owner chose not to investigate it then. Until this slice finds and fixes it, the smoke script runs only when the owner says so at that moment, and the slice's fix (for example, refusing to close a window that holds anything but the one tab the script opened) goes through approval like any code.
 - **Tests:** the bridge against a fake `NSAppleScript` whose tab moves between indexes and windows, and whose tab has truly gone; the smoke script moving its own tab mid-reading.
 - **Done when:** a tab dragged to a new position and into another window keeps reading in the smoke script and in the owner's Safari; all gates green.
 
