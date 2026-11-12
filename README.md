@@ -46,6 +46,20 @@ Nothing free and local does this in Safari (surveyed November 2026):
 
 Development proceeds in phases, each its own spec → plan → build cycle: **Read the front tab**, then **Reading any article**, then **Menu bar app**. See [docs/roadmap.md](docs/roadmap.md). How we work: [AGENTS.md](AGENTS.md).
 
+## Use
+
+Turn on Safari's Settings ▸ Developer ▸ "Allow JavaScript from Apple Events". The first run asks macOS to let your terminal control Safari; allow it. Then open an article in Safari and, from the project folder:
+
+```bash
+uv run lector read                                   # the front tab, voice af_heart, speed 1.0
+uv run lector read --voice af_bella --speed 1.2      # --speed is 0.5 to 2.0
+uv run lector read --changes now                     # a speed change restarts the sentence, not the next one
+```
+
+It finds the front tab, loads the voice (about 5 s), and reads from the first sentence, highlighting the sentence on the page. The terminal shows `sentence 12 of 307 · 1.10× · af_heart · paused`. With focus on the page, ⌥Space pauses and resumes, ⌥← and ⌥→ move by sentence, ⌥↑ and ⌥↓ by paragraph, and ⌥− and ⌥= change the speed by 0.05. Ctrl-C stops, and the page is left as it was. The reading also ends at the last sentence, or if the page reloads, navigates away or closes.
+
+`uv run scripts/smoke_safari.py` checks the bridge and the page script in real Safari, in a window of its own that it opens and closes, without sound. It can't see what Safari paints, so after a change to how the page draws the highlight, listen with a real article and watch that each old sentence clears as the next one lights.
+
 ## Development
 
 Needs macOS 15 on Apple Silicon, [uv](https://docs.astral.sh/uv/), and Node with npm (for the page script's compiler; Lector never runs it).
@@ -74,4 +88,4 @@ npm run check                 # tsc
 npm run lint                  # Biome
 ```
 
-To hear the voice engine before `lector read` exists, run `uv run scripts/listen.py`. It speaks a sample, or your own text (`"Some text." --voice af_bella --speed 1.1`), through the player to the default output device.
+To hear the voice engine without Safari, run `uv run scripts/listen.py`. It speaks a sample, or your own text (`"Some text." --voice af_bella --speed 1.1`), through the player to the default output device.
