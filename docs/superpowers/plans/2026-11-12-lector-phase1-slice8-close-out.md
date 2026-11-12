@@ -328,7 +328,7 @@ On a freshly loaded article it gives `["undefined", 0, k]`; note `k`. "Left as i
 | --- | --- | --- |
 | 1 | Criteria 1, 2, 3 (`"next"`), 4 (reload), 5 | Holds (2026-11-12, redo after a first run stopped at sentence 7). Every key and the 1.5 s rule behaved as written; a speed change in `"next"` mode waited for the next sentence; a held ⌥→ moved one; a reload printed `The page went away.` and `No network use.`, exit 0, console `["undefined", 0, 0]`. The poller saw both processes and no connection. |
 | 2 | Criteria 3 (`"now"`), 4 (navigation) | Holds (2026-11-12). Everything behaved as written: `--changes now` restarted the sentence at once, a speed change while paused kept it paused, the 1.5 s rule held, and navigating away printed `The page went away.`, exit 0, no highlight. |
-| 3 | Criterion 4 (last sentence), the page left as it was, both ends | |
+| 3 | Criterion 4 (last sentence), the page left as it was, both ends | Holds (2026-11-12), on a different article (`https://slate.com/technology/2026/11/2026-midterms-big-tech-backlash.html`), because the test article shows a paywall pop-up once enough of it has been read, so its end couldn't be reached. Both ends of the article did nothing or restarted as written, the last sentence ended with `Finished.`, exit 0, no highlight, and the console read the same before and after. |
 | 4 | Criterion 4 (Ctrl-C, twice), the page left as it was | |
 | 5 | Criterion 4 (closing the tab) | |
 | ◆ | The click on pause and stop | Pause: no click heard (Run 1). Stop: judged in Run 4. |
