@@ -8,11 +8,11 @@ Branch: `phase1-slice7-bridge`, off `main` at `b835394`.
 
 ## Global constraints
 
-- **Files touched, and only these:** `src/lector/safari/bridge.py` (new), `tests/safari/test_bridge.py` (new), `src/lector/app/reader.py`, `src/lector/app/host.py`, `tests/app/test_reader.py`, `tests/app/test_host.py`, `src/lector/cli.py` (new), `tests/test_cli.py` (new), `pyproject.toml`, `scripts/smoke_safari.py` (new). The agent edits and commits the docs: this plan, the slice index, the spec, the roadmap, the README and `AGENTS.md`.
+- **Files touched, and only these:** `src/lector/safari/bridge.py` (new), `tests/safari/test_bridge.py` (new), `src/lector/app/reader.py`, `src/lector/app/host.py`, `tests/app/test_reader.py`, `tests/app/test_host.py`, `src/lector/cli.py` (new), `tests/test_cli.py` (new), `pyproject.toml`, `scripts/smoke_safari.py` (new); and, for the repaint fix the listening run called for (Task 6), `page/page_script.ts` and `tests/page/test_page_script.py`. The agent edits and commits the docs: this plan, the slice index, the spec, the roadmap, the README and `AGENTS.md`.
 - **Every task ends green on every gate** (`uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`). Each task is its own commit, and the commit is the owner's.
 - **The owner approves each file individually** per AGENTS.md: one edit call per file per turn, in plan order. Where a task changes several separate regions of a file, the agent applies them as one write of the whole file, checked byte-identical to the scratch copy first (`cmp`, which also catches a `\u2028` escape written as the real character).
 - **No dependency added, and `uv.lock` doesn't change.** The console script is a `[project.scripts]` entry. No permission-file changes: every new path sits under `src/`, `tests/` or `scripts/`, which both files already gate.
-- **Safari is touched only by the agent's smoke script, in a window it opens and closes**, and by the owner's listening run in Task 6. Nothing plays sound except that listening run: the smoke script's reading is the fake synth's silence.
+- **Safari is touched only by the agent's smoke script, in a window it opens and closes**, and by the owner's listening run in Task 7. Nothing plays sound except that listening run: the smoke script's reading is the fake synth's silence.
 
 ## Decisions made before planning
 
@@ -20,7 +20,7 @@ Agreed with the owner on 2026-11-11, on the agent's recommendations, after a res
 
 1. **M1. How the bridge tells that the page has gone.** Every call goes through a wrapper that answers `gone` when `window.__lector` is missing or holds another reading's token, which covers a reload and a navigation. Safari's error **-1728** ("Can't get tab 2 of window id 166246."), which a closed tab, a closed window and an out-of-range tab index all gave, also means gone. Every other Safari error ends the reading as failed with Safari's message, so a permission problem or a hang never reads as "the page went away". The wrapper also catches an error thrown in the page and answers its message, because Safari answers an empty "missing value" for `undefined`, `null`, a thrown error and a syntax error alike.
 2. **M2. The JavaScript goes into an AppleScript string literal**, with `\` and `"` escaped, compiled per call. A tick call cost 2.6 ms at the median and 19 ms at worst in the research pass, compile included. Rejected: one compiled script taking the JavaScript as an Apple event parameter, which avoids escaping but adds PyObjC machinery with no measured need.
-3. **M3. `lector read` finds the tab, puts the page script in it and calls `init` before loading Kokoro. This reverses the order in spec §5.** It reads the tab that was in front when the command was given, not whichever is in front 5 s later, and a Safari problem (Apple Events off, no window, no article) shows in under a second, not after the load. The cost: the page script sits in the page during the load, so the command destroys it in a `finally`, and `SafariTab.destroy` acts only on its first call. Task 6 amends spec §5.
+3. **M3. `lector read` finds the tab, puts the page script in it and calls `init` before loading Kokoro. This reverses the order in spec §5.** It reads the tab that was in front when the command was given, not whichever is in front 5 s later, and a Safari problem (Apple Events off, no window, no article) shows in under a second, not after the load. The cost: the page script sits in the page during the load, so the command destroys it in a `finally`, and `SafariTab.destroy` acts only on its first call. Task 7 amends spec §5.
 4. **M4. `lector read` refuses when Safari isn't running** (`(application "Safari" is running) as text`, which doesn't launch it), since a `tell application "Safari"` would launch it.
 5. **B1. The status line** reads `sentence 12 of 307 · 1.10× · af_heart · paused`, with a speed or voice that waits for the next sentence shown as `1.10× → 1.15×`. It is redrawn in place (`\r` and clear-to-end), only when it changes and only on a terminal. `read` gains an `after_tick` callback for it. Rejected: redrawing from inside the page's `tick`, which draws the state before that tick's keys took effect.
 6. **B2. Endings and exit codes:**
@@ -34,7 +34,7 @@ Agreed with the owner on 2026-11-11, on the agent's recommendations, after a res
    | Before the reading: no Safari, no window, a Safari error, no article, Kokoro not downloaded, no audio output | one line naming it | 1 |
 
 7. **B3. Kokoro's load is quieted by exact message**, during the load only: torch's three warnings (an LSTM's dropout, `weight_norm`'s deprecation, `torch.jit.script` on Python 3.14+) and `torch.distributed`'s "Redirects are currently not supported in MacOs." log line. A new warning still shows.
-8. **B4. `--voice` must start with `a` or `b`**, checked before anything else runs (a `j…` voice raised `AssertionError` in kokoro and a `z…` voice `ModuleNotFoundError`). `--speed` outside 0.5–2.0 is refused, not quietly clamped as the session would. A well-formed but unknown name, such as `af_nope`, still gets Kokoro's "isn't fully downloaded" message after the load, which misleads for a typo. That is accepted here: the list of voices belongs to the any-article phase's voice menu, which needs one anyway (Task 6 re-homes it).
+8. **B4. `--voice` must start with `a` or `b`**, checked before anything else runs (a `j…` voice raised `AssertionError` in kokoro and a `z…` voice `ModuleNotFoundError`). `--speed` outside 0.5–2.0 is refused, not quietly clamped as the session would. A well-formed but unknown name, such as `af_nope`, still gets Kokoro's "isn't fully downloaded" message after the load, which misleads for a typo. That is accepted here: the list of voices belongs to the any-article phase's voice menu, which needs one anyway (Task 7 re-homes it).
 9. **T1. Bridge tests need no Safari.** They pass `SafariTab` a stand-in for the AppleScript runner that reads the JavaScript back out of the string literal through real `NSAppleScript` and runs it in a Playwright WebKit page holding the real page script. Error cases use stand-ins that raise. A separate test round-trips awkward strings, and the whole page script, through a real `NSAppleScript` `return "…"`.
 10. **T2. Command tests**: the status line is a pure function, tested directly; `main` is tested with the tab, the voice loader and `read` stood in for through `monkeypatch`.
 11. **T3. The smoke script** opens its own Safari window on the article fixture and checks:
@@ -50,8 +50,24 @@ Agreed with the owner on 2026-11-11, on the agent's recommendations, after a res
 - **D1. An empty answer means gone.** In real Safari, a tick sent the moment after `close window` got Safari's empty answer, not -1728: the window is still addressable while it closes, but its page no longer runs JavaScript. The wrapper answers text whenever it runs, so an empty answer means the page didn't run it. `tick` answers `GONE` for it, and `destroy` does nothing. A page script that doesn't load (`"ok"` not answered) is still an error.
 - **D2. `after_tick` is called inside `Reader.tick`'s `try`**, not by the host's timer block, so an error in it (say, writing to a closed terminal) ends the reading as failed and is raised once everything is closed, like any other unexpected error, instead of silently stopping the timer. `read` passes it to the `Reader`.
 - **D3. Bad arguments exit with argparse's usage line and status 2**, the convention for usage errors, not the 1 that B2 gives problems found after parsing.
-- **D4. `tests/test_cli.py` must not import `huggingface_hub`.** A first draft imported it to skip when the weights were absent. Collected before the real-Kokoro tests, that import read `HF_HUB_OFFLINE` before `KokoroSynth` set it, and the network test in `tests/core/test_kokoro.py` then saw four lookups of `huggingface.co` and failed. The quiet-load test now runs entirely in a subprocess and skips on its exit status. Task 6 records this in AGENTS.md's stack notes.
+- **D4. `tests/test_cli.py` must not import `huggingface_hub`.** A first draft imported it to skip when the weights were absent. Collected before the real-Kokoro tests, that import read `HF_HUB_OFFLINE` before `KokoroSynth` set it, and the network test in `tests/core/test_kokoro.py` then saw four lookups of `huggingface.co` and failed. The quiet-load test now runs entirely in a subprocess and skips on its exit status. Task 7 records this in AGENTS.md's stack notes.
 - **D5. `lector.cli` imports `sounddevice` at the top**, to catch `PortAudioError`, so `lector --help` starts PortAudio too. It costs nothing noticeable; the player's own lazy import is still what keeps `lector.core` free of a device at import.
+
+### Found by the owner's listening run, 2026-11-12
+
+- **D6. Safari doesn't repaint a custom highlight whose registry entry is replaced or deleted.** In the listening run the status line and the page's registry both followed the reading, but after a jump or a big speed change old sentences stayed yellow until a scroll or a click repainted the page. The page script was calling `CSS.highlights.set(name, new Highlight(range))` per sentence and `CSS.highlights.delete(name)` for none. An eyes-on probe in the agent's own Safari 27.2 window, with the owner watching, isolated it (Playwright's WebKit can't show it, since the tests read the registry, not the screen):
+
+  | Way of moving the highlight | What Safari painted |
+  | --- | --- |
+  | A new `Highlight` per sentence (the page script) | The first sentence only, and it stayed after `destroy` until a focus change |
+  | The same, plus an ordinary page change each step (the background colour) | Correct: old cleared, new lit |
+  | The same, plus re-applying the adopted sheet's rule | Each new sentence lit, but no old one ever cleared |
+  | **One `Highlight`, `clear()` then `add()`** | **Correct, twice; `clear()` alone cleared the last sentence** |
+
+  This is the class of WebKit invalidation bug in [259897](https://bugs.webkit.org/show_bug.cgi?id=259897) and [266250](https://bugs.webkit.org/show_bug.cgi?id=266250). The prototype hid it because it scrolled to every sentence. **Fix (Task 6):** the page script registers one `Highlight` when it loads, empties and refills it per sentence, and empties it in `destroy` before deleting the entry. Agreed with the owner:
+  - **H1a. A sentence outside the article leaves the highlight registered and empty**, so `highlighted()` in the page tests answers `[]`, not `None`. Rejected: H1b, emptying then deleting and registering again on the way back, which is a path the probe never saw paint.
+  - Rejected: an ordinary page change per step, which changes the page's DOM; re-applying the sheet's rule, which leaves old sentences lit; scrolling to each sentence, which follow-along scrolling may bring later but which only hides the bug.
+- **D7. `test_destroy_leaves_another_readings_page_script` expects one highlight, not none.** The newer page script now registers its highlight on load, before any tick, so the page it leaves holds that script's entry. The test's point, that the old reading's `destroy` doesn't touch the newer script, now shows in the count as well.
 
 Names introduced here: in `lector.safari.bridge`, `SafariTab` (`front`, `start`, `tick`, `destroy`), `SafariError` (with `number`), `run_applescript`, `literal`, `NO_SUCH_OBJECT`, `Run`; in `lector.cli`, `main`, `load_voice`, `parse_args`, `status_line`, `StatusLine` (`draw`, `end`), `LANGUAGES`; `after_tick` on `Reader` and `read`; the `lector` console script; `scripts/smoke_safari.py`.
 
@@ -81,17 +97,22 @@ Specifically checked, rather than assumed:
 - **A write turned an escape into the character**: writing `tests/safari/test_bridge.py` turned its `"\u2028 \u2029"` escapes into the real separators (AGENTS.md's stack note), and the test still passed, since it round-tripped the characters themselves. Restored with a `chr()`-built replace and checked by searching every new file for U+2028 and U+2029; Task 1's file is applied with a `cmp` against the scratch copy for the same reason.
 - **Stable**: the bridge, app and command tests passed 10 runs out of 10 (71 tests, 7.9 to 9.2 s).
 - **Each task's red** is named in its Step 2.
+- **Task 6**, added after the listening run, was applied to a fresh archive of `261df37` (which already holds this plan, so `ruff format --check` reads the same 49 as the real tree):
+  - the four test changes seen red against the unchanged page script, `4 failed, 50 passed`, each for the reason in Step 3;
+  - then the fix: `222 passed, 3 warnings` and every gate clean; the page and bridge tests passed 5 runs out of 5;
+  - by mutation, emptying the highlight only when a sentence is given fails `test_a_current_sentence_outside_the_article_clears_the_highlight`; replacing the `Highlight` and skipping the `clear()` in `destroy` are the reds already;
+  - the paint itself only by eye, in the probe described under D6.
 
 ## Review focus
 
 Inputs the tests don't exercise, and where each is handled:
 
-- **Real ⌥-keys in Safari.** The keys' `event.code` values are checked in WebKit only. The owner's listening run in Task 6 presses each one.
+- **Real ⌥-keys in Safari.** The keys' `event.code` values are checked in WebKit only. The owner's listening run in Task 7 presses each one.
 - **Apple Events off, or the Automation permission refused.** Changing either is owner-only, so neither was produced. Both surface as a `SafariError` from the first `do JavaScript` (or the first `tell`), printed as Safari's one-line message with exit 1. The menu bar phase's first-run checks turn these into instructions.
-- **A page that stops JavaScript running**, such as an `alert()` or a `beforeunload` prompt during a reading. `do JavaScript` waits, by default for up to AppleScript's two-minute timeout, and the tick waits with it, while the current sentence plays out. Not handled here; re-homed in Task 6 to the any-article phase's extraction hardening, which meets such pages.
+- **A page that stops JavaScript running**, such as an `alert()` or a `beforeunload` prompt during a reading. `do JavaScript` waits, by default for up to AppleScript's two-minute timeout, and the tick waits with it, while the current sentence plays out. Not handled here; re-homed in Task 7 to the any-article phase's extraction hardening, which meets such pages.
 - **A tab dragged to a new position mid-reading.** The tab is held by its index, so the reading then reaches another tab, whose page has no page script or another reading's, and the reading ends as gone. This is spec §5's known limit; the any-article phase owns sturdier tab identity.
 - **A `destroy` that fails with a Safari error other than -1728**, in `main`'s `finally`, replaces the command's message with a traceback. It means Safari itself failed at the end of a reading; rare enough to leave loud.
-- **The page's own JavaScript can see `window.__lector`**, call `tick` or `destroy`, and read the token. The page script runs in the page's world (that's what `do JavaScript` does), so a hostile page could end or steer a reading. Task 6 adds this to the roadmap's security review thread.
+- **The page's own JavaScript can see `window.__lector`**, call `tick` or `destroy`, and read the token. The page script runs in the page's world (that's what `do JavaScript` does), so a hostile page could end or steer a reading. Task 7 adds this to the roadmap's security review thread.
 
 ---
 
@@ -1377,15 +1398,169 @@ Smoke test passed.
 
 (p50 was 4.9 to 6.7 ms and max 25.6 to 27.7 ms across scratch runs.)
 
-- [ ] **Step 4: Commit (owner)**: `Add a silent smoke script that checks the bridge and page script in a real Safari window of its own`
+- [x] **Step 4: Commit (owner)**: `Add a silent smoke script that checks the bridge and page script in a real Safari window of its own`
 
-## Task 6: The owner's listening run, then close out the slice
+## Task 6: Keep one highlight so Safari repaints it
 
-- [ ] **The listening run (owner).** With the test article (`https://www.equator.org/articles/arundhati-roy-artificial-intelligence`) as the current tab of Safari's front window, run `uv run lector read` and check:
+The listening run found that Safari repaints neither a replaced nor a deleted highlight (D6). The page script now keeps one `Highlight` for its life: registered when it loads, emptied and refilled per sentence, and emptied in `destroy` before its entry is deleted. The tests pin the object staying the same and being emptied; they can't see the paint, which the listening run in Task 7 checks.
+
+- [ ] **Step 1: Change the page script's tests:** `tests/page/test_page_script.py`
+
+A sentence outside the article now leaves the highlight empty (H1a), and two new tests pin the one object and the emptying in `destroy`.
+
+```diff
+--- a/tests/page/test_page_script.py
++++ b/tests/page/test_page_script.py
+@@ -190,12 +190,36 @@
+     init(page)
+     tick(page, {"cur": 2})
+     tick(page, {"cur": 16})
+-    assert highlighted(page) is None
++    assert highlighted(page) == []
+     tick(page, {"cur": 2})
+     tick(page, {"cur": -1})
+-    assert highlighted(page) is None
++    assert highlighted(page) == []
++
++
++# Safari repaints a highlight whose ranges change, but not one replaced or deleted in the
++# registry, so the highlight must stay the same object and be emptied before it goes.
++def test_the_highlight_is_one_object_for_the_whole_reading(page: Page) -> None:
++    open_fixture(page, "article.html")
++    inject(page)
++    init(page)
++    tick(page, {"cur": 2})
++    page.evaluate("() => { window.__first = CSS.highlights.get('lector-sentence'); }")
++    for cur in (5, 16, 0):
++        tick(page, {"cur": cur})
++    assert page.evaluate("() => CSS.highlights.get('lector-sentence') === window.__first")
++    assert highlighted(page) == ["The Quiet Orchard"]
+ 
+ 
++def test_destroy_empties_the_highlight_before_removing_it(page: Page) -> None:
++    open_fixture(page, "article.html")
++    inject(page)
++    init(page)
++    tick(page, {"cur": 3})
++    page.evaluate("() => { window.__shown = CSS.highlights.get('lector-sentence'); }")
++    page.evaluate("window.__lector.destroy()")
++    assert page.evaluate("() => window.__shown.size") == 0
++
++
+ def test_tick_answers_no_commands_when_none_were_given(page: Page) -> None:
+     open_fixture(page, "article.html")
+     inject(page)
+```
+
+- [ ] **Step 2: Change the bridge test that counts highlights:** `tests/safari/test_bridge.py` (D7)
+
+```diff
+--- a/tests/safari/test_bridge.py
++++ b/tests/safari/test_bridge.py
+@@ -109,7 +109,7 @@
+     tab = started(safari)
+     started(safari)
+     tab.destroy()
+-    assert lector_globals(safari.page) == ["object", 0]
++    assert lector_globals(safari.page) == ["object", 1]
+ 
+ 
+ def test_an_error_thrown_on_the_page_is_raised_with_its_message(safari: WebKitSafari) -> None:
+```
+
+- [ ] **Step 3: Run them to see them fail**
+
+Run: `uv run pytest tests/page/test_page_script.py tests/safari/test_bridge.py -q`
+Expected: `4 failed, 50 passed`:
+- `test_a_current_sentence_outside_the_article_clears_the_highlight`: `assert None == []`
+- `test_the_highlight_is_one_object_for_the_whole_reading`: `assert False`
+- `test_destroy_empties_the_highlight_before_removing_it`: `assert 1 == 0`
+- `test_destroy_leaves_another_readings_page_script`: `assert ['object', 0] == ['object', 1]`
+
+- [ ] **Step 4: Keep one highlight:** `page/page_script.ts`
+
+Three regions, so it's applied as one write of the whole file, checked with `cmp` against the scratch copy.
+
+```diff
+--- a/page/page_script.ts
++++ b/page/page_script.ts
+@@ -44,11 +44,15 @@
+   const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+ 
+   // The current sentence is drawn through the CSS Custom Highlight API, styled from an
+-  // adopted style sheet, so neither touches the page's DOM.
++  // adopted style sheet, so neither touches the page's DOM. It's one Highlight for the
++  // script's life, emptied and refilled: Safari repaints a highlight when its ranges change,
++  // but not when its registry entry is replaced or deleted.
+   const HIGHLIGHT = "lector-sentence";
+   const style = new CSSStyleSheet();
+   style.replaceSync(`::highlight(${HIGHLIGHT}) { background-color: rgba(255, 214, 10, 0.3); }`);
+   document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
++  const current = new Highlight();
++  CSS.highlights.set(HIGHLIGHT, current);
+ 
+   function paragraphText(element: Element): number {
+     let total = 0;
+@@ -235,9 +239,9 @@
+   function highlight(index: number): void {
+     if (index === highlighted) return;
+     highlighted = index;
++    current.clear();
+     const sentence = sentences[index];
+-    if (sentence === undefined) CSS.highlights.delete(HIGHLIGHT);
+-    else CSS.highlights.set(HIGHLIGHT, new Highlight(rangeOf(sentence)));
++    if (sentence !== undefined) current.add(rangeOf(sentence));
+   }
+ 
+   const lector: LectorPage = {
+@@ -257,6 +261,8 @@
+     },
+     destroy() {
+       document.removeEventListener("keydown", onKeyDown, true);
++      // Emptied first, so Safari repaints the sentence it last showed.
++      current.clear();
+       CSS.highlights.delete(HIGHLIGHT);
+       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== style);
+       delete window.__lector;
+```
+
+- [ ] **Step 5: Say in the smoke script that the paint is checked by eye:** `scripts/smoke_safari.py`
+
+```diff
+--- a/scripts/smoke_safari.py
++++ b/scripts/smoke_safari.py
+@@ -10,7 +10,8 @@
+ 
+ Needs Safari running, with Develop ▸ Allow JavaScript from Apple Events on. The ⌥-keys
+ aren't pressed here: pressing them takes an Accessibility grant, and would type into
+-whatever window is in front.
++whatever window is in front. Nor is what Safari paints: the highlight is checked in the
++page, and only someone watching sees whether the screen keeps up with it.
+ """
+ 
+ import json
+```
+
+- [ ] **Step 6: Run the gates**
+
+Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
+Expected: `222 passed, 3 warnings`; ruff clean; `49 files already formatted`; basedpyright `0 errors`; tsc clean; Biome `Checked 6 files`
+
+- [ ] **Step 7: Run the smoke script** (agent, once the owner says Safari is free; it opens and closes its own window, silently)
+
+Run: `uv run scripts/smoke_safari.py`
+Expected: the seven lines in Task 5's Step 3, ending `Smoke test passed.`
+
+- [ ] **Step 8: Commit (owner)**: `Keep one highlight for the whole reading, emptied and refilled, so Safari repaints every sentence change`
+
+## Task 7: The owner's listening run, then close out the slice
+
+- [x] **The first listening run (owner, 2026-11-12)** found everything working except the highlight's repaint after a jump or a speed change (D6), fixed in Task 6.
+- [ ] **The listening run (owner), again after Task 6.** With the test article (`https://www.equator.org/articles/arundhati-roy-artificial-intelligence`) as the current tab of Safari's front window, run `uv run lector read` and check:
   - it prints `Found … sentences. Loading the voice…` within a second;
   - speech starts about a second after the load;
   - the status line counts sentences;
-  - the highlight follows the audio;
+  - the highlight follows the audio, and after ⌥-key jumps and a big speed change the old sentence clears as the new one lights, with no scrolling or clicking;
   - each ⌥-key works on the page: ⌥Space pauses and resumes (the status line says `paused`); ⌥← and ⌥→ move a sentence; ⌥↑ and ⌥↓ move a paragraph; ⌥= and ⌥− change the speed at the next sentence, with the arrow shown until then;
   - Ctrl-C prints `Stopped.` and leaves the page with no highlight.
 
@@ -1393,7 +1568,7 @@ Smoke test passed.
 - [ ] Review the slice's diffs end to end (agent)
 - [ ] Amend the spec (agent): §5's starting order (M3); §4.1 with the bridge as built (the wrapper, -1728 and an empty answer meaning gone, `destroy` once); §9's bridge question settled.
 - [ ] Record what was learned (agent):
-  - AGENTS.md's stack notes: -1728 and an empty answer both mean the tab has gone; `is running` checks without launching; tests must not import `huggingface_hub` before `KokoroSynth` (D4); Safari keeps a closed window in its scripting model for a while; the PyObjC file-level comment now also covers `bridge.py` and `test_bridge.py`.
+  - AGENTS.md's stack notes: -1728 and an empty answer both mean the tab has gone; `is running` checks without launching; tests must not import `huggingface_hub` before `KokoroSynth` (D4); Safari keeps a closed window in its scripting model for a while; the PyObjC file-level comment now also covers `bridge.py` and `test_bridge.py`; Safari repaints a custom highlight when its ranges change but not when its registry entry is replaced or deleted, so the page script keeps one `Highlight` and empties it (D6), and only eyes on the page catch a regression.
   - The roadmap: the page script's exposure to page JavaScript joins the security review thread; an `alert()` or `beforeunload` prompt stalling the tick joins the any-article phase's extraction hardening; the voice list for `--voice` joins the any-article phase's voice menu (B4).
 - [ ] Add a *Use* section to the README for `lector read` and the smoke script (agent)
 - [ ] Write the slice index's Result note and tick this plan's boxes (agent)
@@ -1401,9 +1576,10 @@ Smoke test passed.
 
 ## Done when
 
-- The owner's listening run in Task 6 holds: the test article is read aloud with the highlight following and every ⌥-key working.
+- The owner's listening run in Task 7 holds: the test article is read aloud with the highlight following and every ⌥-key working.
 - The smoke script passes in real Safari.
-- All gates are green: `220 passed, 3 warnings`, `49 files already formatted`.
+- After Task 6, the highlight repaints in real Safari: each old sentence clears as the next lights, after jumps and speed changes alike.
+- All gates are green: `222 passed, 3 warnings`, `49 files already formatted`.
 
 ## Self-review
 
@@ -1417,7 +1593,7 @@ Smoke test passed.
   - the status line redrawn once per tick by the command: Tasks 2–3;
   - Ctrl-C while Kokoro loads, `PortAudioError`, and a failed reading's message: Task 4.
 
-  The index's "unknown first letter refused" is B4, and its well-formed-but-unknown remainder is re-homed in Task 6.
+  The index's "unknown first letter refused" is B4, and its well-formed-but-unknown remainder is re-homed in Task 7.
 - **Spec coverage.** §4.1's contract calls (`InitRequest(token).to_json()`, `TickState(...).to_json()`, `parse_init`, `parse_commands` in the reader) are as specified; §4.2 invariant 2 holds, since all `NSAppleScript` use is on the main thread (the bridge is only called from `main` and the tick); §4.3's safety boundary holds, since the smoke script opens its own window and writes silence.
 - **Placeholder scan.** None: every code block is generated from the scratch commits.
 - **Names.** `after_tick` is the same in `Reader`, `read`, `main` and the tests. `SafariTab.start` answers `tuple[Sentence, ...]`, as `main` and `FakeTab` use. `GONE` comes from `lector.safari.contract` everywhere.
