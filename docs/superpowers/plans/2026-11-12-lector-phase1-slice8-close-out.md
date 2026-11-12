@@ -59,7 +59,7 @@ Specifically checked, rather than assumed:
 
 A script that runs `lector read` exactly as the owner would, but with an audit hook recording every reach for the network, so exit criterion 5 can be checked during a real reading, and re-checked by later phases that add dependencies. The hook goes in before `lector.cli` is imported, so nothing lector loads goes unwatched. An audit hook can't be removed, so the tests that run `watch` do it in a fresh interpreter.
 
-- [ ] **Step 1: Write the failing test** in `tests/test_check_offline.py`
+- [x] **Step 1: Write the failing test** in `tests/test_check_offline.py`
 
 ```python
 """scripts/check_offline.py: what counts as network use, and what a watched run reports."""
@@ -138,12 +138,12 @@ def test_a_run_that_does_not_keeps_its_own_exit_status() -> None:
     assert result.stdout.splitlines()[1:] == ["No network use."]
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/test_check_offline.py -q`
 Expected: FAIL, `6 failed`: four `FileNotFoundError`s for `scripts/check_offline.py`, and the two watched runs failing on their output (`IndexError` and `assert 1 == 130`)
 
-- [ ] **Step 3: Implement** in `scripts/check_offline.py`
+- [x] **Step 3: Implement** in `scripts/check_offline.py`
 
 ```python
 """Check that a warm `lector read` uses no network, during a real reading.
@@ -218,7 +218,7 @@ if __name__ == "__main__":
     sys.exit(watch(read_front_tab))
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `228 passed, 3 warnings`; ruff clean; `52 files already formatted`; basedpyright `0 errors`; tsc clean; Biome `Checked 6 files`
