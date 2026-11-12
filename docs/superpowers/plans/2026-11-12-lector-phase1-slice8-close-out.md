@@ -229,17 +229,17 @@ Expected: `228 passed, 3 warnings`; ruff clean; `52 files already formatted`; ba
 
 Exit criteria 6 and 7 are the agent's, and the smoke script confirms in real Safari that nothing has moved since the bridge slice. This task changes nothing.
 
-- [ ] **Step 1: Criterion 6, the import boundary** (agent)
+- [x] **Step 1: Criterion 6, the import boundary** (agent)
 
 Run: `uv run pytest tests/test_import_boundary.py -q`
 Expected: `1 passed`
 
-- [ ] **Step 2: Criterion 7, the gates** (agent): Task 1's Step 4 run, on the committed tree.
+- [x] **Step 2: Criterion 7, the gates** (agent): Task 1's Step 4 run, on the committed tree.
 
-- [ ] **Step 3: The smoke script** (agent, once the owner says Safari is free; it opens and closes its own window, silently)
+- [x] **Step 3: The smoke script** (agent, once the owner says Safari is free; it opens and closes its own window, silently)
 
 Run: `uv run scripts/smoke_safari.py`
-Expected: six `ok:` lines, ending `Smoke test passed.`, and no window left open
+Expected: six `ok:` lines, ending `Smoke test passed.`, and no window left open. Observed 2026-11-12: all six, the silent reading `5.5 s, 133 ticks, Safari's answer p50 3.1 ms, max 32.6 ms`. Criteria 6 and 7 held on the tree with Task 1 committed (`228 passed`, the import-boundary test among them).
 
 ## Task 3: The walk (owner, with the agent watching the network)
 
