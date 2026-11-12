@@ -44,7 +44,7 @@ Nothing free and local does this in Safari (surveyed November 2026):
 
 ### Roadmap
 
-Development proceeds in phases, each its own spec → plan → build cycle: **Read the front tab**, then **Reading any article**, then **Menu bar app**. See [docs/roadmap.md](docs/roadmap.md). How we work: [AGENTS.md](AGENTS.md).
+Development proceeds in phases, each its own spec → plan → build cycle: **Read the front tab**, then **Reading any article**, then **On-page controls**, then **Menu bar app**. See [docs/roadmap.md](docs/roadmap.md). How we work: [AGENTS.md](AGENTS.md).
 
 ## Use
 

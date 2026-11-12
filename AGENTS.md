@@ -83,6 +83,7 @@ This is a **review-gated** collaboration, not autonomous implementation: the age
 - **An empty directory imports as a package.** Python treats a directory with no `__init__.py` as a namespace package, so a red step that expects `ImportError` only fails if the directory doesn't exist yet. Don't pre-create package directories in scratch.
 - **Biome 2.6 wants `"preset": "recommended"`**, not `"recommended": true`; `biome migrate` rewrites the old form.
 - **pytest-playwright 0.10.0 trips a pytest 9.2 deprecation** in its own `base_url` fixture; `pyproject.toml` filters exactly that warning. Drop the filter when upstream fixes it.
+- **Playwright for Python picks a route handler's arguments by how many parameters it declares**, and a default argument counts. `lambda route, html=html: ...` is passed the request as `html`, so bind values with a factory function instead.
 - **`ruff format --check` counts Markdown files** as well as Python, so its "N files already formatted" total moves when a doc is added. Compare it against a scratch copy at the same commit, not against an older figure.
 - **Set `HF_HUB_OFFLINE=1` before loading Kokoro.** Otherwise a warm start contacts the Hugging Face Hub, even with the weights cached.
 - **Register run-loop timers in `NSRunLoopCommonModes`.** A default-mode timer stalls while a menu is open.

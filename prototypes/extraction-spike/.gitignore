@@ -1,0 +1,9 @@
+# Outputs of the spike: captured pages, outlines and verdicts hold other sites' article text.
+spike.js
+out/
+out-safari/
+broad/
+outlines/
+judged/
+diff.txt
+*.log

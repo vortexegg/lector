@@ -134,7 +134,7 @@ All under `uv run pytest`; nothing touches the owner's Safari or plays sound.
 
 ## 7. Explicitly deferred, by name — and decided against
 
-- **To the any-article phase:** the popover (with Stop reading and the voice menu); the word highlight and token alignment; follow along; ⌥-click to jump; starting at a selection; voice change mid-reading from the page; saved settings; sturdier tab identity; extraction hardening and the brickle corpus; text clean-up before synthesis; the debug panel.
+- **To the any-article phase:** the popover (with Stop reading and the voice menu); the word highlight and token alignment; follow along; ⌥-click to jump; starting at a selection; voice change mid-reading from the page; saved settings; sturdier tab identity; extraction hardening and the brickle corpus; text clean-up before synthesis; the debug panel. **Amended 2026-11-12:** that phase was split at its `start-phase`. It keeps tab identity, extraction hardening, the corpus and clean-up; the popover, the word highlight, follow along, ⌥-click, starting at a selection, voice change from the page, saved settings and the debug panel moved to the new on-page controls phase.
 - **To the menu bar phase:** the status item and menu; the global shortcuts; launch at login; first-run checks; audio device changes mid-reading; the install step that runs setup.
 - **To the cross-cutting threads:** the security review (including macOS attributing the Automation permission to Python); downloadable release packages; the native Mac app.
 - **Decided against:** a text-file reader as this phase's target (the original design §10 outline; it proves nothing about the Safari seam); committing the compiled page script; compiling at startup; generating the contract from a schema.

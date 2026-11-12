@@ -1,0 +1,89 @@
+# Lector Phase 2 — Slice Index
+
+A living overview of the slices that make up Phase 2 (Reading any article). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-12-lector-phase-2-reading-any-article-design.md](../specs/2026-11-12-lector-phase-2-reading-any-article-design.md).
+
+Last updated: 2026-11-12 — phase designed; slice 1 next.
+
+## Conventions
+
+- **Nine slices.** The work changes character often (a toolchain, an owner-run capture, a design session, page-script extraction, a Python text transform, the tick and the bridge), and the design session has to come between the corpus and any extractor code entering the app. Slices 4 and 5 are cut apart so the body and the header each get their own review.
+- **Migrations:** none. The corpus is files under the gitignored `data/`; there is no store or settings file this phase.
+- **Interactive design sessions:** slice 3 (extraction, by looking and listening) and the opening of slice 6 (listening to clean-up). The prototype from slice 3 is kept under `prototypes/` and is the reference for slices 4 and 5.
+- **Owner-run steps:** slice 2's capture of the owner's corpus (it reads the brickle database and drives the owner's Safari), and the real-Safari walks in slices 3, 6 and 9.
+- **Every slice ends green on every gate** and is independently reviewable and revertible. Each gets its own branch off an up-to-date `main`, merged back with a plain fast-forward by the owner.
+- **Do not run `start-phase` for this phase.** Its brainstorm happened 2026-11-12. Use `continue-slice`.
+
+## Slices
+
+### Slice 1 — Page script modules and esbuild
+
+- **Goal:** the page script is split into modules and bundled by esbuild, with no change in behaviour.
+- **Introduces:** the `esbuild` dev dependency; `page/` as modules with one entry; `npm run build` running esbuild and `npm run check` running `tsc --noEmit`; `tsconfig.json` for a bundler (`moduleResolution: "bundler"`, no emit). The bundle is still `src/lector/safari/page_script.js`, one IIFE whose completion value is `"ok"`.
+- **Tests:** the existing page, contract and bridge tests, unchanged; the compiled-script test still loads it in WebKit; a check that the bundle defines nothing global but `window.__lector`.
+- **Done when:** `npm ci` then `uv sync` builds the bundle on a fresh checkout, and editing a module and running `uv run` picks up the change; the smoke script passes in real Safari; all gates green. Settles spec §9's questions for this slice and records the outcome in AGENTS.md's stack notes.
+
+### Slice 2 — Corpus capture
+
+- **Goal:** the owner's corpus and a public set exist as captures that replay offline in the page tests.
+- **Introduces:** `scripts/capture_corpus.py` (owner-run: samples brickle bookmarks read-only, one Safari window per article, saves the `marked` capture to `data/corpus/<id>/page.html` with `meta.json`); a public-capture script over the spike's URL list in Playwright's WebKit; the capture code as a page-script entry of its own; a replay helper and pytest fixture that serve a capture offline and skip when `data/corpus/` is absent.
+- **Tests:** capture then replay on the hand-written fixtures gives the same sentences as live (spec §3, S1); the replay helper aborts every request; the capture leaves the live page unchanged; the brickle sampler against a small fake database.
+- **Done when:** the owner has run the capture and `data/corpus/` holds their sample; the public set is captured; the first phase's extractor replays identically on both; all gates green.
+
+### Slice 3 — Extraction design session 👀🎧
+
+- **Goal:** the owner has agreed what Lector reads, on whole articles from their own corpus.
+- **Introduces:** `prototypes/extraction/`: the hybrid (Readability's body aligned to the live text, a header finder, skip rules) and a review view that shows an article with what is read marked on it, failures first. The owner hears a code-heavy article read both ways. Nothing enters the app.
+- **Tests:** none (prototype). The session runs against the corpus and the public set and reports, per article, what was read.
+- **Done when:** the owner has reviewed the failures and the code-block example; the skip rules, the code-block decision, the "no article" rule and the header finder's rules are written into this index's Result note and the spec; each corpus article has a `verdict.json`; the prototype and its README are kept.
+
+### Slice 4 — Readability in the page script
+
+- **Goal:** the article's body comes from Readability, aligned to the live page, on every fixture and corpus article.
+- **Introduces:** the `@mozilla/readability` dependency, bundled; extraction by Readability on a clone; the live text stream and in-order alignment (spec §4.1, steps 1–2); blocks with their own text around nested blocks; text separated by `<br>`. The first phase's extractor is removed.
+- **Tests:** new fixtures (Paul Graham–style `<br>` text, a list item holding a sub-list); alignment on every fixture and corpus capture (each block found, each range's text equal to its block); the DOM-unchanged test, including on replayed captures; the corpus's body text against its `verdict.json`.
+- **Done when:** the corpus and public set read their bodies as the verdicts say; the smoke script passes; all gates green.
+
+### Slice 5 — Header and skip rules
+
+- **Goal:** Lector reads what the owner decided it reads, and nothing else.
+- **Introduces:** the header finder (headline, standfirst, author, date, section label); unplaced sentences in the contract (TypeScript and Python types and an example); the skip rules from slice 3; tables; the code-block decision; the "no article" rule and its message.
+- **Tests:** fixtures for a header outside `<article>`, captions in `figure`, a table, a code block and a page with no article; the contract example both sides; the corpus against its `verdict.json` in full.
+- **Done when:** the corpus tests pass in full; in the owner's Safari a page with no article gets its message and a code-heavy article reads as decided; all gates green.
+
+### Slice 6 — What Kokoro hears 🎧
+
+- **Goal:** Kokoro is given tidied text, and Lector keeps a map back to the page text.
+- **Introduces:** a listening session on corpus sentences to fix the rules; a pure clean-up function in `lector.core` with its map from spoken text to page text; the engine synthesizing the spoken text while the contract keeps the page text.
+- **Tests:** each rule; the map (every spoken character maps into its sentence); the import-boundary test still passing; a real-Kokoro test on a cleaned sentence, offline.
+- **Done when:** the owner hears corpus sentences read without citation brackets, footnote numbers or spelled-out URLs, and any number or abbreviation the session flagged reads right; `scripts/check_offline.py` finds no connection; all gates green.
+
+### Slice 7 — Misbehaving pages
+
+- **Goal:** a reading survives a page that re-renders, ends when a single-page app navigates, and keeps going through a dialog.
+- **Introduces:** ranges re-found when the current sentence's nodes leave the document; a single-page-app navigation noticed by the URL without its fragment; a timeout on the bridge's call and a "busy" answer the reader treats as a tick without commands.
+- **Tests:** fixtures that replace nodes mid-reading and that `pushState` to a new URL; the reader against a fake page that answers busy, then answers again; the bridge's timeout against a fake `NSAppleScript`; the smoke script extended to a dialog and a navigation in the agent's own window.
+- **Done when:** each case in spec §5.3 holds in the smoke script and on a real page; all gates green.
+
+### Slice 8 — Tabs
+
+- **Goal:** a reading follows its tab when it is dragged, and private windows and tab groups behave predictably.
+- **Introduces:** the bridge's token search across the window's tabs, then every window; a check of what `do JavaScript` can reach in private windows and tab groups, and the one-line message where it can't.
+- **Tests:** the bridge against a fake `NSAppleScript` whose tab moves between indexes and windows, and whose tab has truly gone; the smoke script moving its own tab mid-reading.
+- **Done when:** a tab dragged to a new position and into another window keeps reading in the smoke script and in the owner's Safari; all gates green.
+
+### Slice 9 — Close-out (phase exit walk)
+
+- **Goal:** the phase's exit criteria hold against the running system.
+- **Introduces:** fixes the walk finds, as added TDD tasks; docs; the roadmap's "done" mark and learnings.
+- **Done when:** every exit criterion below is walked and holds in the owner's Safari, chaining operations across slices rather than repeating each slice's own check (for example: a Substack article with a code block, dragged to another window mid-reading, then a dialog, then a navigation). Fixes found by the walk land in this slice.
+
+## Exit criteria
+
+1. Every article in the owner's corpus reads as the owner judged right in the design session (its `verdict.json`), or its failure is named and homed in the roadmap; the corpus tests pass.
+2. The public set and the fixtures pass, with the DOM-unchanged and range invariants holding on all of them.
+3. In the owner's Safari, a page with no article gets a one-line message, and a code-heavy article reads as the design session decided.
+4. Clean-up holds on real corpus sentences in the owner's listening: no citation brackets, footnote numbers or spelled-out URLs are heard.
+5. Each misbehaving-page case in spec §5.3 is walked on a real page: a re-render, a single-page-app navigation, an overlay and a dialog.
+6. A tab dragged to a new position and into another window keeps reading; private windows and tab groups behave as spec §5.4 says.
+7. A warm run still makes no network connections (`scripts/check_offline.py`).
+8. All six gates are green.

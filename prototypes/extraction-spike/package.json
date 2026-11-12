@@ -1,0 +1,12 @@
+{
+  "name": "lector-extraction-spike",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p . && esbuild spike.ts --bundle --format=iife --target=safari18 --outfile=spike.js"
+  },
+  "devDependencies": {
+    "@mozilla/readability": "0.6.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}
