@@ -201,6 +201,7 @@ first.** Prototype bugs masquerade as findings about the thing being evaluated.
   behaviour, or build a one-variable-at-a-time test page. Don't trust a fix
   verified only against your own narrow synthetic reproduction over the
   owner's real report.
+- **A walk or listening run the owner performs: put every step in the chat turn itself**, numbered, each with what they should see or hear, and the judgements they're asked to make marked. Never "see Run 1 in the plan": the owner is at a terminal and a browser, not reading the plan file, and a run started on a pointer has to be redone.
 - **An error seen once and not reproducible**, with evidence pointing away from
   the change under test, gets recorded with exactly what to capture next time
   (the message text, the state at that moment, the log line), not chased.
