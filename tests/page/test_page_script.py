@@ -190,10 +190,34 @@ def test_a_current_sentence_outside_the_article_clears_the_highlight(page: Page)
     init(page)
     tick(page, {"cur": 2})
     tick(page, {"cur": 16})
-    assert highlighted(page) is None
+    assert highlighted(page) == []
     tick(page, {"cur": 2})
     tick(page, {"cur": -1})
-    assert highlighted(page) is None
+    assert highlighted(page) == []
+
+
+# Safari repaints a highlight whose ranges change, but not one replaced or deleted in the
+# registry, so the highlight must stay the same object and be emptied before it goes.
+def test_the_highlight_is_one_object_for_the_whole_reading(page: Page) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    init(page)
+    tick(page, {"cur": 2})
+    page.evaluate("() => { window.__first = CSS.highlights.get('lector-sentence'); }")
+    for cur in (5, 16, 0):
+        tick(page, {"cur": cur})
+    assert page.evaluate("() => CSS.highlights.get('lector-sentence') === window.__first")
+    assert highlighted(page) == ["The Quiet Orchard"]
+
+
+def test_destroy_empties_the_highlight_before_removing_it(page: Page) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    init(page)
+    tick(page, {"cur": 3})
+    page.evaluate("() => { window.__shown = CSS.highlights.get('lector-sentence'); }")
+    page.evaluate("window.__lector.destroy()")
+    assert page.evaluate("() => window.__shown.size") == 0
 
 
 def test_tick_answers_no_commands_when_none_were_given(page: Page) -> None:

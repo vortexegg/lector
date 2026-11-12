@@ -44,11 +44,15 @@
   const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
 
   // The current sentence is drawn through the CSS Custom Highlight API, styled from an
-  // adopted style sheet, so neither touches the page's DOM.
+  // adopted style sheet, so neither touches the page's DOM. It's one Highlight for the
+  // script's life, emptied and refilled: Safari repaints a highlight when its ranges change,
+  // but not when its registry entry is replaced or deleted.
   const HIGHLIGHT = "lector-sentence";
   const style = new CSSStyleSheet();
   style.replaceSync(`::highlight(${HIGHLIGHT}) { background-color: rgba(255, 214, 10, 0.3); }`);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
+  const current = new Highlight();
+  CSS.highlights.set(HIGHLIGHT, current);
 
   function paragraphText(element: Element): number {
     let total = 0;
@@ -235,9 +239,9 @@
   function highlight(index: number): void {
     if (index === highlighted) return;
     highlighted = index;
+    current.clear();
     const sentence = sentences[index];
-    if (sentence === undefined) CSS.highlights.delete(HIGHLIGHT);
-    else CSS.highlights.set(HIGHLIGHT, new Highlight(rangeOf(sentence)));
+    if (sentence !== undefined) current.add(rangeOf(sentence));
   }
 
   const lector: LectorPage = {
@@ -257,6 +261,8 @@
     },
     destroy() {
       document.removeEventListener("keydown", onKeyDown, true);
+      // Emptied first, so Safari repaints the sentence it last showed.
+      current.clear();
       CSS.highlights.delete(HIGHLIGHT);
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== style);
       delete window.__lector;

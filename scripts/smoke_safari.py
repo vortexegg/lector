@@ -10,7 +10,8 @@ It makes no sound: the reading's speech is the fake synth's silence.
 
 Needs Safari running, with Develop ▸ Allow JavaScript from Apple Events on. The ⌥-keys
 aren't pressed here: pressing them takes an Accessibility grant, and would type into
-whatever window is in front.
+whatever window is in front. Nor is what Safari paints: the highlight is checked in the
+page, and only someone watching sees whether the screen keeps up with it.
 """
 
 import json

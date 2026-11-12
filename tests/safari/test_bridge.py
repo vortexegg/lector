@@ -109,7 +109,7 @@ def test_destroy_leaves_another_readings_page_script(safari: WebKitSafari) -> No
     tab = started(safari)
     started(safari)
     tab.destroy()
-    assert lector_globals(safari.page) == ["object", 0]
+    assert lector_globals(safari.page) == ["object", 1]
 
 
 def test_an_error_thrown_on_the_page_is_raised_with_its_message(safari: WebKitSafari) -> None:
