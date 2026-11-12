@@ -60,6 +60,8 @@ It finds the front tab, loads the voice (about 5 s), and reads from the first se
 
 `uv run scripts/smoke_safari.py` checks the bridge and the page script in real Safari, in a window of its own that it opens and closes, without sound. It can't see what Safari paints, so after a change to how the page draws the highlight, listen with a real article and watch that each old sentence clears as the next one lights.
 
+`uv run scripts/check_offline.py` runs `lector read` with the same options, on the front tab, and lists every hostname lookup and internet connection the process makes, however brief. It prints `No network use.` when a reading made none and exits 1 when it made any. It prints its process id first, so `lsof -i -p <pid>` can watch for anything native code does. Run it again whenever a dependency is added.
+
 ## Development
 
 Needs macOS 15 on Apple Silicon, [uv](https://docs.astral.sh/uv/), and Node with npm (for the page script's compiler; Lector never runs it).

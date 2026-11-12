@@ -223,7 +223,7 @@ if __name__ == "__main__":
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `228 passed, 3 warnings`; ruff clean; `52 files already formatted`; basedpyright `0 errors`; tsc clean; Biome `Checked 6 files`
 
-- [ ] **Step 5: Commit (owner)** — `Add a script that runs lector read with an audit hook and lists every network lookup or connection it makes`
+- [x] **Step 5: Commit (owner)** — `Add a script that runs lector read with an audit hook and lists every network lookup or connection it makes`
 
 ## Task 2: The criteria the agent checks
 
@@ -342,14 +342,14 @@ None. The walk found no failure of an exit criterion, and the owner kept the one
 
 ## Task 4: Close out the slice and the phase
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Walk the index's Slice 8 entry line by line against what landed; sweep the spec's §7, the slice plans' self-reviews and the prototype READMEs for anything deferred with no destination, and re-home every remainder (agent)
-- [ ] Amend the spec (agent): the status line says the phase is done; §8's criteria walked, with the date; §9 gets the close-out's outcome
-- [ ] Record what was learned (agent):
+- [x] Review the slice's diffs end to end (agent)
+- [x] Walk the index's Slice 8 entry line by line against what landed; sweep the spec's §7, the slice plans' self-reviews and the prototype READMEs for anything deferred with no destination, and re-home every remainder (agent)
+- [x] Amend the spec (agent): the status line says the phase is done; §8's criteria walked, with the date; §9 gets the close-out's outcome
+- [x] Record what was learned (agent):
   - AGENTS.md's stack notes: a bare `import huggingface_hub` loads its submodules lazily and doesn't read `HF_HUB_OFFLINE`; importing `huggingface_hub.constants`, or anything that pulls it in, does. The existing note on tests and `huggingface_hub` says when it's read.
   - The roadmap: Phase 1 marked done with the date; the offline thread points at `scripts/check_offline.py` for the re-check each later dependency needs; whatever the walk taught the later phases
-- [ ] Add `scripts/check_offline.py` to the README's *Use* section (agent)
-- [ ] Write the slice index's Result note, mark the phase done in the index, and tick this plan's boxes (agent)
+- [x] Add `scripts/check_offline.py` to the README's *Use* section (agent)
+- [x] Write the slice index's Result note, mark the phase done in the index, and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase1-slice8-close-out`
 
 The next phase is Reading any article, which starts with `start-phase`.
