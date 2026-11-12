@@ -260,7 +260,7 @@ On a freshly loaded article it gives `["undefined", 0, k]`; note `k`. "Left as i
 
 **Judgements** the earlier slices handed to this walk, marked ◆ where they come up: the click when the audio cuts on pause or stop; the highlight trailing a key by up to one 40 ms tick; the wait before speech after a skip that lands while Kokoro is making a sentence (about 3 s at worst, for a very long one); the wait for the prompt after Ctrl-C, which waits for the sentence being made.
 
-- [ ] **Run 1: the offline check, `"next"` mode, and a reload** (criteria 1, 2, 3, 4 on reload, 5)
+- [x] **Run 1: the offline check, `"next"` mode, and a reload** (criteria 1, 2, 3, 4 on reload, 5)
 
   Before it, the agent starts the poller in the background (per-command approval), from a file it writes to its scratch directory:
 
@@ -293,7 +293,7 @@ On a freshly loaded article it gives `["undefined", 0, k]`; note `k`. "Left as i
   12. ⌘R mid-sentence (criterion 4, reload): the audio stops, the terminal prints `The page went away.` then `No network use.`, the exit status is 0, and the reloaded page has no highlight.
   13. **Criterion 5:** `No network use.` from the script, and the agent reports what the poller listed (nothing, if it holds).
 
-- [ ] **Run 2: `--changes now`, and a navigation** (criteria 3 in `"now"` mode, 4 on navigation)
+- [x] **Run 2: `--changes now`, and a navigation** (criteria 3 in `"now"` mode, 4 on navigation)
 
   `uv run lector read --changes now --speed 1.2`
 
@@ -303,7 +303,7 @@ On a freshly loaded article it gives `["undefined", 0, k]`; note `k`. "Left as i
   4. Wait three seconds into a sentence, then ⌥←: it restarts (the same rule in both modes).
   5. Navigate the tab elsewhere mid-sentence: a link in the article that opens in the same tab, or ⌘L and another address. The audio stops, `The page went away.`, exit status 0, and the new page has no highlight.
 
-- [ ] **Run 3: to the last sentence** (criterion 4 at the end, the page left as it was, both ends of the article)
+- [x] **Run 3: to the last sentence** (criterion 4 at the end, the page left as it was, both ends of the article)
 
   Console first: note the expression's answer. Then `uv run lector read`.
 
@@ -313,16 +313,16 @@ On a freshly loaded article it gives `["undefined", 0, k]`; note `k`. "Left as i
   4. The last sentence plays to its end: `Finished.`, exit status 0, no highlight.
   5. Console: the same answer as before the run.
 
-- [ ] **Run 4: Ctrl-C, during the load and during the reading** (criterion 4 on Ctrl-C)
+- [x] **Run 4: Ctrl-C, during the load and during the reading** (criterion 4 on Ctrl-C)
 
   1. `uv run lector read`, and Ctrl-C while it says `Loading the voice…`: `Stopped.`, exit status 130, and the console gives the same answer as before.
   2. `uv run lector read`; once it's speaking, ⌥↓ three times quickly, then Ctrl-C at once (Kokoro is likely busy with the new sentences): the audio stops ◆, `Stopped.` ◆ (the wait for the prompt), exit status 130, and the console gives the same answer as before.
 
-- [ ] **Run 5: closing the tab** (criterion 4 on closing)
+- [x] **Run 5: closing the tab** (criterion 4 on closing)
 
   With the article in a window that has other tabs, `uv run lector read`; once it's speaking, ⌘W: the audio stops, `The page went away.`, exit status 0. (A closed window was walked by the smoke script in the bridge slice.)
 
-- [ ] **Record the walk** (agent): fill in the table below from the owner's reports, then commit this plan.
+- [x] **Record the walk** (agent): fill in the table below from the owner's reports, then commit this plan.
 
 | Run | What | Result |
 | --- | --- | --- |
@@ -330,7 +330,7 @@ On a freshly loaded article it gives `["undefined", 0, k]`; note `k`. "Left as i
 | 2 | Criteria 3 (`"now"`), 4 (navigation) | Holds (2026-11-12). Everything behaved as written: `--changes now` restarted the sentence at once, a speed change while paused kept it paused, the 1.5 s rule held, and navigating away printed `The page went away.`, exit 0, no highlight. |
 | 3 | Criterion 4 (last sentence), the page left as it was, both ends | Holds (2026-11-12), on a different article (`https://slate.com/technology/2026/11/2026-midterms-big-tech-backlash.html`), because the test article shows a paywall pop-up once enough of it has been read, so its end couldn't be reached. Both ends of the article did nothing or restarted as written, the last sentence ended with `Finished.`, exit 0, no highlight, and the console read the same before and after. |
 | 4 | Criterion 4 (Ctrl-C, twice), the page left as it was | Holds (2026-11-12). Both Ctrl-Cs, during the load and mid-reading with three quick ⌥↓ before it, gave `Stopped.` and the page was as it was; the owner reported everything as expected. |
-| 5 | Criterion 4 (closing the tab) | |
+| 5 | Criterion 4 (closing the tab) | Holds (2026-11-12). ⌘W on the tab stopped the audio, printed `The page went away.`, exit 0. |
 | ◆ | The click on pause and stop | Pause: no click heard (Run 1). Stop: the audio stopped at once on Ctrl-C (Run 4); no click reported. |
 | ◆ | The highlight's one-tick lag | Not noticed: the highlight was in step with a skip (Run 1). |
 | ◆ | The wait after a skip | Noticed as a slight wait after five quick ⌥↓ (Run 1). Decision pending: owner chooses fix here or re-home. |
