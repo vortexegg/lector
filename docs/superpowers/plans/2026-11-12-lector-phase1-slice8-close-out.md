@@ -333,12 +333,12 @@ On a freshly loaded article it gives `["undefined", 0, k]`; note `k`. "Left as i
 | 5 | Criterion 4 (closing the tab) | Holds (2026-11-12). ⌘W on the tab stopped the audio, printed `The page went away.`, exit 0. |
 | ◆ | The click on pause and stop | Pause: no click heard (Run 1). Stop: the audio stopped at once on Ctrl-C (Run 4); no click reported. |
 | ◆ | The highlight's one-tick lag | Not noticed: the highlight was in step with a skip (Run 1). |
-| ◆ | The wait after a skip | Noticed as a slight wait after five quick ⌥↓ (Run 1). Decision pending: owner chooses fix here or re-home. |
+| ◆ | The wait after a skip | Noticed as a slight wait after five quick ⌥↓ (Run 1). **Decided (owner, 2026-11-12): keep as designed.** The landing sentence isn't cached, so it waits for Kokoro to make it; the owner found it only slight. Nothing re-homed. |
 | ◆ | The wait after Ctrl-C | Owner reported no problem in Run 4b, whose Ctrl-C came right after three quick ⌥↓ (the case likeliest to make Kokoro busy). |
 
 ## Fixes the walk finds
 
-_Added after Task 3, one task per fix, TDD like any other, per O2. Each judgement the owner decides to keep as it is goes in the close-out's re-homing with its destination._
+None. The walk found no failure of an exit criterion, and the owner kept the one judgement that had a finding (the slight wait after a skip) as designed, so no fix tasks were added. The judgements that found nothing (no click on pause or stop, no noticeable lag, no noticeable wait after Ctrl-C) need no home.
 
 ## Task 4: Close out the slice and the phase
 
