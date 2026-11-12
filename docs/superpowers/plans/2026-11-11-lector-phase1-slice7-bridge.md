@@ -1404,7 +1404,7 @@ Smoke test passed.
 
 The listening run found that Safari repaints neither a replaced nor a deleted highlight (D6). The page script now keeps one `Highlight` for its life: registered when it loads, emptied and refilled per sentence, and emptied in `destroy` before its entry is deleted. The tests pin the object staying the same and being emptied; they can't see the paint, which the listening run in Task 7 checks.
 
-- [ ] **Step 1: Change the page script's tests:** `tests/page/test_page_script.py`
+- [x] **Step 1: Change the page script's tests:** `tests/page/test_page_script.py`
 
 A sentence outside the article now leaves the highlight empty (H1a), and two new tests pin the one object and the emptying in `destroy`.
 
@@ -1452,7 +1452,7 @@ A sentence outside the article now leaves the highlight empty (H1a), and two new
      inject(page)
 ```
 
-- [ ] **Step 2: Change the bridge test that counts highlights:** `tests/safari/test_bridge.py` (D7)
+- [x] **Step 2: Change the bridge test that counts highlights:** `tests/safari/test_bridge.py` (D7)
 
 ```diff
 --- a/tests/safari/test_bridge.py
@@ -1468,7 +1468,7 @@ A sentence outside the article now leaves the highlight empty (H1a), and two new
  def test_an_error_thrown_on_the_page_is_raised_with_its_message(safari: WebKitSafari) -> None:
 ```
 
-- [ ] **Step 3: Run them to see them fail**
+- [x] **Step 3: Run them to see them fail**
 
 Run: `uv run pytest tests/page/test_page_script.py tests/safari/test_bridge.py -q`
 Expected: `4 failed, 50 passed`:
@@ -1477,7 +1477,7 @@ Expected: `4 failed, 50 passed`:
 - `test_destroy_empties_the_highlight_before_removing_it`: `assert 1 == 0`
 - `test_destroy_leaves_another_readings_page_script`: `assert ['object', 0] == ['object', 1]`
 
-- [ ] **Step 4: Keep one highlight:** `page/page_script.ts`
+- [x] **Step 4: Keep one highlight:** `page/page_script.ts`
 
 Three regions, so it's applied as one write of the whole file, checked with `cmp` against the scratch copy.
 
@@ -1524,7 +1524,7 @@ Three regions, so it's applied as one write of the whole file, checked with `cmp
        delete window.__lector;
 ```
 
-- [ ] **Step 5: Say in the smoke script that the paint is checked by eye:** `scripts/smoke_safari.py`
+- [x] **Step 5: Say in the smoke script that the paint is checked by eye:** `scripts/smoke_safari.py`
 
 ```diff
 --- a/scripts/smoke_safari.py
@@ -1541,7 +1541,7 @@ Three regions, so it's applied as one write of the whole file, checked with `cmp
  import json
 ```
 
-- [ ] **Step 6: Run the gates**
+- [x] **Step 6: Run the gates**
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `222 passed, 3 warnings`; ruff clean; `49 files already formatted`; basedpyright `0 errors`; tsc clean; Biome `Checked 6 files`
@@ -1551,7 +1551,7 @@ Expected: `222 passed, 3 warnings`; ruff clean; `49 files already formatted`; ba
 Run: `uv run scripts/smoke_safari.py`
 Expected: the seven lines in Task 5's Step 3, ending `Smoke test passed.`
 
-- [ ] **Step 8: Commit (owner)**: `Keep one highlight for the whole reading, emptied and refilled, so Safari repaints every sentence change`
+- [x] **Step 8: Commit (owner)**: `Keep one highlight for the whole reading, emptied and refilled, so Safari repaints every sentence change`
 
 ## Task 7: The owner's listening run, then close out the slice
 
