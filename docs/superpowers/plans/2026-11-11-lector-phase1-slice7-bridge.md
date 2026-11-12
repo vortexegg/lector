@@ -1546,17 +1546,17 @@ Three regions, so it's applied as one write of the whole file, checked with `cmp
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `222 passed, 3 warnings`; ruff clean; `49 files already formatted`; basedpyright `0 errors`; tsc clean; Biome `Checked 6 files`
 
-- [ ] **Step 7: Run the smoke script** (agent, once the owner says Safari is free; it opens and closes its own window, silently)
+- [x] **Step 7: Run the smoke script** (agent, once the owner says Safari is free; it opens and closes its own window, silently)
 
 Run: `uv run scripts/smoke_safari.py`
-Expected: the seven lines in Task 5's Step 3, ending `Smoke test passed.`
+Expected: the six `ok:` lines in Task 5's Step 3, ending `Smoke test passed.` Observed 2026-11-12 on the real tree: all six, the silent reading `5.9 s, 132 ticks, Safari's answer p50 6.5 ms, max 26.1 ms`, and no window left open.
 
 - [x] **Step 8: Commit (owner)**: `Keep one highlight for the whole reading, emptied and refilled, so Safari repaints every sentence change`
 
 ## Task 7: The owner's listening run, then close out the slice
 
 - [x] **The first listening run (owner, 2026-11-12)** found everything working except the highlight's repaint after a jump or a speed change (D6), fixed in Task 6.
-- [ ] **The listening run (owner), again after Task 6.** With the test article (`https://www.equator.org/articles/arundhati-roy-artificial-intelligence`) as the current tab of Safari's front window, run `uv run lector read` and check:
+- [x] **The listening run (owner), again after Task 6 (2026-11-12): the highlight follows as expected.** With the test article (`https://www.equator.org/articles/arundhati-roy-artificial-intelligence`) as the current tab of Safari's front window, run `uv run lector read` and check:
   - it prints `Found … sentences. Loading the voice…` within a second;
   - speech starts about a second after the load;
   - the status line counts sentences;
@@ -1565,13 +1565,13 @@ Expected: the seven lines in Task 5's Step 3, ending `Smoke test passed.`
   - Ctrl-C prints `Stopped.` and leaves the page with no highlight.
 
   The exit walk in the close-out slice chains these with `--changes now`, reloads, navigation and the network check.
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Amend the spec (agent): §5's starting order (M3); §4.1 with the bridge as built (the wrapper, -1728 and an empty answer meaning gone, `destroy` once); §9's bridge question settled.
-- [ ] Record what was learned (agent):
+- [x] Review the slice's diffs end to end (agent)
+- [x] Amend the spec (agent): §5's starting order (M3); §4.1 with the bridge as built (the wrapper, -1728 and an empty answer meaning gone, `destroy` once); §9's bridge question settled.
+- [x] Record what was learned (agent):
   - AGENTS.md's stack notes: -1728 and an empty answer both mean the tab has gone; `is running` checks without launching; tests must not import `huggingface_hub` before `KokoroSynth` (D4); Safari keeps a closed window in its scripting model for a while; the PyObjC file-level comment now also covers `bridge.py` and `test_bridge.py`; Safari repaints a custom highlight when its ranges change but not when its registry entry is replaced or deleted, so the page script keeps one `Highlight` and empties it (D6), and only eyes on the page catch a regression.
   - The roadmap: the page script's exposure to page JavaScript joins the security review thread; an `alert()` or `beforeunload` prompt stalling the tick joins the any-article phase's extraction hardening; the voice list for `--voice` joins the any-article phase's voice menu (B4).
-- [ ] Add a *Use* section to the README for `lector read` and the smoke script (agent)
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Add a *Use* section to the README for `lector read` and the smoke script (agent)
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase1-slice7-bridge`
 
 ## Done when

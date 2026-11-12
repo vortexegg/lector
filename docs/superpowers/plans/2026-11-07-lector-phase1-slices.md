@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 1 (Read the front tab). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md](../specs/2026-11-07-lector-phase-1-read-the-front-tab-design.md).
 
-Last updated: 2026-11-11 — slices 1 to 6 done; slice 7 in progress.
+Last updated: 2026-11-12 — slices 1 to 7 done; slice 8 (the close-out walk) is next.
 
 ## Conventions
 
@@ -75,7 +75,7 @@ Last updated: 2026-11-11 — slices 1 to 6 done; slice 7 in progress.
 - **Done when:** a test run reads a fixture's sentences through the fake page with the fake synth and fake player to the end; all gates green.
 - **Result:** `lector.app.reader` (`Reader`, `Page`, `Ended`) and `lector.app.host` (`read`, `run`, `repeat`), 17 tests in `tests/app`, gates green at 166 passed and 43 files formatted. The 16-sentence fixture reads to `Ended("finished")` on the real run loop, with Ctrl-C, a gone page and an unexpected error each closing the page, output and engine in order. Deviations from the plan: the event order is commands, finished, audio, not finished first (the session-only reproduction didn't hold against the real player), with a command's position 0 while unloaded; the loop stops with `stop:` plus a posted event, because `AppHelper` ends in `terminate:` and skips `finally`; `Reader.tick` never raises, because an exception in a timer block silently stops the timer; the terminal status line moved to the next slice. Spec §4.1 and §9 are amended.
 
-### Slice 7 — Safari bridge and `lector read` (_in progress_)
+### Slice 7 — Safari bridge and `lector read` (_done_)
 
 - **Plan:** [2026-11-11-lector-phase1-slice7-bridge.md](2026-11-11-lector-phase1-slice7-bridge.md)
 
@@ -85,7 +85,7 @@ Last updated: 2026-11-11 — slices 1 to 6 done; slice 7 in progress.
 - **Tests:** the bridge's script building and answer parsing against a fake `NSAppleScript`; the smoke script run on request in a temporary window on a fixture page.
 - **From the tick shell:** the bridge implements `lector.app.reader.Page` (`tick(TickState) -> str`, answering `GONE` when the page has gone, and `destroy()`), and `destroy` must tolerate a page that has already gone, since `read` skips it only when the tick reported `GONE`, not when a later Safari error shows the page went. `lector.cli` draws the terminal status line from `Reader.reading` (it needs a way to run once per tick, so the CLI owns the redraw), handles a Ctrl-C that arrives outside `read` (while Kokoro loads) and a `PortAudioError` from a device that won't open, which `read` raises after closing the engine, and prints a `failed` reading's message.
 - **Done when:** the smoke script passes; the owner hears the test article read with the highlight and keys working; all gates green.
-
+- **Result (2026-11-12):** landed in six tasks over commits `9d7f4f2` (the bridge), `7a5574f` (`after_tick`), `2a3726f` (arguments and status line), `f79b5cb` (`lector read`), `261df37` (the smoke script) and `0c43a96` (the repaint fix), plus plan commits. Gates at close: `pytest` 222 passed with 3 warnings, `ruff check` clean, `ruff format --check` 49 files, `basedpyright` 0 errors, `tsc` clean, Biome 6 files; the smoke script passes in real Safari 27.2 (a silent reading of 132 ticks, Safari's answer p50 6.5 ms, max 26.1 ms). Of 20 mutations in scratch each turned at least one test red. Deviations, all disclosed in the plan: an empty answer from Safari means the page has gone (a closing window answers empty, not -1728); `after_tick` runs inside the reader's `try`; bad arguments exit with status 2; the Kokoro quiet-load test runs in a subprocess because importing `huggingface_hub` in a test broke the offline test. **The owner's listening run found a defect no test or the smoke script could see:** Safari doesn't repaint a custom highlight whose registry entry is replaced or deleted, so after jumps or speed changes old sentences stayed lit. An eyes-on probe with the owner watching isolated it, and the page script now keeps one `Highlight`, emptied and refilled (Task 6, D6 and D7 in the plan). The owner confirmed the highlight follows correctly. Spec §4.1, §5 and §9, the roadmap, the README's *Use* section and AGENTS.md's stack notes are amended. Re-homed: the page's exposure to `window.__lector` to the roadmap's security review thread; an `alert()` or `beforeunload` stalling the tick to the any-article phase's extraction hardening; the voice list for `--voice` to the popover's voice menu; Apple Events and Automation first-run guidance (menu bar phase, already there); sturdier tab identity (any-article phase, already there); the exit walk, including `--changes now`, reloads and the network check, to slice 8.
 ### Slice 8 — Close-out (phase exit walk)
 
 - **Goal:** the phase's exit criteria hold against the running system.
