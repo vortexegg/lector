@@ -1572,7 +1572,7 @@ Expected: the six `ok:` lines in Task 5's Step 3, ending `Smoke test passed.` Ob
   - The roadmap: the page script's exposure to page JavaScript joins the security review thread; an `alert()` or `beforeunload` prompt stalling the tick joins the any-article phase's extraction hardening; the voice list for `--voice` joins the any-article phase's voice menu (B4).
 - [x] Add a *Use* section to the README for `lector read` and the smoke script (agent)
 - [x] Write the slice index's Result note and tick this plan's boxes (agent)
-- [ ] Merge (owner): `git checkout main && git merge phase1-slice7-bridge`
+- [x] Merge (owner): `git checkout main && git merge phase1-slice7-bridge`
 
 ## Done when
 
