@@ -327,7 +327,7 @@ On a freshly loaded article it gives `["undefined", 0, k]`; note `k`. "Left as i
 | Run | What | Result |
 | --- | --- | --- |
 | 1 | Criteria 1, 2, 3 (`"next"`), 4 (reload), 5 | Holds (2026-11-12, redo after a first run stopped at sentence 7). Every key and the 1.5 s rule behaved as written; a speed change in `"next"` mode waited for the next sentence; a held ⌥→ moved one; a reload printed `The page went away.` and `No network use.`, exit 0, console `["undefined", 0, 0]`. The poller saw both processes and no connection. |
-| 2 | Criteria 3 (`"now"`), 4 (navigation) | |
+| 2 | Criteria 3 (`"now"`), 4 (navigation) | Holds (2026-11-12). Everything behaved as written: `--changes now` restarted the sentence at once, a speed change while paused kept it paused, the 1.5 s rule held, and navigating away printed `The page went away.`, exit 0, no highlight. |
 | 3 | Criterion 4 (last sentence), the page left as it was, both ends | |
 | 4 | Criterion 4 (Ctrl-C, twice), the page left as it was | |
 | 5 | Criterion 4 (closing the tab) | |
