@@ -184,6 +184,17 @@ first.** Prototype bugs masquerade as findings about the thing being evaluated.
 - **When a post-approval test fails, diff what was applied against the plan
   first.** If it matches, rerun once. A matching diff plus a failing rerun is
   the point to reach for `systematic-debugging`.
+- **After an approval, go straight to the next file.** The approval prompt is
+  the owner's checkpoint, so don't end a turn with "say next" or wait for a
+  go-ahead before the following edit in the plan. Stop only when the owner
+  rejects or comments on a hunk, when a step needs the owner (a commit, a
+  command that takes over their screen or Safari), or at the task's end.
+- **A defect only a person can see (paint, focus, layout in a real browser):**
+  switch to the planning model for the diagnosis if the owner agrees, treat
+  the owner as the witness, and run one variable at a time. Announce each
+  step in the chat (a window title or console line the owner can't see
+  doesn't help), ask before anything takes focus, and never capture the
+  screen: see AGENTS.md's stack note on probing what Safari paints.
 - **When guessing about a runtime or layout bug isn't converging, measure.**
   Get concrete values from a live browser (Playwright, headed when focus or
   visuals matter), read the library's own source for library-internal
