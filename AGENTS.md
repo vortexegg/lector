@@ -2,7 +2,7 @@
 
 Guidance for anyone (human or agent) collaborating on this project. Read alongside [README.md](README.md) and [docs/roadmap.md](docs/roadmap.md). `CLAUDE.md` is a symlink to this file, so every harness reads the same rules.
 
-Last reviewed: 2026-11-07
+Last reviewed: 2026-11-12
 
 ## Project at a glance
 
@@ -105,5 +105,11 @@ This is a **review-gated** collaboration, not autonomous implementation: the age
 Default to the latest stable version of any language, framework or tool unless there's a concrete compatibility reason to pin lower. Check what's current; don't let an agent's training-data default become the standard.
 - **`AppHelper` stops through `terminate:`, which skips `finally`.** Its stop and its interrupt handling end in AppKit's terminate path, which calls C `exit()`. The host runs `NSApplication` itself and stops with `stop:` plus a posted `NSEventTypeApplicationDefined` event, since `stop:` alone takes effect only once the app handles another event.
 - **An exception in a timer block silently stops the timer.** PyObjC prints nothing useful and the run loop carries on without it, so `Reader.tick` catches everything and ends the reading instead of raising.
-- **PyObjC modules carry a file-level `# pyright: reportAttributeAccessIssue=false`.** The names are made at run time, so the type checker can't see them. Keep it to the files that import PyObjC (`host.py` and its tests) and leave `reader.py` fully checked.
+- **PyObjC modules carry a file-level `# pyright: reportAttributeAccessIssue=false`.** The names are made at run time, so the type checker can't see them. Keep it to the files that import PyObjC (`host.py`, `bridge.py` and their tests) and leave `reader.py` fully checked.
 - **Mutation runs need `PYTHONDONTWRITEBYTECODE=1`.** Python's bytecode cache is keyed on the source's modification time and size, so a same-size rewrite within the same second runs the old code and hides a surviving mutant. Add `-p no:cacheprovider` too.
+- **A Safari error -1728 and an empty answer both mean the tab has gone.** A closed tab, a closed window and an out-of-range tab index all raise -1728; a window that is still closing answers an empty "missing value", because the wrapper always answers text when the page runs it. The bridge treats both as gone and raises every other Safari error.
+- **Ask `application "Safari" is running` before any `tell`.** A `tell application "Safari"` launches Safari if it isn't running; the `is running` check doesn't.
+- **Safari keeps a closed window in its scripting model for a while.** It has no tabs, isn't visible and can't be closed again, and it clears within a second or so. Find a window you just opened by comparing window ids before and after, not by its document or name.
+- **Tests must not import `huggingface_hub` before `KokoroSynth` sets `HF_HUB_OFFLINE`.** An early import reads the variable first, and the offline test then sees lookups of huggingface.co. A test that needs to know whether the weights are cached runs in a subprocess.
+- **Safari repaints a custom highlight whose ranges change, but not one whose registry entry is replaced or deleted** (Safari 27.2; the class of WebKit bugs 259897 and 266250). The page script keeps one `Highlight`, registers it once, empties it with `clear()` and refills it with `add()`, and empties it in `destroy` before deleting the entry. Playwright's WebKit repaints correctly either way and the registry reads right either way, so no test catches a regression: only eyes on a real Safari page do. A scroll, a click or a focus change repaints the page, which hides the bug. The safari-ui prototype hid it by scrolling to every sentence.
+- **Probing what Safari paints needs a focused window and a witness.** A background window can paint nothing at all, a `screencapture` region captures whatever is on screen (use `-l` with the window's id, and only for a window the agent opened), and the agent can't see the screen. Give a probe an announced, one-variable-at-a-time script, name each step in the chat (a window title the owner can't see doesn't help), and ask the owner what changed.
