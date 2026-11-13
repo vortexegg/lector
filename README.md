@@ -77,7 +77,7 @@ uv run hf download hexgrad/Kokoro-82M   # once: the voice, about 360 MB, into th
 uv run playwright install webkit    # once per machine: the WebKit build the page tests use
 ```
 
-`uv sync` compiles `page/page_script.ts` into `src/lector/safari/page_script.js` (gitignored) through `hatch_build.py`, and `uv run` recompiles it after any change under `page/`. Run `npm ci` before `uv sync`; the build stops with a message if you don't.
+`uv sync` bundles `page/main.ts` and the modules it imports with esbuild into `src/lector/safari/page_script.js` (gitignored) through `hatch_build.py`, and `uv run` recompiles it after any change under `page/`. Run `npm ci` before `uv sync`; the build stops with a message if you don't.
 
 The gates, all green before every commit:
 
@@ -86,7 +86,7 @@ uv run pytest                 # Python tests, and the page-script tests in WebKi
 uv run ruff check
 uv run ruff format --check
 uv run basedpyright
-npm run check                 # tsc
+npm run check                 # tsc (type-check only)
 npm run lint                  # Biome
 ```
 
