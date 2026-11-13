@@ -55,7 +55,7 @@ Specifically checked, rather than assumed:
 
 The replay helper serves a page's HTML at its own URL in WebKit and aborts every other request, so a capture reads the same offline as it did live. It comes first because every later test leans on it. Its tests use the hand-written fixtures' own files, since there is no capture code yet.
 
-- [ ] **Step 1: Write the tests** in `tests/page/test_capture.py` (new). The local `Server` answers whatever it's asked and records each path, so "nothing reached the network" is a list that must stay empty; its `pages` serve Task 2's encoding tests.
+- [x] **Step 1: Write the tests** in `tests/page/test_capture.py` (new). The local `Server` answers whatever it's asked and records each path, so "nothing reached the network" is a list that must stay empty; its `pages` serve Task 2's encoding tests.
 
 ```python
 import threading
@@ -140,7 +140,7 @@ def test_a_fixture_replayed_from_its_file_reads_as_when_opened(page: Page, name:
     assert read_replayed(page.context.new_page(), name, html) == opened
 ```
 
-- [ ] **Step 2: Let the tests import from `scripts/`** in `pyproject.toml`: under `[tool.basedpyright]`, after `typeCheckingMode`
+- [x] **Step 2: Let the tests import from `scripts/`** in `pyproject.toml`: under `[tool.basedpyright]`, after `typeCheckingMode`
 
 ```toml
 # The tests import the corpus helpers from scripts/, which isn't itself checked.
@@ -154,12 +154,12 @@ and under `[tool.pytest.ini_options]`, after `testpaths`
 pythonpath = ["scripts"]
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest tests/page/test_capture.py -q`
 Expected: FAIL at collection, `ModuleNotFoundError: No module named 'corpus'`
 
-- [ ] **Step 4: Implement** in `scripts/corpus.py` (new)
+- [x] **Step 4: Implement** in `scripts/corpus.py` (new)
 
 ```python
 """The extraction corpus: pages captured from Safari or WebKit and replayed offline in WebKit.
@@ -192,12 +192,12 @@ def _serving(url: str, html: str) -> Callable[[Route], None]:
     return handle
 ```
 
-- [ ] **Step 5: Run the gates**
+- [x] **Step 5: Run the gates**
 
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `232 passed, 3 warnings` · `All checks passed!` · `58 files already formatted` · `0 errors, 0 warnings, 0 notes` · tsc clean · Biome `Checked 10 files`
 
-- [ ] **Step 6: Commit (owner)** — `Add an offline replay of a page in WebKit that aborts every other request`
+- [x] **Step 6: Commit (owner)** — `Add an offline replay of a page in WebKit that aborts every other request`
 
 ## Task 2: The capture code
 
