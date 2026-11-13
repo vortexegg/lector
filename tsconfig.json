@@ -3,9 +3,10 @@
     "target": "es2024",
     "lib": ["es2024", "dom"],
     "strict": true,
-    "rootDir": "page",
-    "outDir": "src/lector/safari",
-    "removeComments": false
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "noEmit": true
   },
   "include": ["page/**/*.ts"]
 }

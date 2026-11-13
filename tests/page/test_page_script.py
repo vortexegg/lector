@@ -104,6 +104,17 @@ def test_injecting_defines_the_page_and_completes_with_ok(page: Page) -> None:
     assert page.evaluate("window.__lector.token") is None
 
 
+def test_run_as_a_classic_script_it_adds_no_global_but_lector(page: Page) -> None:
+    """Safari runs the page script as a classic script, where a declaration at its top level
+    becomes a global. The other tests inject it as strict eval code, which keeps such a
+    declaration local, so this one runs it as Safari does."""
+    open_fixture(page, "article.html")
+    before = set(page.evaluate("Object.getOwnPropertyNames(window)"))
+    page.add_script_tag(content=page_script())
+    after = set(page.evaluate("Object.getOwnPropertyNames(window)"))
+    assert after - before == {"__lector"}
+
+
 def test_init_on_the_article_gives_its_contract_example(page: Page) -> None:
     open_fixture(page, "article.html")
     inject(page)

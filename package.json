@@ -2,12 +2,13 @@
   "name": "lector-page-script",
   "private": true,
   "scripts": {
-    "build": "tsc -p .",
+    "build": "esbuild page/page_script.ts --bundle --format=iife --target=es2024 --footer:js=\"'ok';\" --outfile=src/lector/safari/page_script.js",
     "check": "tsc -p . --noEmit",
     "lint": "biome check"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
+    "esbuild": "0.28.2",
     "typescript": "7.0.2"
   }
 }

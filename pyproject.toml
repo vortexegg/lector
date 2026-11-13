@@ -46,6 +46,7 @@ cache-keys = [
     { file = "hatch_build.py" },
     { file = "page/**/*.ts" },
     { file = "tsconfig.json" },
+    { file = "package.json" },
     { file = "package-lock.json" },
 ]
 
