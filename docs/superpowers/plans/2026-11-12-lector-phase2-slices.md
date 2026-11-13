@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 2 (Reading any article). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-12-lector-phase-2-reading-any-article-design.md](../specs/2026-11-12-lector-phase-2-reading-any-article-design.md).
 
-Last updated: 2026-11-12 — phase designed; slice 1 next.
+Last updated: 2026-11-13 — slice 1 done; slice 2 planned.
 
 ## Conventions
 
@@ -25,7 +25,9 @@ Last updated: 2026-11-12 — phase designed; slice 1 next.
 - **Done when:** `npm ci` then `uv sync` builds the bundle on a fresh checkout, and editing a module and running `uv run` picks up the change; the smoke script passes in real Safari; all gates green. Settles spec §9's questions for this slice and records the outcome in AGENTS.md's stack notes.
 - **Result:** landed in two tasks, plus docs. The build is `esbuild page/main.ts --bundle --format=iife --target=es2024` with a footer for `"ok"`; `tsc` only type-checks; `package.json` is now a uv cache key. The page script is five modules (`extract`, `sentences`, `highlight`, `keys`, `main`) with no change in behaviour. The one new test runs the bundle as a classic script and checks that `__lector` is the only global it adds. Gates: 229 passed, ruff and basedpyright clean, 55 files formatted, Biome 10 files. The real-Safari smoke script was not run: it opens and closes a Safari window, and the window-closing hazard is open until the tabs slice, so it waits for the owner's go-ahead.
 
-### Slice 2 — Corpus capture
+### Slice 2 — Corpus capture (_in progress_)
+
+- **Plan:** [2026-11-13-lector-phase2-slice2-corpus.md](2026-11-13-lector-phase2-slice2-corpus.md)
 
 - **Goal:** the owner's corpus and a public set exist as captures that replay offline in the page tests.
 - **Introduces:** `scripts/capture_corpus.py` (owner-run: samples brickle bookmarks read-only, one Safari window per article, saves the `marked` capture to `data/corpus/<id>/page.html` with `meta.json`); a public-capture script over the spike's URL list in Playwright's WebKit; the capture code as a page-script entry of its own; a replay helper and pytest fixture that serve a capture offline and skip when `data/corpus/` is absent.
