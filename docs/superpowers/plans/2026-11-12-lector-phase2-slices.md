@@ -15,7 +15,7 @@ Last updated: 2026-11-12 — phase designed; slice 1 next.
 
 ## Slices
 
-### Slice 1 — Page script modules and esbuild (_in progress_)
+### Slice 1 — Page script modules and esbuild (_done_)
 
 - **Plan:** [2026-11-12-lector-phase2-slice1-esbuild.md](2026-11-12-lector-phase2-slice1-esbuild.md)
 
@@ -23,6 +23,7 @@ Last updated: 2026-11-12 — phase designed; slice 1 next.
 - **Introduces:** the `esbuild` dev dependency; `page/` as modules with one entry; `npm run build` running esbuild and `npm run check` running `tsc --noEmit`; `tsconfig.json` for a bundler (`moduleResolution: "bundler"`, no emit). The bundle is still `src/lector/safari/page_script.js`, one IIFE whose completion value is `"ok"`.
 - **Tests:** the existing page, contract and bridge tests, unchanged; the compiled-script test still loads it in WebKit; a check that the bundle defines nothing global but `window.__lector`.
 - **Done when:** `npm ci` then `uv sync` builds the bundle on a fresh checkout, and editing a module and running `uv run` picks up the change; the smoke script passes in real Safari; all gates green. Settles spec §9's questions for this slice and records the outcome in AGENTS.md's stack notes.
+- **Result:** landed in two tasks, plus docs. The build is `esbuild page/main.ts --bundle --format=iife --target=es2024` with a footer for `"ok"`; `tsc` only type-checks; `package.json` is now a uv cache key. The page script is five modules (`extract`, `sentences`, `highlight`, `keys`, `main`) with no change in behaviour. The one new test runs the bundle as a classic script and checks that `__lector` is the only global it adds. Gates: 229 passed, ruff and basedpyright clean, 55 files formatted, Biome 10 files. The real-Safari smoke script was not run: it opens and closes a Safari window, and the window-closing hazard is open until the tabs slice, so it waits for the owner's go-ahead.
 
 ### Slice 2 — Corpus capture
 

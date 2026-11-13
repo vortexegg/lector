@@ -47,7 +47,7 @@ Specifically checked, rather than assumed:
 
 The build switches from `tsc` to esbuild with the page script still one file, so this task is only about the toolchain. A new test first pins what Safari will see: running the bundle as a classic script adds no global but `window.__lector`.
 
-- [ ] **Step 1: Write the test** in `tests/page/test_page_script.py`, after `test_injecting_defines_the_page_and_completes_with_ok`
+- [x] **Step 1: Write the test** in `tests/page/test_page_script.py`, after `test_injecting_defines_the_page_and_completes_with_ok`
 
 ```python
 def test_run_as_a_classic_script_it_adds_no_global_but_lector(page: Page) -> None:
@@ -61,23 +61,23 @@ def test_run_as_a_classic_script_it_adds_no_global_but_lector(page: Page) -> Non
     assert after - before == {"__lector"}
 ```
 
-- [ ] **Step 2: Run it.** It passes on the `tsc` build: it guards the bundle's shape from here on (a red was observed in scratch by building with `--global-name`).
+- [x] **Step 2: Run it.** It passes on the `tsc` build: it guards the bundle's shape from here on (a red was observed in scratch by building with `--global-name`).
 
 Run: `uv run pytest tests/page -q`
 Expected: `31 passed`
 
-- [ ] **Step 3: Add esbuild** (command, approval)
+- [x] **Step 3: Add esbuild** (command, approval)
 
 Run: `npm install --save-dev --save-exact esbuild@0.28.2`
 Expected: `package.json` gains `"esbuild": "0.28.2"` under `devDependencies`, and `package-lock.json` the esbuild packages.
 
-- [ ] **Step 4: Build with esbuild** in `package.json`: the `build` script
+- [x] **Step 4: Build with esbuild** in `package.json`: the `build` script
 
 ```json
     "build": "esbuild page/page_script.ts --bundle --format=iife --target=es2024 --footer:js=\"'ok';\" --outfile=src/lector/safari/page_script.js",
 ```
 
-- [ ] **Step 5: `tsc` checks and emits nothing** in `tsconfig.json`
+- [x] **Step 5: `tsc` checks and emits nothing** in `tsconfig.json`
 
 ```json
 {
@@ -94,7 +94,7 @@ Expected: `package.json` gains `"esbuild": "0.28.2"` under `devDependencies`, an
 }
 ```
 
-- [ ] **Step 6: Rebuild when the build command changes** in `pyproject.toml`'s `cache-keys`
+- [x] **Step 6: Rebuild when the build command changes** in `pyproject.toml`'s `cache-keys`
 
 ```toml
     { file = "tsconfig.json" },
@@ -102,18 +102,18 @@ Expected: `package.json` gains `"esbuild": "0.28.2"` under `devDependencies`, an
     { file = "package-lock.json" },
 ```
 
-- [ ] **Step 7: Run the gates**
+- [x] **Step 7: Run the gates**
 
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `229 passed, 3 warnings` · `All checks passed!` · `55 files already formatted` · `0 errors, 0 warnings, 0 notes` · tsc clean · Biome `Checked 6 files`. The compiled `src/lector/safari/page_script.js` now starts `"use strict";` then `(() => {` and ends `'ok';`.
 
-- [ ] **Step 8: Commit (owner)** — `Bundle the page script with esbuild, with tsc only type-checking`
+- [x] **Step 8: Commit (owner)** — `Bundle the page script with esbuild, with tsc only type-checking`
 
 ## Task 2: The page script as modules
 
 The single file becomes four modules and an entry, cut where the next slices will work: `extract.ts` is what slice 4 replaces with Readability; `sentences.ts` splits blocks into sentences and finds their ranges; `highlight.ts` and `keys.ts` are the page's two surfaces; `main.ts` holds the reading's state and `window.__lector`. The code moves as it is; what changes is only the seams between modules, and that nothing but `main.ts` touches the page (decision 6). No new test: the 31 page tests, the contract tests and the bridge tests are the net, and the ordering hazard is pinned by `test_the_page_is_left_as_it_was[webkit-2]`.
 
-- [ ] **Step 1: Extraction** in `page/extract.ts` (new)
+- [x] **Step 1: Extraction** in `page/extract.ts` (new)
 
 ```typescript
 // Finds the article in the live DOM: the blocks its text is read from, and the text nodes
@@ -233,7 +233,7 @@ export function extract(): Block[] {
 }
 ```
 
-- [ ] **Step 2: Sentences and their ranges** in `page/sentences.ts` (new). After the write, check it against the verified copy (`cmp`), since a write can turn the `\u2028` and `\u2029` escapes into the real characters; restore them with a `chr()` replace if so.
+- [x] **Step 2: Sentences and their ranges** in `page/sentences.ts` (new). After the write, check it against the verified copy (`cmp`), since a write can turn the `\u2028` and `\u2029` escapes into the real characters; restore them with a `chr()` replace if so.
 
 ```typescript
 // Splits the article's blocks into sentences, and finds where each sentence is on the page.
@@ -308,7 +308,7 @@ export function rangeOf(blocks: Block[], sentence: Located): Range {
 }
 ```
 
-- [ ] **Step 3: The highlight** in `page/highlight.ts` (new)
+- [x] **Step 3: The highlight** in `page/highlight.ts` (new)
 
 ```typescript
 // The current sentence is drawn through the CSS Custom Highlight API, styled from an
@@ -348,7 +348,7 @@ export function createHighlight(): SentenceHighlight {
 }
 ```
 
-- [ ] **Step 4: The ⌥-keys** in `page/keys.ts` (new)
+- [x] **Step 4: The ⌥-keys** in `page/keys.ts` (new)
 
 ```typescript
 // The ⌥-keys, turned into commands for the app.
@@ -391,7 +391,7 @@ export function listenForKeys(give: (command: Command) => void): () => void {
 }
 ```
 
-- [ ] **Step 5: The entry** in `page/main.ts` (new)
+- [x] **Step 5: The entry** in `page/main.ts` (new)
 
 ```typescript
 // The page script Lector injects into the Safari tab it reads. It finds the article in the
@@ -453,17 +453,17 @@ const lector: LectorPage = {
 window.__lector = lector;
 ```
 
-- [ ] **Step 6: Bundle from the entry** in `package.json`'s `build` script: `page/page_script.ts` becomes `page/main.ts`
+- [x] **Step 6: Bundle from the entry** in `package.json`'s `build` script: `page/page_script.ts` becomes `page/main.ts`
 
 ```json
     "build": "esbuild page/main.ts --bundle --format=iife --target=es2024 --footer:js=\"'ok';\" --outfile=src/lector/safari/page_script.js",
 ```
 
-- [ ] **Step 7: Remove the single file** (command, approval)
+- [x] **Step 7: Remove the single file** (command, approval)
 
 Run: `git rm page/page_script.ts`
 
-- [ ] **Step 8: Run the gates**
+- [x] **Step 8: Run the gates**
 
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `229 passed, 3 warnings` · `All checks passed!` · `55 files already formatted` · `0 errors, 0 warnings, 0 notes` · tsc clean · Biome `Checked 10 files`. The compiled script holds `// page/extract.ts`, `// page/highlight.ts`, `// page/keys.ts`, `// page/sentences.ts` and `// page/main.ts`, in that order.
@@ -473,21 +473,21 @@ Expected: `229 passed, 3 warnings` · `All checks passed!` · `55 files already 
 Run: `uv run scripts/smoke_safari.py`
 Expected: `Smoke test passed.` (it opens a window of its own and closes it; see the global constraints for why this waits for the owner).
 
-- [ ] **Step 10: Commit (owner)** — `Split the page script into modules: extraction, sentences, the highlight, the keys and the entry`
+- [x] **Step 10: Commit (owner)** — `Split the page script into modules: extraction, sentences, the highlight, the keys and the entry`
 
 ## Task 3: Docs (agent)
 
-- [ ] **Step 1: README's *Development* section:** `uv sync` bundles `page/main.ts` and its modules with esbuild into `src/lector/safari/page_script.js`; the gate comment for `npm run check` says `tsc (type-check only)`.
-- [ ] **Step 2: AGENTS.md's stack notes:** the TypeScript 7 note now says esbuild bundles the page script and `tsc` only checks it, with the footer that carries `"ok"` and the rule that only `main.ts` touches the page on load; the indirect-`eval` note adds that strict eval code keeps top-level declarations local, unlike Safari's classic script, so a leaked global needs the classic-script test.
-- [ ] **Step 3: Run the gates** (Markdown counts in `ruff format --check`)
+- [x] **Step 1: README's *Development* section:** `uv sync` bundles `page/main.ts` and its modules with esbuild into `src/lector/safari/page_script.js`; the gate comment for `npm run check` says `tsc (type-check only)`.
+- [x] **Step 2: AGENTS.md's stack notes:** the TypeScript 7 note now says esbuild bundles the page script and `tsc` only checks it, with the footer that carries `"ok"` and the rule that only `main.ts` touches the page on load; the indirect-`eval` note adds that strict eval code keeps top-level declarations local, unlike Safari's classic script, so a leaked global needs the classic-script test.
+- [x] **Step 3: Run the gates** (Markdown counts in `ruff format --check`)
 Expected: as Task 2.
-- [ ] **Step 4: Commit (agent)** — `Describe the esbuild bundle in the README and the stack notes`
+- [x] **Step 4: Commit (agent)** — `Describe the esbuild bundle in the README and the stack notes`
 
 ## Task 4: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Amend the spec: §9's questions for this slice settled (module layout, `contract.d.ts` global, unminified without comments, target `es2024`) (agent)
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end (agent)
+- [x] Amend the spec: §9's questions for this slice settled (module layout, `contract.d.ts` global, unminified without comments, target `es2024`) (agent)
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase2-slice1-esbuild`
 
 ## Done when
