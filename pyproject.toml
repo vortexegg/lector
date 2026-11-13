@@ -67,9 +67,13 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 include = ["src", "tests", "hatch_build.py"]
 exclude = ["prototypes", "**/.venv", "node_modules"]
 typeCheckingMode = "standard"
+# The tests import the corpus helpers from scripts/, which isn't itself checked.
+extraPaths = ["scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The corpus helpers the tests share with the capture scripts.
+pythonpath = ["scripts"]
 addopts = ["--browser", "webkit"]
 filterwarnings = [
     # pytest-playwright 0.10.0 defines its session-scoped base_url fallback as an
