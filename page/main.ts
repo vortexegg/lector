@@ -1,0 +1,57 @@
+// The page script Lector injects into the Safari tab it reads. It finds the article in the
+// live DOM, splits it into sentences, highlights the one being read, and queues the ⌥-key
+// commands for the app's next tick. It changes nothing in the page's DOM, and `destroy`
+// removes everything it added. The build wraps it in one function, so `window.__lector` is
+// its only global, and ends it with "ok", the completion value that tells the app it loaded.
+//
+// No other module touches the page when it loads: everything that does happens here, in
+// order, after an earlier copy has been destroyed.
+
+import { type Block, extract } from "./extract";
+import { createHighlight } from "./highlight";
+import { listenForKeys } from "./keys";
+import { type Located, locateSentences, rangeOf } from "./sentences";
+
+// A page injected twice keeps only the newest script.
+window.__lector?.destroy();
+
+const highlight = createHighlight();
+
+// Commands given since the last tick.
+let queued: Command[] = [];
+const stopListening = listenForKeys((command) => queued.push(command));
+
+// The article as `init` found it, and the sentence highlighted now (-1 for none).
+let blocks: Block[] = [];
+let sentences: Located[] = [];
+let highlighted = -1;
+
+function show(index: number): void {
+  if (index === highlighted) return;
+  highlighted = index;
+  const sentence = sentences[index];
+  highlight.show(sentence === undefined ? undefined : rangeOf(blocks, sentence));
+}
+
+const lector: LectorPage = {
+  token: null,
+  init(request) {
+    lector.token = request.token;
+    blocks = extract();
+    sentences = locateSentences(blocks);
+    highlighted = -1;
+    return { sentences: sentences.map((sentence) => ({ t: sentence.text, p: sentence.block })) };
+  },
+  tick(state) {
+    show(state.cur);
+    const given = queued;
+    queued = [];
+    return given;
+  },
+  destroy() {
+    stopListening();
+    highlight.remove();
+    delete window.__lector;
+  },
+};
+window.__lector = lector;

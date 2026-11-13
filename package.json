@@ -2,7 +2,7 @@
   "name": "lector-page-script",
   "private": true,
   "scripts": {
-    "build": "esbuild page/page_script.ts --bundle --format=iife --target=es2024 --footer:js=\"'ok';\" --outfile=src/lector/safari/page_script.js",
+    "build": "esbuild page/main.ts --bundle --format=iife --target=es2024 --footer:js=\"'ok';\" --outfile=src/lector/safari/page_script.js",
     "check": "tsc -p . --noEmit",
     "lint": "biome check"
   },
