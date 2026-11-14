@@ -4,8 +4,18 @@ The capture scripts, the page tests and the extraction prototypes all use this m
 """
 
 from collections.abc import Callable
+from pathlib import Path
 
 from playwright.sync_api import Page, Route
+
+# The capture code, bundled from page/capture.ts by `npm run build`.
+CAPTURE_SCRIPT = Path(__file__).with_name("capture.js")
+
+
+def capture_script() -> str:
+    """The capture code, whose completion value is a JSON object: `html`, the page it runs
+    in as HTML, and `differsAt`, where that HTML read back first differs from the page."""
+    return CAPTURE_SCRIPT.read_text(encoding="utf-8")
 
 
 def replay(page: Page, url: str, html: str) -> None:

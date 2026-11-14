@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Footnoted</title>
+  </head>
+  <body>
+    <article>
+      <p id="noted">Gödel announced his result in 1930. Hilbert spoke the next day.</p>
+      <p>Nobody noticed at first.</p>
+    </article>
+    <script>
+      // As footnote scripts do: the marker in a box of its own, inside the paragraph.
+      const marker = document.createElement("div");
+      marker.textContent = "1";
+      document.getElementById("noted").append(marker);
+    </script>
+  </body>
+</html>

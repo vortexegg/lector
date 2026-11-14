@@ -1,0 +1,4 @@
+.tucked { display: none; }
+.veiled { visibility: hidden; }
+.unveiled { visibility: visible; }
+.unboxed { display: contents; }

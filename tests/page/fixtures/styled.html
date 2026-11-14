@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Harbour Weather</title>
+    <link rel="stylesheet" href="styled.css">
+  </head>
+  <body>
+    <article>
+      <h1>Harbour Weather</h1>
+      <p>The wind turned north on Tuesday. By evening the harbour was full of boats.</p>
+      <div class="tucked"><p>This paragraph is hidden by the style sheet.</p></div>
+      <div class="veiled">
+        <p>This paragraph is invisible but keeps its space.</p>
+        <p class="unveiled">This paragraph shows inside an invisible box.</p>
+      </div>
+      <div class="unboxed"><p>This paragraph sits in a box that draws nothing of its own.</p></div>
+      <p>Fishermen stayed ashore until Friday. The ferry ran late all week.</p>
+      <button type="button" onclick="document.title = 'Clicked'">Tell a friend</button>
+      <!-- As some pages' scripts do: an iframe in the head, which reading HTML back puts in the
+        body, and a box inside a paragraph in a hidden dialog, which it moves out of the
+        paragraph but not out of the dialog. -->
+      <script>
+        document.head.append(document.createElement("iframe"));
+        const note = document.createElement("div");
+        note.textContent = "A note in a hidden dialog.";
+        document.querySelector(".tucked p").append(note);
+      </script>
+      <noscript><p>Turn on JavaScript to see the forecast.</p></noscript>
+    </article>
+  </body>
+</html>

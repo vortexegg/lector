@@ -31,3 +31,6 @@ node_modules/
 
 # The compiled page script: built into the package by hatch_build.py, never committed
 src/lector/safari/page_script.js
+
+# The compiled capture code for the corpus scripts, built alongside the page script
+scripts/capture.js
