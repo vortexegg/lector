@@ -18,7 +18,7 @@ Branch: `phase2-slice2-corpus`, off `main` at `b485616`.
 ## Decisions made before planning
 
 1. **One capture window, reused, never closed by the script** (owner, 2026-11-13). The script opens one Safari window, loads each bookmark into its one tab in turn, and leaves the window for the owner to close. On 2026-11-12, scripts that closed their own Safari window also closed the owner's other windows, cause unknown (the tabs slice owns it); this keeps `close window` out of the run entirely. The spec's "opens each in a Safari window of its own … and closes the window" is amended in Task 7.
-2. **The sample** (owner, 2026-11-13): 50 bookmarks, taken from each year saved in turn, at most two from any one site (`www.` ignored), drawn with the fixed seed `20261113`, so every run picks the same ones and `--count 2` gives the first two of the 50. Left out (agent): banished bookmarks; those typed video, audio, software or search; links to PDFs; anything not `http(s)`. Each bookmark's year is its earliest live `core:saved` value. `--dry-run` lists the sample without touching Safari. The library is opened read-only through a `file:…?mode=ro` URI.
+2. **The sample** (owner, 2026-11-13): 50 bookmarks, taken from each year saved in turn, at most two from any one site (`www.` ignored), drawn with the fixed seed `20261113`, so every run picks the same ones and `--count 2` gives the first two of the 50. Left out (agent): banished bookmarks; links to PDFs; anything not `http(s)`. (The plan first also left out bookmarks typed video, audio, software or search, from a schema assumed and not checked against the owner's library; its `type` is empty for every live bookmark, so nothing is left out for it, and a video or audio link is captured like any other page.) Each bookmark's year is its earliest `item_saved_date`. `--dry-run` lists the sample without touching Safari. The library is opened read-only through a `file:…?mode=ro` URI.
 3. **Pages whose HTML can't be read back as the page was** (owner, 2026-11-13). A script can arrange elements in ways HTML can't express, such as a box inside a paragraph; reading the HTML back ends the paragraph at the box. The capture reads its own HTML back with a `DOMParser`, compares where each element holding text sits, and reports the first one out of place as `differs_at` (kept in `meta.json`). The replay test compares every capture, and skips a marked one only when its sentences do differ, naming where. Set aside: capturing the element tree as JSON and rebuilding it by script (faithful, but `page.html` stops being a file one can open, and rebuilding has its own failures, such as attribute names HTML accepts and `setAttribute` refuses), and leaving such pages out (it loses exactly the footnote-heavy blogs). If the owner's corpus marks many pages, the design session can reopen the JSON route.
 4. **The capture declares UTF-8 itself** (agent, forced by the scratch run). Playwright's WebKit ignores the charset of a response a route fulfils, so a page whose encoding came from its HTTP header (Nature's) replayed as Windows-1252. The capture is always kept as UTF-8, so it removes the page's own charset declarations and puts `<meta charset="utf-8">` first in the head.
 5. **Each capture keeps the sentences read live** (agent): `sentences.json` is the page script's `init` answer on the live page, and the replay test compares against it. Slice 4 replaces the extractor, which makes these stale; slice 4 decides whether to recapture or compare against `verdict.json` alone (recorded in its index entry in Task 7).
@@ -43,7 +43,8 @@ Specifically checked, rather than assumed:
 - **The self-check, against the public set:** the first rule (every element, by depth and name) marked pages for a script's iframe or style in the head, which reading back moves to the body without changing a word. Counting only elements that hold text cleared those, but marked two New Yorker pages, whose consent dialog, hidden, holds a box inside a paragraph. Leaving out what the live page didn't display cleared those. Each step has a fixture case that fails the rule before it (the styled fixture's head iframe and hidden-dialog box) and `<noscript>` contents are left out for the same reason (a `DOMParser` parses them as elements). A box moved out of a paragraph that is itself hidden still counts, since it shows once moved; that test documents the boundary rather than catching a likely mutant.
 - **The footnote case is the real one:** on pron.github.io's "Why Writing Correct Software Is Hard", bigfoot.js puts a `<div>` inside each footnoted paragraph; replayed, those paragraphs end at the footnote and 20 sentences are lost. The final capture marks it, and the replay test skips it naming where.
 - **The capture loop:** seven mutants each fail exactly their test: the old page or `about:blank` counted as the new one; no quiet spell; earlier captures redone; a closed tab treated as a failure; a probe error ending the wait; the page script left on the page.
-- **The sampler:** eight mutants each fail: removed values counted; the latest date instead of the earliest; banished kept; PDFs kept; no per-site cap; `www.` counted as a different site; the sample depending on the library's row order; Safari's -1728 not mapped to a closed window. A `file:…?mode=ro` URI on a path with a space opens the library and refuses a write ("attempt to write a readonly database").
+- **The sampler:** eight mutants each fail: the latest date instead of the earliest; banished kept; PDFs kept; no per-site cap; `www.` counted as a different site; the sample depending on the library's row order; Safari's -1728 not mapped to a closed window. A `file:…?mode=ro` URI on a path with a space opens the library and refuses a write ("attempt to write a readonly database").
+- **The brickle schema, checked against the owner's own file (2026-11-14):** the first version of the sampler read tables (`field`, `item_value`) that the owner's library doesn't have, and the owner's first `--dry-run` failed with `no such table: item_value`. The agent didn't open the library; the owner ran `.schema` and a count of `item.type` (every live bookmark's is NULL). The query now reads `item` and `item_saved_date`, and ran in scratch against the owner's DDL pasted verbatim into a throwaway database: the earliest date came back and the PDF was left out.
 - **The AppleScript compiles against Safari's dictionary** (`osacompile`, which sends Safari nothing): the window-opening script, `set URL of tab 1 of window id N`, and `do JavaScript … in tab 1 of window id N`. Safari's `Safari.sdef` gives a tab's `URL` no `access="r"`, so it can be set.
 - **Loading the public set:** in one tab, 69 of 80 loaded and the 11 failures (eight in a row) loaded on a rerun; with a new tab per page in one context, 46 loaded, the 34 failures in streaks, each `Page.goto: unknown error`; with a context per page, all 80 loaded, in two separate runs (6 to 7 minutes, about 30 MB). Four pages that failed loaded at once in a fresh browser, so the fault builds up within a context.
 - **The public set replays:** of 80 captures, 5 are marked by the self-check; 4 of those still replay with the same sentences and pass, and 1 (the footnote essay) is skipped; the other 75 pass. Replaying all 80 takes about 24 s.
@@ -1287,28 +1288,25 @@ FIXTURES = Path(__file__).parent / "page" / "fixtures"
 
 # The parts of brickle's schema the sample reads.
 SCHEMA = """
-CREATE TABLE item (id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT,
-    type TEXT NOT NULL, banished_at DATETIME);
-CREATE TABLE field (id INTEGER PRIMARY KEY, block TEXT NOT NULL, name TEXT NOT NULL);
-CREATE TABLE item_value (id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL,
-    field_id INTEGER NOT NULL, value TEXT NOT NULL, removed_at DATETIME);
-INSERT INTO field VALUES (1, 'core', 'saved'), (2, 'safari', 'bookmark_topics');
+CREATE TABLE item (id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT, type TEXT,
+    banished_at DATETIME);
+CREATE TABLE item_saved_date (id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL,
+    saved_date DATE NOT NULL);
 """
 
 
-def library(directory: Path, items: list[tuple], values: list[tuple]) -> Path:
-    """A brickle library holding the items (id, url, title, type, banished_at) and values
-    (item_id, field_id, value, removed_at)."""
+def library(directory: Path, items: list[tuple], saved: list[tuple]) -> Path:
+    """A brickle library holding the items (id, url, title, banished_at) and the dates they
+    were saved (item_id, saved_date)."""
     # brickle's library sits in "Application Support", so the path has a space in it.
     path = directory / "Application Support" / "brickle.db"
     path.parent.mkdir()
     connection = sqlite3.connect(path)
     connection.executescript(SCHEMA)
-    connection.executemany("INSERT INTO item VALUES (?, ?, ?, ?, ?)", items)
     connection.executemany(
-        "INSERT INTO item_value (item_id, field_id, value, removed_at) VALUES (?, ?, ?, ?)",
-        values,
+        "INSERT INTO item (id, url, title, banished_at) VALUES (?, ?, ?, ?)", items
     )
+    connection.executemany("INSERT INTO item_saved_date (item_id, saved_date) VALUES (?, ?)", saved)
     connection.commit()
     connection.close()
     return path
@@ -1318,22 +1316,20 @@ def test_bookmarks_are_the_readable_ones_with_their_earliest_saved_date(tmp_path
     path = library(
         tmp_path,
         items=[
-            (1, "https://one.example/essay", "One", "web-page", None),
-            (2, "https://two.example/gone", "Two", "web-page", "2025-01-01 00:00:00"),
-            (3, "https://three.example/watch", "Three", "video", None),
-            (4, "https://four.example/paper.PDF", "Four", "document", None),
-            (5, "https://five.example/story", None, "article", None),
-            (6, "https://six.example/undated", "Six", "web-page", None),
+            (1, "https://one.example/essay", "One", None),
+            (2, "https://two.example/gone", "Two", "2025-01-01 00:00:00"),
+            (4, "https://four.example/paper.PDF", "Four", None),
+            (5, "https://five.example/story", None, None),
+            (6, "https://six.example/undated", "Six", None),
+            (7, "ftp://seven.example/file", "Seven", None),
         ],
-        values=[
-            (1, 1, "2019-05-01", None),
-            (1, 1, "2018-03-02", None),
-            (2, 1, "2020-01-01", None),
-            (3, 1, "2020-01-01", None),
-            (4, 1, "2020-01-01", None),
-            (5, 1, "2017-07-07", "2024-01-01 00:00:00"),
-            (5, 1, "2021-02-03", None),
-            (6, 2, "Reading", None),
+        saved=[
+            (1, "2019-05-01"),
+            (1, "2018-03-02"),
+            (2, "2020-01-01"),
+            (4, "2020-01-01"),
+            (5, "2021-02-03"),
+            (7, "2020-01-01"),
         ],
     )
     assert bookmarks(path) == [
@@ -1377,8 +1373,8 @@ def test_the_same_seed_gives_the_same_sample_and_a_smaller_one_is_its_start() ->
 def test_a_dry_run_lists_the_sample(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = library(
         tmp_path,
-        items=[(7, "https://www.seven.example/essay", "Seven Essays", "web-page", None)],
-        values=[(7, 1, "2022-04-05", None)],
+        items=[(7, "https://www.seven.example/essay", "Seven Essays", None)],
+        saved=[(7, "2022-04-05")],
     )
     assert main(["--dry-run", "--library", str(path)]) == 0
     assert capsys.readouterr().out == (
@@ -1463,9 +1459,8 @@ corpus. Only the owner runs this: it reads the brickle library and drives their 
     uv run scripts/capture_corpus.py              # capture it
 
 The sample is 50 bookmarks, taken in turn from each year they were saved, at most two from
-any one site, drawn with a fixed seed so every run picks the same ones. Banished bookmarks,
-links to PDFs, and those typed as video, audio, software or search are left out. The
-library is opened read-only.
+any one site, drawn with a fixed seed so every run picks the same ones. Banished bookmarks
+and links to PDFs are left out. The library is opened read-only.
 
 It opens one Safari window and loads each bookmark in it in turn, waits for the page to
 settle, and keeps its capture as data/corpus/brickle-<item id>/. It never closes a window:
@@ -1495,15 +1490,13 @@ COUNT = 50
 PER_SITE = 2
 SEED = 20261113
 
-# Each bookmark with the earliest date it was saved, leaving out banished ones and types
-# whose pages aren't text.
+# Each bookmark with the earliest date it was saved, leaving out banished ones. The library
+# records no type for any of them, so there is nothing else to filter on.
 QUERY = """
-SELECT item.id, item.url, item.title, MIN(item_value.value)
+SELECT item.id, item.url, item.title, MIN(item_saved_date.saved_date)
 FROM item
-JOIN item_value ON item_value.item_id = item.id AND item_value.removed_at IS NULL
-JOIN field ON field.id = item_value.field_id AND field.block = 'core' AND field.name = 'saved'
+JOIN item_saved_date ON item_saved_date.item_id = item.id
 WHERE item.banished_at IS NULL
-    AND item.type NOT IN ('video', 'audio', 'software', 'search')
     AND (item.url LIKE 'http://%' OR item.url LIKE 'https://%')
 GROUP BY item.id
 ORDER BY item.id
