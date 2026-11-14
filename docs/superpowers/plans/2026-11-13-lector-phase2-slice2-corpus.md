@@ -1264,7 +1264,7 @@ Expected: `333 passed, 1 skipped, 3 warnings` · `All checks passed!` · `62 fil
 
 `scripts/capture_corpus.py` draws the sample from the brickle library (decision 2) and captures it through one Safari window that it never closes (decision 1). Its tests use a small library of their own, at a path with a space in it as brickle's has, and a stand-in for Safari that runs each `do JavaScript` in WebKit after real AppleScript has read it back out of its string literal, as the bridge's tests do.
 
-- [ ] **Step 1: Write the tests** in `tests/test_capture_corpus.py` (new)
+- [x] **Step 1: Write the tests** in `tests/test_capture_corpus.py` (new)
 
 ```python
 """scripts/capture_corpus.py: the sample drawn from a brickle library, and the Safari window
@@ -1448,12 +1448,12 @@ def test_a_closed_window_has_gone_and_other_errors_are_raised() -> None:
         CaptureWindow(7, refusing(-1743)).load("https://example.com/")
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/test_capture_corpus.py -q`
 Expected: FAIL at collection, `ModuleNotFoundError: No module named 'capture_corpus'`
 
-- [ ] **Step 3: Implement** in `scripts/capture_corpus.py` (new)
+- [x] **Step 3: Implement** in `scripts/capture_corpus.py` (new)
 
 ```python
 """Capture a sample of the owner's brickle bookmarks from their own Safari, for the extraction
@@ -1639,12 +1639,12 @@ if __name__ == "__main__":
     sys.exit(main())
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: as Task 1
 Expected: `341 passed, 1 skipped, 3 warnings` · `All checks passed!` · `64 files already formatted` · `0 errors, 0 warnings, 0 notes` · tsc clean · Biome `Checked 11 files` (with the public captures in place; 262 passed, 1 skipped without them).
 
-- [ ] **Step 5: Commit (owner)** — `Add the script that captures a sample of brickle bookmarks from the owner's Safari`
+- [x] **Step 5: Commit (owner)** — `Add the script that captures a sample of brickle bookmarks from the owner's Safari`
 
 ## Task 6: The owner captures their corpus (owner-run)
 
