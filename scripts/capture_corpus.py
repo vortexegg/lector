@@ -5,9 +5,8 @@ corpus. Only the owner runs this: it reads the brickle library and drives their 
     uv run scripts/capture_corpus.py              # capture it
 
 The sample is 50 bookmarks, taken in turn from each year they were saved, at most two from
-any one site, drawn with a fixed seed so every run picks the same ones. Banished bookmarks,
-links to PDFs, and those typed as video, audio, software or search are left out. The
-library is opened read-only.
+any one site, drawn with a fixed seed so every run picks the same ones. Banished bookmarks
+and links to PDFs are left out. The library is opened read-only.
 
 It opens one Safari window and loads each bookmark in it in turn, waits for the page to
 settle, and keeps its capture as data/corpus/brickle-<item id>/. It never closes a window:
@@ -37,15 +36,13 @@ COUNT = 50
 PER_SITE = 2
 SEED = 20261113
 
-# Each bookmark with the earliest date it was saved, leaving out banished ones and types
-# whose pages aren't text.
+# Each bookmark with the earliest date it was saved, leaving out banished ones. The library
+# records no type for any of them, so there is nothing else to filter on.
 QUERY = """
-SELECT item.id, item.url, item.title, MIN(item_value.value)
+SELECT item.id, item.url, item.title, MIN(item_saved_date.saved_date)
 FROM item
-JOIN item_value ON item_value.item_id = item.id AND item_value.removed_at IS NULL
-JOIN field ON field.id = item_value.field_id AND field.block = 'core' AND field.name = 'saved'
+JOIN item_saved_date ON item_saved_date.item_id = item.id
 WHERE item.banished_at IS NULL
-    AND item.type NOT IN ('video', 'audio', 'software', 'search')
     AND (item.url LIKE 'http://%' OR item.url LIKE 'https://%')
 GROUP BY item.id
 ORDER BY item.id

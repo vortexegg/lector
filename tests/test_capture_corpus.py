@@ -18,28 +18,25 @@ FIXTURES = Path(__file__).parent / "page" / "fixtures"
 
 # The parts of brickle's schema the sample reads.
 SCHEMA = """
-CREATE TABLE item (id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT,
-    type TEXT NOT NULL, banished_at DATETIME);
-CREATE TABLE field (id INTEGER PRIMARY KEY, block TEXT NOT NULL, name TEXT NOT NULL);
-CREATE TABLE item_value (id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL,
-    field_id INTEGER NOT NULL, value TEXT NOT NULL, removed_at DATETIME);
-INSERT INTO field VALUES (1, 'core', 'saved'), (2, 'safari', 'bookmark_topics');
+CREATE TABLE item (id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT, type TEXT,
+    banished_at DATETIME);
+CREATE TABLE item_saved_date (id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL,
+    saved_date DATE NOT NULL);
 """
 
 
-def library(directory: Path, items: list[tuple], values: list[tuple]) -> Path:
-    """A brickle library holding the items (id, url, title, type, banished_at) and values
-    (item_id, field_id, value, removed_at)."""
+def library(directory: Path, items: list[tuple], saved: list[tuple]) -> Path:
+    """A brickle library holding the items (id, url, title, banished_at) and the dates they
+    were saved (item_id, saved_date)."""
     # brickle's library sits in "Application Support", so the path has a space in it.
     path = directory / "Application Support" / "brickle.db"
     path.parent.mkdir()
     connection = sqlite3.connect(path)
     connection.executescript(SCHEMA)
-    connection.executemany("INSERT INTO item VALUES (?, ?, ?, ?, ?)", items)
     connection.executemany(
-        "INSERT INTO item_value (item_id, field_id, value, removed_at) VALUES (?, ?, ?, ?)",
-        values,
+        "INSERT INTO item (id, url, title, banished_at) VALUES (?, ?, ?, ?)", items
     )
+    connection.executemany("INSERT INTO item_saved_date (item_id, saved_date) VALUES (?, ?)", saved)
     connection.commit()
     connection.close()
     return path
@@ -49,22 +46,20 @@ def test_bookmarks_are_the_readable_ones_with_their_earliest_saved_date(tmp_path
     path = library(
         tmp_path,
         items=[
-            (1, "https://one.example/essay", "One", "web-page", None),
-            (2, "https://two.example/gone", "Two", "web-page", "2025-01-01 00:00:00"),
-            (3, "https://three.example/watch", "Three", "video", None),
-            (4, "https://four.example/paper.PDF", "Four", "document", None),
-            (5, "https://five.example/story", None, "article", None),
-            (6, "https://six.example/undated", "Six", "web-page", None),
+            (1, "https://one.example/essay", "One", None),
+            (2, "https://two.example/gone", "Two", "2025-01-01 00:00:00"),
+            (4, "https://four.example/paper.PDF", "Four", None),
+            (5, "https://five.example/story", None, None),
+            (6, "https://six.example/undated", "Six", None),
+            (7, "ftp://seven.example/file", "Seven", None),
         ],
-        values=[
-            (1, 1, "2019-05-01", None),
-            (1, 1, "2018-03-02", None),
-            (2, 1, "2020-01-01", None),
-            (3, 1, "2020-01-01", None),
-            (4, 1, "2020-01-01", None),
-            (5, 1, "2017-07-07", "2024-01-01 00:00:00"),
-            (5, 1, "2021-02-03", None),
-            (6, 2, "Reading", None),
+        saved=[
+            (1, "2019-05-01"),
+            (1, "2018-03-02"),
+            (2, "2020-01-01"),
+            (4, "2020-01-01"),
+            (5, "2021-02-03"),
+            (7, "2020-01-01"),
         ],
     )
     assert bookmarks(path) == [
@@ -108,8 +103,8 @@ def test_the_same_seed_gives_the_same_sample_and_a_smaller_one_is_its_start() ->
 def test_a_dry_run_lists_the_sample(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = library(
         tmp_path,
-        items=[(7, "https://www.seven.example/essay", "Seven Essays", "web-page", None)],
-        values=[(7, 1, "2022-04-05", None)],
+        items=[(7, "https://www.seven.example/essay", "Seven Essays", None)],
+        saved=[(7, "2022-04-05")],
     )
     assert main(["--dry-run", "--library", str(path)]) == 0
     assert capsys.readouterr().out == (
