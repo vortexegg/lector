@@ -203,7 +203,7 @@ Expected: `232 passed, 3 warnings` · `All checks passed!` · `58 files already 
 
 `page/capture.ts` copies the live page as HTML that replays with the same text showing: each element's computed visibility recorded and re-applied by one rule, scripts and `on…` attributes left out, UTF-8 declared, and a self-check of whether the HTML reads back as the page was (decision 3). It is bundled to `scripts/capture.js` beside the page script. The fixtures are the cases the scratch run and the spike found: `styled.html` hides text only through an external style sheet (which a replay never loads), holds a `display: contents` box, and has a script that puts an iframe in the head and a box inside a paragraph of a hidden dialog, which reading back moves without changing what's read; `footnoted.html` does what the footnote script on pron.github.io does.
 
-- [ ] **Step 1: The fixtures** in `tests/page/fixtures/` (new): `styled.html`
+- [x] **Step 1: The fixtures** in `tests/page/fixtures/` (new): `styled.html`
 
 ```html
 <!doctype html>
@@ -273,7 +273,7 @@ and `footnoted.html`
 </html>
 ```
 
-- [ ] **Step 2: Write the tests** in `tests/page/test_capture.py` (whole file; Task 1's tests unchanged, the imports and `capture` helper added, and the new tests after them)
+- [x] **Step 2: Write the tests** in `tests/page/test_capture.py` (whole file; Task 1's tests unchanged, the imports and `capture` helper added, and the new tests after them)
 
 ```python
 import json
@@ -460,12 +460,12 @@ def test_a_capture_replays_its_text_whatever_the_page_was_encoded_in(
     assert read_replayed(page.context.new_page(), "page.html", html) == opened
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest tests/page/test_capture.py -q`
 Expected: FAIL at collection, `ImportError: cannot import name 'capture_script' from 'corpus'`
 
-- [ ] **Step 4: The capture** in `page/capture.ts` (new)
+- [x] **Step 4: The capture** in `page/capture.ts` (new)
 
 ```typescript
 // Captures the page as HTML that replays offline with the same text showing. The page's own
@@ -570,13 +570,13 @@ function firstDifference(copy: Element, html: string): string | null {
 }
 ```
 
-- [ ] **Step 5: Build it** in `package.json`'s `build` script, after the page script's build
+- [x] **Step 5: Build it** in `package.json`'s `build` script, after the page script's build
 
 ```json
     "build": "esbuild page/main.ts --bundle --format=iife --target=es2024 --footer:js=\"'ok';\" --outfile=src/lector/safari/page_script.js && esbuild page/capture.ts --bundle --format=iife --global-name=lectorCapture --target=es2024 --banner:js=\"(() => {\" --footer:js=\"return JSON.stringify(lectorCapture.capture()); })();\" --outfile=scripts/capture.js",
 ```
 
-- [ ] **Step 6: Keep the bundle out of git** at the end of `.gitignore`
+- [x] **Step 6: Keep the bundle out of git** at the end of `.gitignore`
 
 ```gitignore
 
@@ -584,7 +584,7 @@ function firstDifference(copy: Element, html: string): string | null {
 scripts/capture.js
 ```
 
-- [ ] **Step 7: Load it** in `scripts/corpus.py` (whole file: Task 1's, plus `Path`, `CAPTURE_SCRIPT` and `capture_script`)
+- [x] **Step 7: Load it** in `scripts/corpus.py` (whole file: Task 1's, plus `Path`, `CAPTURE_SCRIPT` and `capture_script`)
 
 ```python
 """The extraction corpus: pages captured from Safari or WebKit and replayed offline in WebKit.
@@ -627,12 +627,12 @@ def _serving(url: str, html: str) -> Callable[[Route], None]:
     return handle
 ```
 
-- [ ] **Step 8: Run the gates**
+- [x] **Step 8: Run the gates**
 
 Run: as Task 1
 Expected: `243 passed, 3 warnings` · `All checks passed!` · `58 files already formatted` · `0 errors, 0 warnings, 0 notes` · tsc clean · Biome `Checked 11 files`. `scripts/capture.js` exists and is ignored by git.
 
-- [ ] **Step 9: Commit (owner)** — `Add the capture code: a page as HTML with its visibility recorded, UTF-8 declared, and a check that it reads back as the page was`
+- [x] **Step 9: Commit (owner)** — `Add the capture code: a page as HTML with its visibility recorded, UTF-8 declared, and a check that it reads back as the page was`
 
 ## Task 3: Captures on disk, and the capture loop
 
