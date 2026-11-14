@@ -638,7 +638,7 @@ Expected: `243 passed, 3 warnings` · `All checks passed!` · `58 files already 
 
 `scripts/corpus.py` gains what both capture scripts share: the `Capture` record and its directory (`page.html`, `sentences.json`, `meta.json`, the last written last), the wait for a page to settle, `capture_one` and `capture_all`, and `PlaywrightTab`, which gives each page a browser context of its own (decision 10). `test_corpus_replay.py` replays whatever is under `data/corpus/`; with nothing there yet it skips.
 
-- [ ] **Step 1: Write the tests** in `tests/test_corpus.py` (new)
+- [x] **Step 1: Write the tests** in `tests/test_corpus.py` (new)
 
 ```python
 """scripts/corpus.py: keeping captures on disk, waiting for a page to settle, and capturing a
@@ -864,12 +864,12 @@ def test_a_capture_replays_with_the_sentences_read_live(page: Page, directory: P
     assert replayed == capture.sentences
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/test_corpus.py tests/page/test_corpus_replay.py -q`
 Expected: FAIL at collection, `ImportError: cannot import name 'captures' from 'corpus'` (2 errors)
 
-- [ ] **Step 3: Implement** in `scripts/corpus.py` (whole file)
+- [x] **Step 3: Implement** in `scripts/corpus.py` (whole file)
 
 ```python
 """The extraction corpus: pages captured from Safari or WebKit and replayed offline in WebKit.
@@ -1166,12 +1166,12 @@ def _ask(tab: Tab, script: str) -> str:
     return answer
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: as Task 1
 Expected: `253 passed, 1 skipped, 3 warnings` · `All checks passed!` · `60 files already formatted` · `0 errors, 0 warnings, 0 notes` · tsc clean · Biome `Checked 11 files`; the skip is `no captures in data/corpus`.
 
-- [ ] **Step 5: Commit (owner)** — `Keep captures under data/corpus, wait for a page to settle, and capture a list of pages`
+- [x] **Step 5: Commit (owner)** — `Keep captures under data/corpus, wait for a page to settle, and capture a list of pages`
 
 ## Task 4: The public set
 
