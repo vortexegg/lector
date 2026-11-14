@@ -1177,7 +1177,7 @@ Expected: `253 passed, 1 skipped, 3 warnings` · `All checks passed!` · `60 fil
 
 The 80 public articles the spike sampled on 2026-11-12, captured in Playwright's WebKit as `data/corpus/public-NN/`. The agent runs it, since it uses only public pages and its own headless browser.
 
-- [ ] **Step 1: Write the test** in `tests/test_capture_public.py` (new)
+- [x] **Step 1: Write the test** in `tests/test_capture_public.py` (new)
 
 ```python
 """scripts/capture_public.py: which pages make up the public set."""
@@ -1192,14 +1192,14 @@ def test_the_public_set_is_eighty_pages_each_under_its_own_name() -> None:
     assert len({target.url for target in targets}) == 80
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/test_capture_public.py -q`
 Expected: FAIL at collection, `ModuleNotFoundError: No module named 'capture_public'`
 
-- [ ] **Step 3: The URL list** (command, approval): `cp prototypes/extraction-spike/sample.json scripts/public_corpus.json`. It is 80 entries of `{"source", "url"}`; 30 sites with two each, and 20 from Hacker News.
+- [x] **Step 3: The URL list** (command, approval): `cp prototypes/extraction-spike/sample.json scripts/public_corpus.json`. It is 80 entries of `{"source", "url"}`; 30 sites with two each, and 20 from Hacker News.
 
-- [ ] **Step 4: Implement** in `scripts/capture_public.py` (new)
+- [x] **Step 4: Implement** in `scripts/capture_public.py` (new)
 
 ```python
 """Capture the public part of the extraction corpus in Playwright's WebKit.
@@ -1243,22 +1243,22 @@ if __name__ == "__main__":
     sys.exit(main())
 ```
 
-- [ ] **Step 5: Run the gates** (no captures yet)
+- [x] **Step 5: Run the gates** (no captures yet)
 
 Run: as Task 1
 Expected: `254 passed, 1 skipped, 3 warnings` · `All checks passed!` · `62 files already formatted` · `0 errors, 0 warnings, 0 notes` · tsc clean · Biome `Checked 11 files`
 
-- [ ] **Step 6: Capture the public set** (command, approval; about 7 minutes)
+- [x] **Step 6: Capture the public set** (command, approval; about 7 minutes)
 
 Run: `uv run scripts/capture_public.py`
 Expected: a line per page, then `80 captured, 0 kept from an earlier run, 0 failed` (6 min 43 s in scratch). Five lines say a page's HTML reads back differently (public-20, 21, 50, 51 and 76) and two say a page was still changing when captured. Pages change and disappear, so the real run can differ: a page that fails is retried by running it again, and a page now gone is named in the Result note.
 
-- [ ] **Step 7: Run the gates** with the captures in place
+- [x] **Step 7: Run the gates** with the captures in place
 
 Run: as Task 1
 Expected: `333 passed, 1 skipped, 3 warnings` · `All checks passed!` · `62 files already formatted` · `0 errors, 0 warnings, 0 notes` · tsc clean · Biome `Checked 11 files`; the skip is public-76, `its HTML reads back differently from html > body > div > div > main > article > div > p > a`.
 
-- [ ] **Step 8: Commit (owner)** — `Add the public corpus: 80 articles captured in WebKit from a committed URL list`
+- [x] **Step 8: Commit (owner)** — `Add the public corpus: 80 articles captured in WebKit from a committed URL list`
 
 ## Task 5: The owner's corpus script
 
