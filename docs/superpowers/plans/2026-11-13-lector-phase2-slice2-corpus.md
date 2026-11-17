@@ -1667,8 +1667,8 @@ The agent lists every step in the chat when this task starts. The steps, for rev
 
 ## Task 8: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end (agent)
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase2-slice2-corpus`
 
 ## Done when
