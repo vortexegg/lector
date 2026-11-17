@@ -130,6 +130,25 @@ def test_a_probe_that_fails_while_the_page_changes_is_asked_again() -> None:
     assert settle(Navigating(), previous=1.0, clock=clock, sleep=clock.sleep)
 
 
+def test_a_page_safari_could_not_load_is_a_failure_and_is_not_saved(
+    tmp_path: Path, quick: None
+) -> None:
+    class Unloaded(Probed):
+        def javascript(self, script: str) -> str | None:
+            if "location.href, document.title" in script:
+                return json.dumps(["safari-resource:/ErrorPage.html", "Error"])
+            return super().javascript(script)
+
+    tab = Unloaded(
+        (1.0, "complete", "https://old.example/", 900),
+        (2.0, "complete", "safari-resource:/ErrorPage.html", 300),
+    )
+    outcome = capture_all([Target("a", "https://a.example/")], tab, "brickle", tmp_path)
+    assert [name for name, _ in outcome.failed] == ["a"]
+    assert "safari-resource:/ErrorPage.html" in outcome.failed[0][1]
+    assert captures(tmp_path) == []
+
+
 @pytest.fixture
 def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     """A page counts as settled after a short quiet spell, so the tests run quickly."""

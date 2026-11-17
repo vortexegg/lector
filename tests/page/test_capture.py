@@ -96,7 +96,17 @@ def test_the_styled_fixture_hides_text_only_through_its_style_sheet(page: Page) 
     assert "This paragraph sits in a box that draws nothing of its own." in read
 
 
-@pytest.mark.parametrize("name", ["article.html", "no-article.html", "styled.html"])
+def test_a_style_sheet_can_show_what_the_pages_own_rule_hides(page: Page) -> None:
+    open_fixture(page, "overridden.html")
+    inject(page)
+    read = texts(init(page))
+    assert "This notice is shown by a style sheet that overrides the page's own rule." in read
+    assert "This notice stays hidden by a later rule." not in read
+
+
+@pytest.mark.parametrize(
+    "name", ["article.html", "no-article.html", "styled.html", "overridden.html"]
+)
 def test_a_captured_fixture_replays_as_it_read_live(page: Page, name: str) -> None:
     opened = read_opened(page, name)
     captured = capture(page)

@@ -252,6 +252,10 @@ def capture_one(target: Target, tab: Tab, source: str) -> Capture:
     previous = _origin(tab)
     tab.load(target.url)
     settled = settle(tab, previous)
+    url, title = json.loads(_ask(tab, "JSON.stringify([location.href, document.title])"))
+    if url.startswith("safari-resource:"):
+        # Safari's own error page, shown when the page couldn't be loaded.
+        raise RuntimeError(f"Safari couldn't load the page, and showed {url}")
     if _ask(tab, page_script()) != "ok":
         raise RuntimeError("the page script didn't load")
     sentences = json.loads(
@@ -259,7 +263,6 @@ def capture_one(target: Target, tab: Tab, source: str) -> Capture:
     )
     _ask(tab, "window.__lector.destroy(), 'ok'")
     captured = json.loads(_ask(tab, capture_script()))
-    url, title = json.loads(_ask(tab, "JSON.stringify([location.href, document.title])"))
     return Capture(
         id=target.id,
         source=source,

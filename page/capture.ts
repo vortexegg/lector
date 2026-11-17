@@ -1,11 +1,12 @@
 // Captures the page as HTML that replays offline with the same text showing. The page's own
 // style sheets and scripts won't load in a replay, so the copy records each element's computed
-// visibility as an attribute, re-applied by one style rule, and leaves out scripts and
+// display and visibility as attributes, re-applied by style rules, and leaves out scripts and
 // event-handler attributes. It reads the live page and changes nothing in it. The build calls
 // `capture()` and makes its answer, as JSON, the script's completion value.
 
 const HIDDEN = "data-lector-hidden";
 const SHOWN = "data-lector-shown";
+const DISPLAY = "data-lector-display";
 const RULES =
   `[${HIDDEN}=display] { display: none !important; }` +
   ` [${HIDDEN}=visibility] { visibility: hidden !important; }` +
@@ -19,13 +20,24 @@ export function capture(): { html: string; differsAt: string | null } {
   const live = document.documentElement.querySelectorAll("*");
   const copies = copy.querySelectorAll("*");
   if (live.length !== copies.length) throw new Error("the copy of the page differs from it");
+  // The `display` values the page's elements computed to, each re-applied by a rule below.
+  const displays = new Set<string>();
   live.forEach((element, index) => {
     // What the cascade computed, not whether the element has boxes: a `display: contents`
     // wrapper has none, yet its children show. Nothing in the head renders.
     if (element.closest("head") !== null) return;
     const style = getComputedStyle(element);
-    if (style.display === "none") copies[index].setAttribute(HIDDEN, "display");
-    else if (style.visibility === "hidden") copies[index].setAttribute(HIDDEN, "visibility");
+    if (style.display === "none") {
+      copies[index].setAttribute(HIDDEN, "display");
+      return;
+    }
+    // A rule the page's own style sheets or scripts gave, which a replay without them
+    // lacks, can show what a rule in the copy hides, so each shown element says how it shows.
+    if (/^[a-z-]+$/.test(style.display)) {
+      copies[index].setAttribute(DISPLAY, style.display);
+      displays.add(style.display);
+    }
+    if (style.visibility === "hidden") copies[index].setAttribute(HIDDEN, "visibility");
     else if (style.visibility === "visible") copies[index].setAttribute(SHOWN, "");
   });
   for (const script of copy.querySelectorAll("script")) script.remove();
@@ -37,7 +49,8 @@ export function capture(): { html: string; differsAt: string | null } {
   }
   const head = copy.querySelector("head") ?? copy;
   const rules = document.createElement("style");
-  rules.textContent = RULES;
+  rules.textContent =
+    RULES + [...displays].map((d) => ` [${DISPLAY}=${d}] { display: ${d} !important; }`).join("");
   head.append(rules);
   // The capture is kept as UTF-8, whatever the page was sent as, and must say so itself:
   // a replay's response header doesn't reach WebKit's decoder.
