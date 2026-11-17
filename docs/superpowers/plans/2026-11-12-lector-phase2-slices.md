@@ -45,7 +45,7 @@ Last updated: 2026-11-13 — slice 1 done; slice 2 planned.
 
 - **Goal:** the article's body comes from Readability, aligned to the live page, on every fixture and corpus article.
 - **Introduces:** the `@mozilla/readability` dependency, bundled; extraction by Readability on a clone; the live text stream and in-order alignment (spec §4.1, steps 1–2); blocks with their own text around nested blocks; text separated by `<br>`. The first phase's extractor is removed.
-- **Tests:** new fixtures (Paul Graham–style `<br>` text, a list item holding a sub-list); alignment on every fixture and corpus capture (each block found, each range's text equal to its block); the DOM-unchanged test, including on replayed captures; the corpus's body text against its `verdict.json`.
+- **Tests:** new fixtures (Paul Graham–style `<br>` text, a list item holding a sub-list); alignment on every fixture and corpus capture (each block found, each range's text equal to its block); the DOM-unchanged test, including on replayed captures; the corpus's body text against its `verdict.json`. Decide first whether each capture's `sentences.json` is retaken or the corpus is checked against `verdict.json` alone: it records what the first phase's extractor read on the live page, and this slice replaces that extractor, so the replay test's comparison with it stops meaning what it did.
 - **Done when:** the corpus and public set read their bodies as the verdicts say; the smoke script passes; all gates green.
 
 ### Slice 5 — Header and skip rules

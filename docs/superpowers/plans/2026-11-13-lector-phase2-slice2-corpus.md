@@ -1651,13 +1651,15 @@ The agent lists every step in the chat when this task starts. The steps, for rev
 6. **Count:** `ls -d data/corpus/brickle-* | wc -l`. Expected: 50, less any bookmark that fails on every run.
 7. **Report** in the chat: the summary lines, the ids that failed with their one-line reasons, and any line saying a page's HTML reads back differently. The agent then runs the gates, which now replay your captures too.
 
-- [ ] Steps 1–7 (owner)
-- [ ] Gates with the owner's captures in place (agent). Expected: every capture replays as it read live, or is skipped naming where its HTML reads back differently.
+- [x] Steps 1–7 (owner)
+- [x] Gates with the owner's captures in place (agent). Expected: every capture replays as it read live, or is skipped naming where its HTML reads back differently.
+
+**What the run found (2026-11-14).** The first `--dry-run` failed with `no such table: item_value`: the sampler read a schema assumed, not checked, against the owner's library (corrected in `2f6f293`; see *What was verified*). With the 50 captured, the gates found two that didn't replay as read live. brickle-2376 was Safari's own error page (`safari-resource:/ErrorPage.html`) saved as the article: `capture_one` now fails such a page. brickle-8188 lost 8 of 21 sentences in a reviews widget that the page's own `<style>` hides and something on the live page shows: each shown element now records its computed `display`, pinned by `overridden.html` and checked by recapturing the 80 public pages in scratch (80 captured, 79 replaying, public-76 skipped as before, 9% more HTML). Both fixes are `8fab2dd`. The owner recaptured: brickle-8188 replays as read live; brickle-2376 failed again with the new message, so the sample is 49 of 50 and the failure is named in the Result note. The owner never saw the capture window open on any of the three runs, and may have windows to close.
 
 ## Task 7: Docs (agent)
 
-- [ ] **Step 1: README's *Development* section:** the corpus: `uv run scripts/capture_public.py` for the public set; `scripts/capture_corpus.py` for the owner's, with `--dry-run`; captures under the gitignored `data/corpus/`, and the replay test skipping without them; `npm run build` also builds `scripts/capture.js`.
-- [ ] **Step 2: AGENTS.md's stack notes:** Playwright's WebKit ignores the charset of a fulfilled response, so a replayed page must declare its own; a script can build a DOM that HTML can't hold (a box inside a paragraph), so a capture checks itself and only pages that pass are compared; one Playwright context reused for many page loads fails in streaks with `Page.goto: unknown error`, so give each page a context of its own; tests import `scripts/` through pytest's `pythonpath` and basedpyright's `extraPaths`; don't `uv run` (which rebuilds `scripts/capture.js`) while a capture runs from the same tree.
+- [x] **Step 1: README's *Development* section:** the corpus: `uv run scripts/capture_public.py` for the public set; `scripts/capture_corpus.py` for the owner's, with `--dry-run`; captures under the gitignored `data/corpus/`, and the replay test skipping without them; `npm run build` also builds `scripts/capture.js`.
+- [x] **Step 2: AGENTS.md's stack notes:** Playwright's WebKit ignores the charset of a fulfilled response, so a replayed page must declare its own; a script can build a DOM that HTML can't hold (a box inside a paragraph), so a capture checks itself and only pages that pass are compared; one Playwright context reused for many page loads fails in streaks with `Page.goto: unknown error`, so give each page a context of its own; tests import `scripts/` through pytest's `pythonpath` and basedpyright's `extraPaths`; don't `uv run` (which rebuilds `scripts/capture.js`) while a capture runs from the same tree.
 - [ ] **Step 3: The spec:** §4.1's corpus bullets (one window, never closed; `sentences.json` and `meta.json`'s fields, `differs_at` among them); §3's S1 with what the 80-page run found (the encoding, the HTML round trip); §9's questions for this slice settled (the sample, the settle wait, the window, the public set, the replay helper's home).
 - [ ] **Step 4: The slice index:** slice 4's entry gains "decide whether `sentences.json` is recaptured or the corpus is checked against `verdict.json` alone, now that the extractor it records changes".
 - [ ] **Step 5: Run the gates** (Markdown counts in `ruff format --check`). Expected: as Task 6.
@@ -1671,7 +1673,7 @@ The agent lists every step in the chat when this task starts. The steps, for rev
 
 ## Done when
 
-The owner has run the capture and `data/corpus/` holds their sample (50 bookmarks, less any named failure); the public set is captured (80 pages, 79 replaying as they read live and the footnote essay skipped, in scratch); every capture replays offline with the sentences read live, or is skipped naming where its HTML reads back differently; `uv run pytest` gives 262 passed, 1 skipped before the captures exist, and every other gate is green.
+The owner has run the capture and `data/corpus/` holds their sample (49 of 50 bookmarks; brickle-2376 is Safari's error page on every run); the public set is captured (80 pages, 79 replaying as they read live and the footnote essay skipped, in scratch); every capture replays offline with the sentences read live, or is skipped naming where its HTML reads back differently; `uv run pytest` gives 265 passed, 1 skipped before the captures exist, and every other gate is green.
 
 ## Self-review
 
