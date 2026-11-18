@@ -131,6 +131,21 @@ Every figure below was observed, not derived.
 - [ ] Settle the header finder's rules for standfirst, byline, date and section label.
 - [ ] The owner batches notes as they like. The agent holds its reply until they say they're done.
 
+### What step 3 has settled so far (2026-11-18)
+
+Each came from the owner's report on a page, checked against the capture, then rerun on all 129 to see its reach.
+
+- **The review view.** The panel sits over the list. The list keeps page-number order (a rerun no longer reshuffles it), with a filter box and `#<id>` links. The panel links to the live original.
+- **Subscriber gate (brickle-11236, owner chose G1).** A page is no article, with the reason "behind a subscriber gate", when a shown element whose class names a gate (`subscriber-gated`, `paywall`, `regwall`, `metered`, `locked`, `premium`) renders under a quarter of the text it holds and holds back at least 100 words. Fires on 11236 only. No capture declares schema.org's `isAccessibleForFree`, and gate words anywhere in a page hit 42 pages, so neither is the signal.
+- **Call to action, narrowed.** Its class pattern no longer matches `subscriber` or a bare `paywall`, which some sites put on the article's own paragraphs (brickle-4006 went from no article to 19,135 words; brickle-6157 from 112 to 743; public-15 from 50 to 1,090). It still matches `subscribe` and `paywall-overlay` and its kin.
+- **Standfirst by class.** `dek` matches when no letter follows, so `ContentHeaderDek` counts (brickle-4006, public-10).
+- **Byline and date above the headline.** When they aren't found between the headline and the body, the four lines above the headline are searched (brickle-6157, 3469, public-75). They are read after the header, not before the headline.
+- **Continued body.** Later visible containers with the tag and class of the one holding most of the read pieces are read too, when their paragraphs of 12 or more words hold 40 or more words between them, text isn't repeated, and they aren't in comments, related links, navigation or anything named footer. A first version without the prose guard added junk on 9 of 14 pages (product cards, tags, footers). Now: brickle-6157 743→2,025 and brickle-4437 2,385→3,858 words, public-02 and public-03 more of a news story; public-47 (kottke.org) still gains junk, recorded as a public failure.
+- **Section label.** Not a line in a site menu or table of contents (navigation with more than 15 links, or named as contents); breadcrumbs and small section navs stay. Dropped: 4437 "What is Online Abuse", 11218 and 7309 "References", 12309 "More", 7507 "Support".
+- **Contents (owner chose T1).** A piece inside a table of contents (four or more links, at least 80% jumping within the page, and nearly all its text link text) is skipped as "contents": public-64's side menu, public-70's "In this article". Readability already drops the in-article one on brickle-4437 and the others seen.
+- **Print-edition footer (owner chose P1).** "Published in the print edition of…" after a New Yorker article stays unread; Readability leaves the `<footer>` out.
+- **Harness finding, not a rule:** Safari paints no custom highlight on text a flex or grid box holds directly (WebKit bug 307455); recorded in AGENTS.md and the roadmap, homed in the on-page controls phase.
+
 ## Step 4: Code blocks, by ear (owner)
 
 - [ ] The owner runs `listen.py brickle-12142` three times (`--code read`, `--code skip`, `--code announce`). The agent puts each command in chat with what they'll hear.
