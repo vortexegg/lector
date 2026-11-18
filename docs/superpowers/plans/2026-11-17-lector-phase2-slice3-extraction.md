@@ -115,12 +115,14 @@ Every figure below was observed, not derived.
 - **For slice 4, invariant 4:** a `<style>` element inside the article (Wikipedia's citations, on brickle-7309 and brickle-11218) puts its rules in the range's `toString()`, though none of it shows. The sentence text, which skips `style`, then can't equal the range's text. The invariant's check has to leave out `script` and `style` contents too.
 - **For slice 4, hidden text:** Readability judges visibility only by inline style and the `hidden` and `aria-hidden` attributes. It returns text the page hides on 33 captures (from 1 word to 2,754 on brickle-7134). The prototype reads only visible text, and counts the rest.
 - **The captures predate slice 2's display marks.** 128 of the 129 captures were taken before commit `8fab2dd` added `data-lector-display`: the owner's 48 at 16:00 UTC on 2026-11-17 and the public 80 on 2026-11-14. Only brickle-8188 has them. A replay of the others can hide an element that the page's own `<style>` hides and a later sheet showed. Every replay test passed with these captures, so the first phase's extractor reads the same either way. Whether to retake them is a question for the owner.
+- **Retaken before any verdicts (2026-11-18).** Verdicts bind to a capture's text, so both sets were retaken first; the old captures are kept in `data/corpus-before-display/`. The public 80 were recaptured in WebKit (80 taken, 0 failed), and the owner recaptured the same 49 bookmarks in Safari. All 129 now carry the display marks. On the new captures: no article on 9 owner pages (was 10) and 4 public; misses on 2 owner and 3 public pages; the review page rebuilds every stream; and no visible line is hidden by a site's styles (was 16 lines on 7 owner pages). 47 of the 49 owner articles raise a flag.
+- **The panel sits over the list.** At the owner's first look it covered the article; it now goes into a slot in the list page (same origin), so the whole article stays in view. The tooltip stays in the article.
 
 ## Step 2: First look (owner, with the agent)
 
-- [ ] The owner starts the server (`cd prototypes/extraction && ../../.venv/bin/python -I serve.py`) and opens `http://127.0.0.1:8765` in Safari.
-- [ ] The agent lists in chat every step of the first look and what the owner should see: the sidebar, a tinted article, hovering over a struck piece, a click that drops a piece, a click that adds a line.
-- [ ] Fix whatever the harness gets wrong before judging anything (prototypes/README.md: harness bugs masquerade as findings).
+- [x] The owner starts the server (`cd prototypes/extraction && ../../.venv/bin/python -I serve.py`) and opens `http://127.0.0.1:8765` in Safari.
+- [x] The agent lists in chat every step of the first look and what the owner should see: the sidebar, a tinted article, hovering over a struck piece, a click that drops a piece, a click that adds a line.
+- [x] Fix whatever the harness gets wrong before judging anything (prototypes/README.md: harness bugs masquerade as findings).
 
 ## Step 3: Rules, failures first (owner and agent, iterating)
 
