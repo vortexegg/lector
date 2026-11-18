@@ -1,0 +1,151 @@
+# Lector Phase 2 · Slice 3 — Extraction design session: Session Plan
+
+An interactive design session (AGENTS.md). The agent builds a throwaway hybrid extractor and a review view under `prototypes/extraction/`. The owner looks through their own 49 captured articles in their own Safari, with what Lector would read marked on each, and corrects them, failures first. Together they settle the skip rules, the header finder, the "no article" rule and, by ear, the code-block question. Nothing enters the app: Readability arrives in slice 4, and the header finder and skip rules in slice 5, each through the approval gate with this prototype as the plan's reference.
+
+Source of truth for the design is [the spec](../specs/2026-11-12-lector-phase-2-reading-any-article-design.md) §4.1 (extraction steps 1–5), §5.1 (what gets read) and §5.5; the slice's scope is the Slice 3 entry in [the index](2026-11-12-lector-phase2-slices.md).
+
+Branch: `phase2-slice3-extraction`, off `main` at `4fdd911`. (The repo has no remote, so there was nothing to pull.)
+
+## Global constraints
+
+- **Ungated, outside the app.** Everything is under `prototypes/extraction/`, with its own `package.json` and build. It is never built, linted or tested by the real gates, and it touches no gated path (the root `.gitignore` already ignores `node_modules/` and `data/`). The gates still pass at the end of the session, since nothing they cover changes.
+- **Article text never leaves `data/`.** Extraction results go to `data/extraction/`, and verdicts to `data/corpus/<id>/verdict.json`. Only code, the README and the rules are committed. Anything quoted in chat from the owner's captures is short.
+- **Look, don't touch, the owner's Safari.** The agent never drives it. The owner opens the review view's URL themselves. The server listens on `127.0.0.1` only.
+- **Commits.** The agent commits planning docs (this plan, the index, the spec) directly. The prototype is committed at the session's end, and only on the owner's say-so, as for functional code.
+
+## Decisions made before planning
+
+1. **A1, the review view is a local page the owner opens in their own Safari** (owner, 2026-11-17). Each article is shown as the page it was. What Lector reads is tinted: header items in one colour, body in another. Text a skip rule removed is struck through, and hovering over it names the rule. A sidebar lists the articles, failures first. Set aside: a Playwright WebKit window the agent drives (not Safari, and not the owner's to steer), and text outlines like the spike's (fragments are hard to judge; see the *decide on concrete examples* rule).
+2. **B2, the review page loads each page's own stylesheets and images** (owner, 2026-11-17), through a `<base>` set to the page's URL, so the article looks as remembered. Extraction runs beforehand, offline in WebKit with every request aborted, exactly as the page tests replay. The capture's hidden and shown marks are `!important`, so a site's stylesheet can't change what is shown. Cost: the review page fetches from those sites, without cookies. That is the prototype only, never the app.
+3. **C1, a verdict is the owner's correction of what the prototype reads** (owner, 2026-11-17). The owner clicks a tinted piece to drop it, clicks untinted text to add its line, and can mark the page "not an article". The verdict records, in order, the text that should be read, each piece with its role. Slices 4 and 5 test their output against it. Set aside: a grade with notes only (cheap, but untestable).
+4. **Verdict scope** (owner, 2026-11-17). All 49 of the owner's captures get a `verdict.json`. The 80 public captures get the same view, but only their failures are looked at, and they get no verdicts.
+5. **Code blocks are decided by ear, three ways** (owner, 2026-11-17). On brickle-12142 (the owner's bookmark with 11 code blocks): code read as written, code skipped silently, and code replaced by a spoken "Code block."
+6. **The element-tree capture question is closed: no** (agent, from counts; owner agreed 2026-11-17). Slice 2 left open whether many pages that fail the HTML read-back check would justify capturing an element tree instead. 4 of the owner's 49 captures and 6 of the 80 public ones are marked `differs_at`, and slice 2 found 5 of those 6 public ones still replay the same. Recorded in the spec at close-out.
+
+## The prototype
+
+```
+prototypes/extraction/
+  README.md          which slice it served, what it answered, how to run it, prototype vs real
+  package.json       @mozilla/readability 0.6.0, esbuild 0.28.2, typescript 7.0.2
+  tsconfig.json
+  .gitignore         build/
+  extract.ts         the hybrid, run on a replayed capture (bundled to build/extract.js)
+  review.ts          the article page's marks and clicks (bundled to build/review.js)
+  run.py             replays every capture in WebKit, runs the hybrid, writes data/extraction/
+  serve.py           the review server on 127.0.0.1
+  listen.py          owner-run: an article's sentences read aloud three ways for code
+```
+
+**`extract.ts`, the hybrid.** It follows the spec's §4.1 steps:
+
+1. Readability on `document.cloneNode(true)`, with `serializer` returning the element.
+2. The page's text as one stream (whitespace collapsed, every text node outside `script`, `style`, `noscript` and `template`), counted in UTF-16 units throughout, which fixes the spike's emoji flaw. Readability's blocks are found in it in order. A block holding nested blocks contributes its own text too (the Dan Luu case).
+3. A header finder, first pass. Readability's `title` is located in the stream before the first body block. The standfirst is the text between headline and body. The byline is Readability's `byline` or the page's author link or meta. The date is a `<time>` element or `publishedTime`, located if visible. The section label is a short line just above the headline. Header items not visible on the page are reported as unplaced.
+4. Skip rules, each with a name: the first phase's class and id patterns (related, newsletter, subscribe, share, promo…), captions and credits (`figure`, `figcaption`), and calls to action matched by text. The session adds, changes and removes them.
+5. "No article": Readability returns nothing, or the body is under a word threshold the session sets.
+
+Its output for each article is: pieces as stream spans `{start, end, role, rule?}` (role is `headline`, `standfirst`, `byline`, `date`, `section` or `body`; `rule` names what skipped it); every visible line of the page as a span (the unit a click adds); the sentences of what is read (`Intl.Segmenter`, as the page script splits them); and the failure signals below. Spans index the text stream, which depends only on the DOM, so the review page finds the same text whatever styles it loads.
+
+**Failure signals**, which rank the sidebar (most flags first):
+
+- no article, or a body under 150 words
+- a Readability block not found in the live text (alignment miss)
+- headline not found
+- read text inside `figure`, `aside`, `nav` or `footer`, or matching a skip rule's pattern but kept
+- a large share of visible text read (over 80%: probably reading the whole page) or a small one (under 15%)
+- big disagreement with the first phase's `sentences.json`
+- `differs_at` set, or one of the four captures with no sentences (brickle-9076, 1832, 1605, 803)
+- once verdicts exist: **disagreement with the article's own verdict**, so a later rule change can't silently undo an article already judged.
+
+**`serve.py`, the review view.** It serves three things:
+
+- the index: the sidebar list with flags, each article's counts and verdict state, and the rule hit counts across the corpus
+- each article in a frame: the capture's HTML with a `<base>` to its URL, any `<meta>` content-security-policy dropped (it would block the review script), and `review.js` with that article's results inlined
+- `POST` of a verdict, written to `data/corpus/<id>/verdict.json`
+
+`review.js` paints the pieces with the CSS Custom Highlight API: a tint per role, and a strike-through for skipped text. It turns a click into a stream offset (`caretRangeFromPoint`), then into the piece or line to toggle. It shows the verdict being built in a panel in a shadow root, with Accept, Not an article and a notes field.
+
+**`verdict.json`:**
+
+```json
+{
+  "id": "brickle-12142",
+  "article": true,
+  "read": [
+    {"role": "headline", "text": "…"},
+    {"role": "byline", "text": "…"},
+    {"role": "body", "text": "…"}
+  ],
+  "notes": "",
+  "reviewed_at": "2026-11-17T…Z",
+  "prototype": "<commit of prototypes/extraction the verdict was made with>"
+}
+```
+
+Each `text` is whitespace collapsed, as the stream holds it. `read` is in page order. A page that isn't an article has `"article": false` and an empty `read`.
+
+**`listen.py`** (owner-run, plays sound). It reads an article's sentences through `lector.core`'s engine and player, as `scripts/listen.py` does, in one of three code modes: `--code read`, `--code skip` and `--code announce`.
+
+## What was verified before this plan was written
+
+Every figure below was observed, not derived.
+
+- **The corpus as it stands:** 49 owner captures (4 with `differs_at`, none unsettled) and 80 public (6 with `differs_at`, none unsettled). Counted from every `meta.json`.
+- **The code-heavy examples:** brickle-12142 has 11 `<pre>` blocks. Among the public captures, public-67 has 56 and public-73 has 16. Counted in `page.html`.
+- **Versions:** `@mozilla/readability` 0.6.0 (still the latest, March 2025), esbuild 0.28.2 and TypeScript 7.0.2 are current on npm and match the app's.
+- **The root `.gitignore`** already ignores `node_modules/` and `data/`, so the prototype needs only its own `.gitignore` for `build/`.
+- **The gates on `main` at `4fdd911`:** 393 passed, 1 skipped; ruff clean; 64 files formatted; basedpyright 0 errors; tsc clean; Biome 11 files.
+
+**Not yet verified; the first pass checks these before the owner sees anything:** that a page in the review frame loads its stylesheets through `<base>` and still shows only what was marked; that the stream the review page rebuilds has the same length and text as the offline run's, on every capture; that every placed piece's range text equals its piece text (spec invariant 4); and that `caretRangeFromPoint` gives the right offset inside the frame. The agent checks the first three in Playwright's WebKit across all 129 captures. The last is checked by eye in the owner's first look.
+
+---
+
+## Step 1: First pass (agent)
+
+- [ ] Build the prototype as above. Run `run.py` over all 129 captures. Record the run time, how many pages had no article, any alignment misses, and the count for each flag.
+- [ ] Verify the harness before showing it: the four checks above, in WebKit, on every capture. Fix the harness until they hold.
+- [ ] Report in chat: the counts, the ten most-flagged owner articles by id with their flags (no article text), and the URL to open.
+
+## Step 2: First look (owner, with the agent)
+
+- [ ] The owner starts the server (`cd prototypes/extraction && ../../.venv/bin/python -I serve.py`) and opens `http://127.0.0.1:8765` in Safari.
+- [ ] The agent lists in chat every step of the first look and what the owner should see: the sidebar, a tinted article, hovering over a struck piece, a click that drops a piece, a click that adds a line.
+- [ ] Fix whatever the harness gets wrong before judging anything (prototypes/README.md: harness bugs masquerade as findings).
+
+## Step 3: Rules, failures first (owner and agent, iterating)
+
+- [ ] The owner works down the flagged articles and says what's wrong in their own words. The agent turns each into a named rule (or a header-finder change), reruns, and reports which articles changed, so a rule's reach is seen before it's kept.
+- [ ] Settle the "no article" rule on the pages flagged as having none or too little.
+- [ ] Settle the header finder's rules for standfirst, byline, date and section label.
+- [ ] The owner batches notes as they like. The agent holds its reply until they say they're done.
+
+## Step 4: Code blocks, by ear (owner)
+
+- [ ] The owner runs `listen.py brickle-12142` three times (`--code read`, `--code skip`, `--code announce`). The agent puts each command in chat with what they'll hear.
+- [ ] The owner decides. The prototype adopts the decision, so verdicts reflect it.
+
+## Step 5: Verdicts (owner)
+
+- [ ] The owner accepts or corrects each of their 49 articles. The sidebar counts verdicts done, and the disagreement flag shows any article a later rule change moves.
+- [ ] The owner looks at the public set's flagged failures. Anything that changes a rule is rerun against the verdicts already given.
+
+## Step 6: Close out (agent, then owner)
+
+- [ ] Write the prototype's README: the slice it served, the questions it answered, how to run it, and what to consult at plan time (the alignment, the rules as code, the verdict format), versus what is throwaway (the server and the review page).
+- [ ] Write the rules into the spec (§5.1, §9 "the extraction design session", §4.1 steps 3–5) and the index's Result note: the skip rules and how each is expressed, the code-block decision, the "no article" rule, the header finder's rules, the verdict format, and the closed element-tree question. Record anything decided not to handle, each with its home (slice 4, slice 5, or the roadmap's "extraction gaps seen in use").
+- [ ] Check every owner capture has a `verdict.json` and that the prototype agrees with all of them.
+- [ ] Run the gates (nothing they cover should have changed).
+- [ ] Commit (owner): the prototype, `Add the extraction design session's prototype: the hybrid extractor, a review view and a listening script`.
+- [ ] Merge (owner): `git checkout main && git merge phase2-slice3-extraction`.
+
+## Done when
+
+The owner has reviewed the flagged failures and heard brickle-12142 read three ways; the skip rules, the code-block decision, the "no article" rule and the header finder's rules are in the index's Result note and the spec; all 49 owner captures have a `verdict.json` the prototype agrees with; the prototype and its README are committed; the gates pass unchanged.
+
+## Self-review
+
+- **Index coverage:** the index asks for the hybrid (Readability aligned to live text, a header finder, skip rules) in Steps 1 and 3; a review view, failures first, in Steps 1 and 2; a code-heavy article heard both ways in Step 4 (three ways, by decision 5); `verdict.json` per corpus article in Step 5; the prototype kept in Step 6. The question slice 2 handed over (the element tree) is decision 6.
+- **The spec's open questions for the session (§9):** the skip rules and how each is expressed; code blocks; "no article"; the header finder; the review view. Each has a step.
+- **Left for later slices, by name:** text normalization for alignment (non-breaking spaces, curly quotes, soft hyphens) is slice 4's. The prototype normalizes only whitespace, and any miss it causes shows as an alignment-miss flag, noted for slice 4. Whether `sentences.json` is retaken is slice 4's. Tables (row by row, cells joined how) and the contract's shape for unplaced sentences are slice 5's. The prototype reads a table's cells in order, and shows unplaced header items in the panel, so the owner can judge them.
+- **Risk:** reviewing 49 whole articles is the slice's main cost. Ranking failures first and one-click Accept keep it down. The session can span several sittings, since verdicts persist on disk.

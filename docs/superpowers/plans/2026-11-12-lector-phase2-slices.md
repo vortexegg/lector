@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 2 (Reading any article). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-12-lector-phase-2-reading-any-article-design.md](../specs/2026-11-12-lector-phase-2-reading-any-article-design.md).
 
-Last updated: 2026-11-13 — slice 1 done; slice 2 planned.
+Last updated: 2026-11-17 — slices 1 and 2 done; slice 3 planned.
 
 ## Conventions
 
@@ -35,7 +35,9 @@ Last updated: 2026-11-13 — slice 1 done; slice 2 planned.
 - **Done when:** the owner has run the capture and `data/corpus/` holds their sample; the public set is captured; the first phase's extractor replays identically on both; all gates green.
 - **Result:** landed in five tasks, plus docs and two fixes the owner's run forced. `scripts/corpus.py` (the capture record on disk, the settle wait, the capture loop, the replay helper), `page/capture.ts` (bundled to the gitignored `scripts/capture.js`), `scripts/capture_public.py` with its committed URL list, and the owner-run `scripts/capture_corpus.py`. A capture is `page.html`, `sentences.json` and `meta.json`, with `differs_at` recording where the HTML read back first differs from the page. The public set is 80 captures (79 replay as read live, public-76 skipped by `differs_at`; five others are marked and still replay). The owner's is 49 of 50: brickle-2376 is Safari's own error page on every run, and is now reported as a failure and not saved. Gates: 265 passed and 1 skipped before any captures exist; 393 passed and 1 skipped with both sets. **Deviations from the plan:** the owner's first `--dry-run` failed because the sampler read a schema assumed and not checked against their library (`item_saved_date`, and no `type` to filter on; corrected, and the plan's code with it). The replay test then found two capture defects: Safari's error page saved as an article, and a shown element a replay hid because the page's own `<style>` hides it and a sheet or script shows it, so each shown element now records its computed `display` (+9% HTML). One window, never closed (the owner's decision, after the window-closing fault), and the owner didn't see it open on any run. Four captures hold no sentences (brickle-9076, 1832, 1605 and 803), and brickle-1835, 3469, 866, 11236, 1212, 8358, 7990, 14127 and 804 hold one to three; the design session will see them as whole articles. **Re-homed:** the capture window's behaviour, to slice 8; what `sentences.json` means once the extractor changes, to slice 4; whether many marked pages mean capturing an element tree, to slice 3.
 
-### Slice 3 — Extraction design session 👀🎧
+### Slice 3 — Extraction design session 👀🎧 (_in progress_)
+
+- **Plan:** [2026-11-17-lector-phase2-slice3-extraction.md](2026-11-17-lector-phase2-slice3-extraction.md)
 
 - **Goal:** the owner has agreed what Lector reads, on whole articles from their own corpus.
 - **Introduces:** `prototypes/extraction/`: the hybrid (Readability's body aligned to the live text, a header finder, skip rules) and a review view that shows an article with what is read marked on it, failures first. The owner hears a code-heavy article read both ways. Nothing enters the app.
