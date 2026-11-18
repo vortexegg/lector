@@ -56,6 +56,7 @@ Last updated: 2026-11-17 — slices 1 and 2 done; slice 3 planned.
 - **Goal:** Lector reads what the owner decided it reads, and nothing else.
 - **Introduces:** the header finder (headline, standfirst, author, date, section label); unplaced sentences in the contract (TypeScript and Python types and an example); the skip rules from slice 3; tables; the code-block decision; the "no article" rule and its message.
 - **Tests:** fixtures for a header outside `<article>`, captions in `figure`, a table, a code block and a page with no article; the contract example both sides; the corpus against its `verdict.json` in full.
+- **From the design session:** the owner doesn't want a page that isn't an article blocked outright: a list page, search results or a forum may still be worth hearing. Decide here, with the owner, whether the message offers to read what was found anyway. The corpus's list pages (brickle-10503, 1212, 2339, 866) have "not an article" verdicts the prototype doesn't detect; their corpus tests expect that disagreement unless this slice adds a detector.
 - **Done when:** the corpus tests pass in full; in the owner's Safari a page with no article gets its message and a code-heavy article reads as decided; all gates green.
 
 ### Slice 6 — What Kokoro hears 🎧
