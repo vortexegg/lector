@@ -24,7 +24,7 @@ Branch: `phase2-slice3-extraction`, off `main` at `4fdd911`. (The repo has no re
 
 ## The prototype
 
-```
+```text
 prototypes/extraction/
   README.md          which slice it served, what it answered, how to run it, prototype vs real
   package.json       @mozilla/readability 0.6.0, esbuild 0.28.2, typescript 7.0.2
@@ -103,9 +103,18 @@ Every figure below was observed, not derived.
 
 ## Step 1: First pass (agent)
 
-- [ ] Build the prototype as above. Run `run.py` over all 129 captures. Record the run time, how many pages had no article, any alignment misses, and the count for each flag.
-- [ ] Verify the harness before showing it: the four checks above, in WebKit, on every capture. Fix the harness until they hold.
-- [ ] Report in chat: the counts, the ten most-flagged owner articles by id with their flags (no article text), and the URL to open.
+- [x] Build the prototype as above. Run `run.py` over all 129 captures. Record the run time, how many pages had no article, any alignment misses, and the count for each flag.
+- [x] Verify the harness before showing it: the four checks above, in WebKit, on every capture. Fix the harness until they hold.
+- [x] Report in chat: the counts, the ten most-flagged owner articles by id with their flags (no article text), and the URL to open.
+
+**What the first pass found (2026-11-17):**
+
+- **The run:** all 129 captures in 35 s, 6–102 ms each in WebKit. 14 have no article under the first-pass rule (fewer than 40 body words): 10 of the owner's 49 and 4 public. 45 of the owner's 49 raise at least one flag. The commonest is "the first phase read differently" (29), as expected when the extractor changes.
+- **The harness holds:** the review page rebuilds the offline run's text stream exactly on all 129. No range covers anything but its piece's text. With each site's styles loaded, 16 lines on 7 of the owner's pages are hidden that the offline run saw as visible. All 16 are unread navigation and footer items that responsive styles hide at the review window's width (the captures were taken at the owner's window width).
+- **For slice 4, alignment:** taking each piece's first occurrence after the last one derails. A short or repeated piece that also occurs further down drags every later piece past its place (549 misses on brickle-10503, 803 on public-69). An order-preserving best fit fixes it: of every piece's occurrences, the in-order, non-overlapping set covering the most text, as a weighted longest increasing subsequence over a Fenwick tree. That leaves misses on 6 pages, 4 of them small. public-69 (348 misses, much of its text repeated in hidden copies) and public-76 (40, its HTML reads back differently) are page oddities.
+- **For slice 4, invariant 4:** a `<style>` element inside the article (Wikipedia's citations, on brickle-7309 and brickle-11218) puts its rules in the range's `toString()`, though none of it shows. The sentence text, which skips `style`, then can't equal the range's text. The invariant's check has to leave out `script` and `style` contents too.
+- **For slice 4, hidden text:** Readability judges visibility only by inline style and the `hidden` and `aria-hidden` attributes. It returns text the page hides on 33 captures (from 1 word to 2,754 on brickle-7134). The prototype reads only visible text, and counts the rest.
+- **The captures predate slice 2's display marks.** 128 of the 129 captures were taken before commit `8fab2dd` added `data-lector-display`: the owner's 48 at 16:00 UTC on 2026-11-17 and the public 80 on 2026-11-14. Only brickle-8188 has them. A replay of the others can hide an element that the page's own `<style>` hides and a later sheet showed. Every replay test passed with these captures, so the first phase's extractor reads the same either way. Whether to retake them is a question for the owner.
 
 ## Step 2: First look (owner, with the agent)
 
