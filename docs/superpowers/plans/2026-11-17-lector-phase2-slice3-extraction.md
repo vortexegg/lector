@@ -189,8 +189,9 @@ Each came from the owner's report on a page, checked against the capture, then r
 
 ## Step 4: Code blocks, by ear (owner)
 
-- [ ] The owner runs `listen.py brickle-12142` three times (`--code read`, `--code skip`, `--code announce`). The agent puts each command in chat with what they'll hear.
-- [ ] The owner decides. The prototype adopts the decision, so verdicts reflect it.
+- [x] The owner runs `listen.py brickle-12142` three times (`--code read`, `--code skip`, `--code announce`). The agent puts each command in chat with what they'll hear.
+- [x] The owner decides. The prototype adopts the decision, so verdicts reflect it.
+- **Code is read as written (owner, 2026-11-22),** after hearing brickle-12142 read, skipped and announced. The prototype already read code, so nothing changed: the one verdict holding code (12142) has all 11 blocks, and the public pages with code (public-40, 41, 61, 67, 69, 73, 76) read theirs.
 
 ## Step 5: Verdicts (owner)
 
