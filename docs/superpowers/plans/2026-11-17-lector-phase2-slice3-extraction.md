@@ -126,10 +126,10 @@ Every figure below was observed, not derived.
 
 ## Step 3: Rules, failures first (owner and agent, iterating)
 
-- [ ] The owner works down the flagged articles and says what's wrong in their own words. The agent turns each into a named rule (or a header-finder change), reruns, and reports which articles changed, so a rule's reach is seen before it's kept.
-- [ ] Settle the "no article" rule on the pages flagged as having none or too little.
-- [ ] Settle the header finder's rules for standfirst, byline, date and section label.
-- [ ] The owner batches notes as they like. The agent holds its reply until they say they're done.
+- [x] The owner works down the flagged articles and says what's wrong in their own words. The agent turns each into a named rule (or a header-finder change), reruns, and reports which articles changed, so a rule's reach is seen before it's kept.
+- [x] Settle the "no article" rule on the pages flagged as having none or too little.
+- [x] Settle the header finder's rules for standfirst, byline, date and section label.
+- [x] The owner batches notes as they like. The agent holds its reply until they say they're done.
 
 ### What step 3 has settled so far (2026-11-18)
 
