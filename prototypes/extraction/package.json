@@ -1,0 +1,12 @@
+{
+  "name": "lector-extraction-prototype",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p . && esbuild extract.ts --bundle --format=iife --target=es2024 --outfile=build/extract.js && esbuild review.ts --bundle --format=iife --target=es2024 --outfile=build/review.js"
+  },
+  "devDependencies": {
+    "@mozilla/readability": "0.6.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}

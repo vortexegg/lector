@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Highlight probe: text in flex and grid boxes</title>
+<style>
+  body { font: 18px/1.6 -apple-system, system-ui, sans-serif; margin: 32px; }
+  .row { margin: 14px 0; }
+  .label { font: 13px -apple-system, system-ui, sans-serif; color: #555; }
+  ::highlight(probe) { background-color: rgba(255, 196, 0, 0.55); color: black; }
+</style></head>
+<body>
+<h1>Which lines are amber?</h1>
+<div class="row"><div class="label">A. text directly in a block</div><div id="a">Jul 13, 2023 9:00 AM</div></div>
+<div class="row"><div class="label">B. text directly in a flex box</div><div id="b" style="display: flex">Jul 13, 2023 9:00 AM</div></div>
+<div class="row"><div class="label">C. text in a span inside a flex box</div><div style="display: flex"><span id="c">Jul 13, 2023 9:00 AM</span></div></div>
+<div class="row"><div class="label">D. text directly in a grid box</div><div id="d" style="display: grid">Jul 13, 2023 9:00 AM</div></div>
+<div class="row"><div class="label">E. text directly in an inline-flex box</div><span id="e" style="display: inline-flex">Jul 13, 2023 9:00 AM</span></div>
+<div class="row"><div class="label">F. a &lt;time&gt; that is a flex box (as on brickle-6157)</div><time id="f" style="display: flex">Jul 13, 2023 9:00 AM</time></div>
+<script>
+  const h = new Highlight();
+  for (const id of "abcdef") {
+    const r = document.createRange();
+    r.selectNodeContents(document.getElementById(id).firstChild);
+    h.add(r);
+  }
+  CSS.highlights.set("probe", h);
+</script>
+</body></html>
