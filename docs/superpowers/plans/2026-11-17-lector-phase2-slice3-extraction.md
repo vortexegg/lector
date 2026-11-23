@@ -195,8 +195,9 @@ Each came from the owner's report on a page, checked against the capture, then r
 
 ## Step 5: Verdicts (owner)
 
-- [ ] The owner accepts or corrects each of their 49 articles. The sidebar counts verdicts done, and the disagreement flag shows any article a later rule change moves.
-- [ ] The owner looks at the public set's flagged failures. Anything that changes a rule is rerun against the verdicts already given.
+- [x] The owner accepts or corrects each of their 49 articles. The sidebar counts verdicts done, and the disagreement flag shows any article a later rule change moves.
+- [x] The owner looks at the public set's flagged failures. Anything that changes a rule is rerun against the verdicts already given.
+- **Closed on the owner's say-so (2026-11-22).** All 48 owner captures have a `verdict.json` (brickle-991, the 49th, was a duplicate; D1). The prototype agrees with 35. The other 13 are named exceptions: 11 pages that aren't articles, which the prototype reads as Readability finds them (K1; slice 5 decides the message), brickle-7134 (an Internet Archive book, kept as saved: the owner marked the book's text and none of the archive's details, and wasn't sure what is right there), and brickle-9594 (Amazon, pinned in the roadmap). The verdicts the owner reviewed through the rule rounds count as accepted; there is no separate pass over all 48. Of the public set's flagged failures, kottke's site blurbs and WIRED's sign-up wall went to the roadmap's extraction gaps rather than into the session, the New Yorker's tabbed Q&A was already there, and NPR's photo story reads little under CAP2, which the owner kept.
 
 ## Step 6: Close out (agent, then owner)
 
@@ -209,7 +210,7 @@ Each came from the owner's report on a page, checked against the capture, then r
 
 ## Done when
 
-The owner has reviewed the flagged failures and heard brickle-12142 read three ways; the skip rules, the code-block decision, the "no article" rule and the header finder's rules are in the index's Result note and the spec; all 49 owner captures have a `verdict.json` the prototype agrees with; the prototype and its README are committed; the gates pass unchanged.
+The owner has reviewed the flagged failures and heard brickle-12142 read three ways; the skip rules, the code-block decision, the "no article" rule and the header finder's rules are in the index's Result note and the spec; all 48 owner captures have a `verdict.json`, which the prototype agrees with except for the 13 named in Step 5; the prototype and its README are committed; the gates pass unchanged. (Revised 2026-11-22 with the owner: the plan was written for 49 captures and for agreement with every verdict.)
 
 ## Self-review
 
