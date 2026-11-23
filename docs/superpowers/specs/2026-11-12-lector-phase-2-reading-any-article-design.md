@@ -1,6 +1,6 @@
 # Lector Phase 2 — Reading any article
 
-Status: design agreed 2026-11-12 (brainstormed through `start-phase`); slice index at [../plans/2026-11-12-lector-phase2-slices.md](../plans/2026-11-12-lector-phase2-slices.md).
+Status: design agreed 2026-11-12 (brainstormed through `start-phase`); what gets read settled in the extraction design session, 2026-11-22; slice index at [../plans/2026-11-12-lector-phase2-slices.md](../plans/2026-11-12-lector-phase2-slices.md).
 
 Companion documents: [roadmap](../../roadmap.md); [the product design](2026-11-07-lector-design.md), whose §7 and §8.1 pinned this phase's question (which extractor, judged on the owner's bookmarks); [the first phase's spec](2026-11-07-lector-phase-1-read-the-front-tab-design.md), which built the page script, the page–app contract, the bridge and the tick this phase changes, and whose invariants still hold; [AGENTS.md](../../../AGENTS.md); and the spike behind this spec, [prototypes/extraction-spike](../../../prototypes/extraction-spike/README.md).
 
@@ -50,6 +50,7 @@ Phase-specific:
   **Adopted:** Readability for the body, with Lector's own header finder and skip rules around it. The first phase's extractor fails by structure (it needs `<article>` and `<p>`), and whole platforms don't use them; Readability's failures are mostly the header, which Lector can add, and junk it keeps, which rules can remove. Two flaws in the test harness are known: emoji shifted line boundaries on about three pages, and the outline missed Readability's text in list items that hold nested lists, which made it look worse, not better. The judges were agents reading outlines, not the owner listening, and none of the pages came from the owner's bookmarks; the design session and the corpus check both.
 - **Found by the broad test, needed whatever the extractor:** a block whose own text sits around nested blocks (Dan Luu's predictions, about 4,200 words: a list item's text above its sub-list) is skipped by the first phase's extractor; tables and code blocks aren't read; and the byline and date are usually outside what any extractor treats as the article.
 - **Research: Readability's state.** `@mozilla/readability` 0.6.0 (March 2025) is the current release; it is the code behind Firefox's Reader View. Its `serializer` option returns the article element itself, its metadata includes `title`, `byline`, `publishedTime` and `excerpt`, and it judges visibility from inline style and the `hidden` and `aria-hidden` attributes only, so it gives the same answer on a capture as on the live page.
+- **The extraction design session (slice 3, 2026-11-17 to 22).** The owner judged their 48 captured bookmarks as whole pages in their own Safari, with what the prototype reads tinted on each. The prototype is Readability aligned to the live text, plus a header finder and named skip rules. Each rule was measured on all 128 captures (the owner's 48 and the public 80) before it was kept. The outcome is §5.1. All 48 have a `verdict.json`. The prototype agrees with 35. The other 13 are named: 11 pages that aren't articles and aren't detected, an Internet Archive book (brickle-7134) the owner kept as saved, and an Amazon page pinned in the roadmap. Slice 2's open question is closed: capturing an element tree isn't worth it, since 4 of the owner's captures and 6 public ones fail the HTML read-back check, and 5 of those 6 still replay the same.
 - **Research: Safari's scripting dictionary has no tab id.** Safari 27.2's `Safari.sdef` gives a tab only `source`, `URL`, `index`, `text`, `visible` and `name`. Tab identity has to rest on the reading's token, which the bridge already checks on every call.
 
 ## 4. Data model and contracts
@@ -62,11 +63,13 @@ No database and no settings file in this phase (saved settings are the on-page c
 
 **Extraction inside the page script** (the Readability slice, then the header-and-filters slice). The seam stays where the first phase put it: extraction produces blocks of live text nodes, and everything after it (sentences, ranges, the highlight) works on blocks. What changes is how blocks are found:
 
-1. Readability runs on `document.cloneNode(true)`, with `serializer` returning the article element.
-2. The live page's text is walked once into a stream with whitespace collapsed, remembering the text node and offset behind each character. Each of Readability's leaf blocks is searched for in order from where the last was found; each match becomes a block of live text nodes. A block holding nested blocks contributes its own text as well.
-3. The header finder looks for Readability's `title`, and the standfirst, author, date and section label the design session settles on, in the live page's text near the top of the article. A header item that isn't visible on the page is read without a highlight (see *Unplaced sentences* below).
-4. The skip rules from the design session remove what the owner doesn't want read.
-5. When there is no article (Readability returns nothing, or the rules the design session sets for "too little text" say so), `init` answers with no sentences, which `lector read` already turns into a one-line message.
+1. Readability runs on `document.cloneNode(true)`, with `serializer` returning the article element. Before it runs, each element of the clone is numbered (`data-lector-origin`, its index among the page's elements), so a block can be traced back to its live element. Only the clone carries the number.
+2. The live page's text is walked once into a stream with whitespace collapsed, remembering the text node and offset behind each character. Each of Readability's leaf blocks is placed in the *visible* text by an order-preserving best fit, not by first occurrence. Of every block's occurrences, the fit takes the in-order, non-overlapping set that covers the most text, as a weighted longest increasing subsequence. Taking each block's first occurrence after the last one let a short or repeated block drag every later one past its place (549 misses on one Goodreads page). Each match becomes a block of live text nodes. A block holding nested blocks contributes its own text as well. A block still unplaced is looked for in the hidden text between its placed neighbours; found there, it is placed but not read. Readability returns hidden text on 33 captures, since it judges visibility only by inline style and attributes. A block still unplaced because Readability cut something out of it is read as the whole of its live element. Readability deletes any element whose class says "comment", which took Wikipedia's pronunciation out of an opening paragraph. That holds only when the element holds no other block, is visible, lies between its neighbours, shows the block's words in order and holds no math. Two more steps finish the body:
+   - When Readability's choice holds no prose and the page's description shows on the page, the description is read where it shows instead. Readability doesn't score a `<blockquote>`, so it took arXiv's metadata table over the abstract.
+   - Headings Readability drops are read, and so are later containers that continue the body (see §5.1).
+3. The header finder looks for Readability's `title`, and the standfirst, author, date and section label, in the live page's text near the top of the article (rules in §5.1). A header item that isn't visible on the page is read without a highlight (see *Unplaced sentences* below).
+4. The skip rules remove what the owner doesn't want read (§5.1). Each is named, so a test or a flag can say which rule skipped a block.
+5. When there is no article, `init` answers with no sentences, which `lector read` already turns into a one-line message. That is when Readability returns nothing, or the page is a bot check, is gated, or has too little body (§5.1).
 
 **Unplaced sentences** (the header-and-filters slice). A sentence can now be read with nothing on the page to highlight, such as an author name that appears only in the page's metadata. The contract's sentence gains a way to say so. The exact shape is that slice's (for example an optional field on `PageSentence`), with its contract example and both sides' types updated; `tick` with `cur` on an unplaced sentence empties the highlight.
 
@@ -107,8 +110,54 @@ The first phase's invariants 1–8 (its spec §4.2) all still hold. This phase c
 
 - **Read:** the headline, the standfirst, the author's name, the date and the section label; the body, with the headings, lists and block quotes inside it; tables.
 - **Not read:** image captions and photo credits; "most viewed", related and recommended lists; newsletter sign-ups, subscribe pitches and other calls to action; site boilerplate (navigation, footers, cookie notices, "From Wikipedia, the free encyclopedia"); teasers for other articles.
-- **Settled in the design session, by example:** code blocks (the owner hears a code-heavy article read both ways), and every case the owner's rules above don't decide, found as failures on whole articles.
+- **Settled in the design session, by example:** code blocks (the owner hears a code-heavy article read both ways), and every case the owner's rules above don't decide, found as failures on whole articles. The outcome is below; the prototype ([prototypes/extraction](../../../prototypes/extraction/README.md)) holds the rules as code, and the session plan records each one's reach and the page that made it necessary.
 - **No article:** a page with nothing that counts as an article (a product page, a paywall stub with no text) gets a one-line message and no reading. A paywall stub with a few paragraphs is read as far as it goes.
+
+**The test behind every rule** (owner, 2026-11-19). Is the text solidly the article, possibly the article, or solidly page structure or information about the article? The middle kind is read: author bios and acknowledgements. The article's opening (headline, standfirst, byline, date) is read too, though the byline and date are information about it, because it tells the listener what they're about to hear. Comments aren't the article or page structure but other people's writing, and are skipped. And the real goal is a body of text worth hearing, not an article as such. A store or conference page that holds one is read (brickle-9594, 9693).
+
+**What is read, as settled (2026-11-17 to 22):**
+
+- **Code is read as written.** The owner heard brickle-12142 with code read, skipped and announced as "Code block.", and chose read.
+- **Headings Readability drops are read as body.** Readability drops them in three ways: an element whose class says "header", a heading boxed with a link (Wikipedia's "[edit]"), and a first heading it takes for a repeat of the title. Such a heading is read when it lies inside the element holding every read block and no more than 3 unread words come between it and the next read block. It isn't read when it is mostly link text, is the page's first visible `<h1>`, or repeats the title.
+- **A body split over several containers is read whole.** Later visible containers with the tag and class of the one holding most read blocks are read too. That requires paragraphs of 12 or more words holding 40 or more words between them, no repeated text, and no comments, related links, navigation or footer.
+- **The headline** is a line matching Readability's `title` just above the body, or among Readability's first four blocks, or among the lines up to the body's first prose. A match ignores quote marks. Failing those it is the nearest `<h1>` above the body, or the body's first block when that is an `<h1>`: a page whose title names only the site ("AoIR 2025 |"). Failing all of these, the title is read without a highlight. Paul Graham's essays show their title only as an image.
+- **The standfirst** is a block named like one (`dek`, `standfirst`, `subtitle`, `summary` and so on), or a sentence of 3 to 40 words on the line right after the headline.
+- **The byline** is the line most surely an author's, ranked in this order:
+  - a line that starts "By", is named as an author, or is mostly Readability's byline;
+  - then a line inside a box named for the author;
+  - never a control's label ("Share", "Follow").
+
+  It is the whole author box, up to four levels and 160 characters with no date or control, joined with spaces. It takes in a "By" that sits in an element of its own. When no byline is found near the headline, a "By" line inside the article is read where it stands. Otherwise Readability's byline is read with the header, without a highlight.
+- **The date** is a `<time>` element on a header line, or else a date-shaped run of text on one (a day may be a range, "15–18 October 2025"). When none is found, Readability's `publishedTime` is read without a highlight, as "November 12, 2026". When the byline and date aren't found between the headline and the body, they are looked for in the four lines above the headline, and read after it.
+- **A section label** is found (a short line above the headline, in a link or named like a kicker) so it isn't taken for the headline, but it **isn't read**. Short lines above the headline that the finder misses stay read ("Fake Friends").
+- **Text under a wall is read** when the whole article is in the page and only a box covers it.
+
+**What is skipped**, each by a named rule:
+
+- **caption:** text in `figure` or `figcaption`, or named as a caption or credit. A listener can't see the picture, and Lector isn't an accessibility tool yet (CAP2).
+- **related:** blocks named as related, recommended, most read or read next.
+- **infobox:** a table named as an infobox, Wikipedia's facts box. Tables only, because ModDB names its description box that way.
+- **call to action:** blocks named for newsletters, subscribing, sign-ups, promos, donations or membership. Not `subscriber` or a bare `paywall`, which sites put on the article's own paragraphs. Also short text that opens like a call to action ("Subscribe", "Sign up", "Support us"…), and a paragraph under 200 characters whose link opens that way ("Want the best of VICE News…? Sign up here.").
+- **share:** share and social blocks.
+- **contents:** a table of contents (four or more links, at least 80% of them jumping within the page, nearly all its text link text).
+- **breadcrumbs:** named or marked as schema.org's `BreadcrumbList`.
+- **boilerplate:** `nav`, `footer`, `aside` and their roles, and "From Wikipedia, the free encyclopedia".
+- **section label**, as above.
+- **Sections after the article**, from a heading to the next heading of the same or a higher level, or the end of the element around the heading. A heading here is an h1 to h6, a paragraph of bold text, or one of these names opening its block. The kinds:
+  - **references:** "References", "Bibliography", "Works cited", "Endnotes" and their kin. Also anything inside an element named as a reference list, judged by a heading's class but not its id, since its id is made from its own words ("Partial_bibliography").
+  - **back matter:** a journal's funding, ethics, competing interests, author contributions, rights, "about this article", citation and "cite this article" (JS2). Acknowledgements and "Data availability" are read (AK1).
+  - **related links:** "See also", "Further reading", "Related content". These end where prose starts again.
+  - **comments:** "Comments", "N comments", "Responses". Skipped everywhere.
+  - **author sections:** "About the author" and the like. Skipped only when under 60% of their words are prose, so names and addresses are skipped and bios are read (A2).
+- **Publication details** (a journal's volume and issue block, a book's ISBN block) stay unread; Readability leaves them out.
+
+**No article** (`init` answers with no sentences and a reason):
+
+- **A bot check or block page:** 150 visible words or fewer, with a block page's title ("Just a moment…", "Access denied", a bare host name) or text ("enable JavaScript", "verify you are human").
+- **Behind a subscriber gate:** a shown element named as a gate renders under a quarter of the text it holds and holds back at least 100 words.
+- **A wall over a teaser:** under 300 body words, and a shown element named as a wall holds 200 words or fewer saying the reader can't go on.
+- **A body under 40 words.**
+- **Not detected:** list pages, search results, forums, and store and landing pages. Nothing in their metadata says so reliably, and the owner doesn't want them blocked outright, so they are read as Readability finds them. Slice 5 decides their message (K1).
 
 ### 5.2 What Kokoro hears
 
@@ -147,7 +196,17 @@ Under `uv run pytest`, as in the first phase; nothing touches the owner's Safari
 - **To the on-page controls phase** (new): the popover with Stop reading, progress, transport, the speed slider and the voice menu (which owns the voice list `--voice` lacks); the word highlight, using this phase's clean-up map and the output-latency correction of `position_s`; follow along; ⌥-click to jump; starting at the selection; saved settings and where "when changes apply" lives; the debug panel, or a `--debug` flag in its place; amending the first phase's invariant 7 so the popover's one host element is allowed; whether read-ahead around a jump target is worth building.
 - **To the menu bar phase:** unchanged from the roadmap.
 - **To the security review thread:** the page's JavaScript can see `window.__lector` and dispatch synthetic key events (an `isTrusted` check is cheap); the corpus captures are personal data held on disk.
-- **To a new roadmap thread, "extraction gaps seen in use":** article text inside iframes and inside shadow DOM (neither is captured or read this phase), interactive features like the New Yorker Q&A, and math-heavy pages where Readability drops paragraphs. Each is picked up if daily use shows it matters.
+- **To a new roadmap thread, "extraction gaps seen in use":** article text inside iframes and inside shadow DOM (neither is captured or read this phase), interactive features like the New Yorker Q&A, and math-heavy pages where Readability drops paragraphs. Each is picked up if daily use shows it matters. The design session added:
+  - forum threads (Readability keeps only the last post);
+  - store pages (ratings, product details and text behind a collapsed "Read more" box);
+  - kottke.org's site blurbs read as body;
+  - WIRED's sign-up wall, which isn't detected;
+  - photo stories, which read little with captions skipped;
+  - math. A paragraph Readability cut that holds math isn't recovered, since MathJax's hidden screen-reader copy would read every formula twice.
+- **To the roadmap, as a possible setting:** whether author bios are read. The owner reads them and noted another listener might not.
+- **From the design session to slice 4:** the range check (invariant 4) leaves out `script` and `style` contents, because a `<style>` inside Wikipedia's article shows in a range's `toString()`. Whether `sentences.json` is retaken, since the first phase's extractor it records is replaced.
+- **From the design session to slice 5:** the message for a page that isn't an article but isn't detected, and whether it offers to read anyway; reading tables row by row (the prototype reads cells in order).
+- **To the next slice that touches `scripts/capture_corpus.py`:** refuse a capture still at `about:blank`, as one retake saved twice.
 - **Decided against:** the first phase's extractor as the body extractor (it misses whole platforms); mapping Readability's output by node identity (it breaks on Readability's retry and its new paragraphs); plain `outerHTML` captures (not faithful without the page's CSS); fetching pages with a script for the owner's corpus (it misses logged-in and paywalled pages and doesn't match what Safari shows, design §7); asking the owner to rule on extraction from snippets rather than whole articles.
 
 ## 8. Exit criteria
@@ -165,7 +224,7 @@ Under `uv run pytest`, as in the first phase; nothing touches the owner's Safari
 
 - **The modules-and-esbuild slice (settled):** `page/` is `extract.ts`, `sentences.ts`, `highlight.ts`, `keys.ts` and the entry `main.ts`, and only `main.ts` touches the page when it loads. `contract.d.ts` stays a global declaration. The bundle is unminified, so the injected source stays readable and keeps esbuild's module comments. The target is `es2024`, matching `tsconfig.json`; a Safari-version target waits until the syntax needs one. A footer supplies the `"ok"` completion value.
 - **The corpus-capture slice:** brickle's schema and how the sample is drawn (size, spread across sites, recent versus old); how long to wait for a page to settle; whether the capture windows can open behind the owner's work; the public script's sample and how it avoids paywalls; the replay helper shared by tests and the prototype. *Settled in that slice (2026-11-14):* the sample is as §4.1 says (brickle's library has `item` and `item_saved_date`, and no bookmark has a type to filter on); a page has settled when it is a new document, `complete`, and its text length has been unchanged for 2 s, with 20 s as the limit; the public set is the spike's 80 pages as a committed list, `scripts/public_corpus.json`; the replay helper is `replay` in `scripts/corpus.py`. Whether a capture window opens behind the owner's work is still unknown: the owner didn't see it open on their run, and no test can say.
-- **The extraction design session:** the skip rules and how each is expressed (Readability's own options, class and text patterns, position); code blocks; what counts as "no article"; the header finder's rules for standfirst, author, date and section label; the review view itself.
+- **The extraction design session (settled 2026-11-22):** the skip rules and how each is expressed (Readability's own options, class and text patterns, position); code blocks; what counts as "no article"; the header finder's rules for standfirst, author, date and section label; the review view itself. *Settled:* every rule is a class or text pattern or a position, never a Readability option, and each is named. They are listed in §5.1, with the test behind them. Code is read as written. "No article" is a bot check, a gate, a wall over a teaser, or a body under 40 words. Pages that aren't articles aren't detected but are read when they hold text worth hearing. The header finder's rules are in §5.1 too. The review view was a local page in the owner's Safari, over the capture with its site's style sheets, and it stays in the prototype. A verdict is `{id, article, read: [{role, text, at?}], notes, reviewed_at, prototype}`, with `read` in reading order and each text whitespace collapsed (the prototype's README). Capturing an element tree was considered and not adopted (§3).
 - **The Readability slice:** text normalization for alignment (non-breaking spaces, curly quotes, soft hyphens, zero-width characters); counting text in UTF-16 units throughout (the spike's harness mixed code points and UTF-16 and garbled lines after emoji); Readability's options (`charThreshold`, `maxElemsToParse`); time on very large pages.
 - **The header-and-filters slice:** the contract's shape for unplaced sentences; reading tables (row by row, cells joined how).
 - **The clean-up slice:** the rule set and the map's representation; where UTF-16 conversion happens.

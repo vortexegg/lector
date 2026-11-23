@@ -201,10 +201,10 @@ Each came from the owner's report on a page, checked against the capture, then r
 
 ## Step 6: Close out (agent, then owner)
 
-- [ ] Write the prototype's README: the slice it served, the questions it answered, how to run it, and what to consult at plan time (the alignment, the rules as code, the verdict format), versus what is throwaway (the server and the review page).
-- [ ] Write the rules into the spec (§5.1, §9 "the extraction design session", §4.1 steps 3–5) and the index's Result note: the skip rules and how each is expressed, the code-block decision, the "no article" rule, the header finder's rules, the verdict format, and the closed element-tree question. Record anything decided not to handle, each with its home (slice 4, slice 5, or the roadmap's "extraction gaps seen in use").
-- [ ] Check every owner capture has a `verdict.json` and that the prototype agrees with all of them.
-- [ ] Run the gates (nothing they cover should have changed).
+- [x] Write the prototype's README: the slice it served, the questions it answered, how to run it, and what to consult at plan time (the alignment, the rules as code, the verdict format), versus what is throwaway (the server and the review page).
+- [x] Write the rules into the spec (§5.1, §9 "the extraction design session", §4.1 steps 3–5) and the index's Result note: the skip rules and how each is expressed, the code-block decision, the "no article" rule, the header finder's rules, the verdict format, and the closed element-tree question. Record anything decided not to handle, each with its home (slice 4, slice 5, or the roadmap's "extraction gaps seen in use").
+- [x] Check every owner capture has a `verdict.json` and that the prototype agrees with all of them.
+- [x] Run the gates (nothing they cover should have changed).
 - [ ] Commit (owner): the prototype, `Add the extraction design session's prototype: the hybrid extractor, a review view and a listening script`.
 - [ ] Merge (owner): `git checkout main && git merge phase2-slice3-extraction`.
 
