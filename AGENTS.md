@@ -2,7 +2,7 @@
 
 Guidance for anyone (human or agent) collaborating on this project. Read alongside [README.md](README.md) and [docs/roadmap.md](docs/roadmap.md). `CLAUDE.md` is a symlink to this file, so every harness reads the same rules.
 
-Last reviewed: 2026-11-12
+Last reviewed: 2026-11-22
 
 ## Project at a glance
 
@@ -50,6 +50,7 @@ This is a **review-gated** collaboration, not autonomous implementation: the age
 ## Collaboration cadence
 
 - **The owner batches review feedback.** When they say they're reviewing and accumulating notes, hold your response and don't react to interim notes. Wait until they signal they're done, then respond to everything at once.
+- **Name a page with a link the owner can open.** A capture id alone ("brickle-4006", "public-46") doesn't let the owner look. Give the review view's link (`http://127.0.0.1:8765/#<id>`) for a captured page and the page's own URL for one outside the harness, in tables too.
 - **Critique proactively; don't just agree.** The owner expects a genuine critical pass on any plan: gaps, inconsistencies, improvements, and challenges to decisions, including the tech stack. When a spec commits to infrastructure on an assumption made before the thing it optimizes existed, re-check the assumption once real measurements are available.
 - **Terse confirmations close everything pending.** "lg", "all clear" and similar mean "proceed", and in reply to "run X, expect Y" they mean X gave the stated expected outcome (including an expected red). One terse reply closes every pending ask in that turn. Keep verifying file state independently; don't ask the owner to re-report a command.
 - **Don't formalize trivial nits.** State a low-stakes wording deviation or process nudge plainly; save structured questions for decisions that change what happens next.
