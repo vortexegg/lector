@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 2 (Reading any article). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-12-lector-phase-2-reading-any-article-design.md](../specs/2026-11-12-lector-phase-2-reading-any-article-design.md).
 
-Last updated: 2026-11-22 — slices 1, 2 and 3 done; slice 4 next.
+Last updated: 2026-11-23 — slices 1, 2 and 3 done; slice 4 planned.
 
 ## Conventions
 
@@ -54,6 +54,8 @@ Last updated: 2026-11-22 — slices 1, 2 and 3 done; slice 4 next.
   **Verdicts:** all 48 have a `verdict.json` (brickle-991, the plan's 49th, was a duplicate of 12291). The prototype agrees with 35. The 13 exceptions are 11 undetected non-articles (slice 5), brickle-7134 (an Internet Archive book, kept as saved) and brickle-9594 (Amazon, pinned in the roadmap). The element-tree question is closed: not worth it. **Gates** (nothing they cover was touched): 392 passed and 1 skipped, one fewer than on `main` because brickle-991's capture was removed; ruff clean; 65 files formatted, the plan's 64 plus the slice plan itself; basedpyright 0 errors; tsc clean; Biome 11 files. **Deviations from the plan:** steps 3 and 5 merged, with the owner correcting each article in the panel; the review page had to unlock scroll, re-enable disabled buttons and hide pop-ups before pages could be judged. **Re-homed:** to slice 4, invariant 4's check leaving out `script` and `style`, and whether `sentences.json` is retaken; to slice 5, the message for undetected non-articles and tables row by row; to the next slice that touches `scripts/capture_corpus.py`, refusing an `about:blank` capture; to the roadmap's extraction gaps, forum threads, store pages and text behind "Read more", kottke's site blurbs, WIRED's sign-up wall, photo stories and math; to the roadmap as a possible setting, whether bios are read.
 
 ### Slice 4 — Readability in the page script
+
+- **Plan:** [2026-11-23-lector-phase2-slice4-readability.md](2026-11-23-lector-phase2-slice4-readability.md)
 
 - **Goal:** the article's body comes from Readability, aligned to the live page, on every fixture and corpus article.
 - **Introduces:** the `@mozilla/readability` dependency, bundled; extraction by Readability on a clone; the live text stream and in-order alignment (spec §4.1, steps 1–2); blocks with their own text around nested blocks; text separated by `<br>`. The first phase's extractor is removed.
