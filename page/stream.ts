@@ -79,3 +79,19 @@ export function visibleText(stream: Stream, visible: (element: Element | null) =
   }
   return { text: chars.join(""), map };
 }
+
+/** The stream span [start, end) of an element's text, without its outer spaces, or null when
+ * it holds none. */
+export function spanOf(stream: Stream, element: Element): [number, number] | null {
+  let first = -1;
+  let end = -1;
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    for (const index of stream.indexes.get(node as Text) ?? []) {
+      if (index < 0 || stream.text[index] === " ") continue;
+      if (first < 0) first = index;
+      end = index + 1;
+    }
+  }
+  return first < 0 ? null : [first, end];
+}

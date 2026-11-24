@@ -230,6 +230,32 @@ def test_a_page_with_no_text_answers_no_sentences(page: Page) -> None:
     assert init(page)["sentences"] == []
 
 
+def test_a_paragraph_readability_cut_into_is_read_whole_from_the_page(page: Page) -> None:
+    """Readability deletes any element whose class says "comment", which took Wikipedia's
+    pronunciation out of an opening paragraph."""
+    open_fixture(page, "cut.html")
+    inject(page)
+    assert paragraphs(init(page))[0] == (
+        "Ada Park (say AY-da) is a botanist who has spent thirty years bringing old orchards"
+        " back into fruit."
+    )
+
+
+def test_a_cut_paragraph_holding_math_is_not_read(page: Page) -> None:
+    """Rendered math comes with a hidden copy for screen readers, so both would be read."""
+    open_fixture(page, "cut.html")
+    inject(page)
+    assert not any(text.startswith("She measured") for text in paragraphs(init(page)))
+
+
+def test_a_cut_piece_is_not_read_across_a_piece_the_page_hides(page: Page) -> None:
+    """The reference's own text, cut into, would be read from its list item, but the list item
+    also holds a note the page hides, which Readability kept as a piece of its own."""
+    open_fixture(page, "cut.html")
+    inject(page)
+    assert not any(text.startswith("Park, A.") for text in paragraphs(init(page)))
+
+
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
     page.set_content(
         "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "

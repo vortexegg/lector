@@ -5,7 +5,15 @@
 
 import { Readability } from "@mozilla/readability";
 import { align } from "./align";
-import { buildStream, collapse, type Shown, visibility, visibleText } from "./stream";
+import {
+  buildStream,
+  collapse,
+  type Shown,
+  type Stream,
+  spanOf,
+  visibility,
+  visibleText,
+} from "./stream";
 
 /** A block's text as the page shows it, whitespace collapsed, and the text node and offset
  * behind each of its characters. */
@@ -15,11 +23,14 @@ export interface Block {
   offsets: number[];
 }
 
-/** A piece of the body: its span [start, end) in the page's text stream, and its text. */
+/** A piece of the body: its span [start, end) in the page's text stream, and its text. A
+ * hidden piece is found only in text the page doesn't show: it holds its place among the
+ * others but isn't read. */
 interface Piece {
   start: number;
   end: number;
   text: string;
+  hidden?: boolean;
 }
 
 /** A run of text in one block of an article, and the element holding it. */
@@ -27,6 +38,8 @@ interface Run {
   text: string;
   element: Element;
 }
+
+type Visible = (element: Element | null) => boolean;
 
 // Elements that start a block of their own, so the text either side of one is two pieces.
 const BLOCK = new Set(
@@ -37,6 +50,12 @@ const BLOCK = new Set(
   ).split(" "),
 );
 const SILENT = new Set(["script", "style", "noscript", "template"]);
+// Rendered math: MathJax, KaTeX and MathML.
+const MATH = "math, .MathJax, .MathJax_CHTML, mjx-container, .katex";
+// Numbers each element of the copy Readability reads with its place among the page's elements.
+const ORIGIN = "data-lector-origin";
+
+const tokens = (text: string): string[] => text.match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** Each run of text in one block, so a block's own text around nested blocks (a list item's
  * text above its sub-list) is a piece of its own, and a `<br>` ends one. */
@@ -89,11 +108,13 @@ function shownSpan(shown: Shown, start: number, end: number): [number, number] {
   return [from, to];
 }
 
-/** Readability's article, read from a copy of the page, or null when it finds none. */
+/** Readability's article, read from a copy of the page whose elements are numbered with their
+ * place among the page's, or null when it finds none. */
 function readArticle() {
-  return new Readability<Element>(document.cloneNode(true) as Document, {
-    serializer: (node) => node as Element,
-  }).parse();
+  const copy = document.cloneNode(true) as Document;
+  let n = 0;
+  for (const element of copy.getElementsByTagName("*")) element.setAttribute(ORIGIN, String(n++));
+  return new Readability<Element>(copy, { serializer: (node) => node as Element }).parse();
 }
 
 /** The article's body as blocks, in page order. */
@@ -102,7 +123,8 @@ export function extract(): Block[] {
   const article = readArticle();
   if (article?.content == null) return [];
   const stream = buildStream(document.body);
-  const shown = visibleText(stream, visibility());
+  const visible = visibility();
+  const shown = visibleText(stream, visible);
   const found = runs(article.content);
   const pieces: (Piece | null)[] = align(
     found.map((run) => run.text),
@@ -112,9 +134,12 @@ export function extract(): Block[] {
     const { text } = found[i];
     return { start: shown.map[at], end: shown.map[at + text.length - 1] + 1, text };
   });
+  placeHidden(found, pieces, stream);
+  recoverCut(found, pieces, shown, stream, visible);
   const body = pieces.filter((piece) => piece !== null);
   const blocks: Block[] = [];
   for (const piece of body) {
+    if (piece.hidden) continue;
     const [from, to] = shownSpan(shown, piece.start, piece.end);
     if (from === to) continue;
     const at = shown.map.slice(from, to);
@@ -125,4 +150,63 @@ export function extract(): Block[] {
     });
   }
   return blocks;
+}
+
+/** Where the nearest placed pieces before and after piece i end and start. */
+function between(pieces: (Piece | null)[], i: number, length: number): [number, number] {
+  const after = pieces.slice(0, i).findLast((piece) => piece !== null)?.end ?? 0;
+  const before = pieces.slice(i + 1).find((piece) => piece !== null)?.start ?? length;
+  return [after, before];
+}
+
+/** A piece not found in what the page shows is looked for in its hidden text, between its
+ * placed neighbours, since Readability judges visibility only by inline style and attributes.
+ * Found there, it holds its place, so the pieces either side of it can't be recovered across
+ * it, but it isn't read. */
+function placeHidden(found: Run[], pieces: (Piece | null)[], stream: Stream): void {
+  pieces.forEach((piece, i) => {
+    if (piece !== null) return;
+    const { text } = found[i];
+    const [after, before] = between(pieces, i, stream.text.length);
+    const at = stream.text.indexOf(text, after);
+    if (at >= 0 && at + text.length <= before) {
+      pieces[i] = { start: at, end: at + text.length, text, hidden: true };
+    }
+  });
+}
+
+/** A piece still unplaced because Readability cut something out of it (it deletes any element
+ * whose class says "comment", which took Wikipedia's pronunciation out of an opening
+ * paragraph) is read as the whole of its element on the live page. That holds only when the
+ * element holds no other piece, shows, lies between the piece's placed neighbours, shows the
+ * piece's words in order, and holds no math, whose rendered copy and hidden copy for screen
+ * readers would both be read. */
+function recoverCut(
+  found: Run[],
+  pieces: (Piece | null)[],
+  shown: Shown,
+  stream: Stream,
+  visible: Visible,
+): void {
+  const live = document.getElementsByTagName("*");
+  pieces.forEach((piece, i) => {
+    if (piece !== null) return;
+    const element = found[i].element;
+    const origin = element.getAttribute(ORIGIN);
+    if (origin === null || found.some((run, j) => j !== i && run.element === element)) return;
+    const counterpart = live[Number(origin)];
+    if (counterpart === undefined || counterpart.querySelector(MATH) !== null) return;
+    const span = visible(counterpart) ? spanOf(stream, counterpart) : null;
+    if (span === null) return;
+    const [after, before] = between(pieces, i, stream.text.length);
+    if (span[0] < after || span[1] > before) return;
+    const [from, to] = shownSpan(shown, span[0], span[1]);
+    const text = shown.text.slice(from, to);
+    const wanted = tokens(found[i].text);
+    let k = 0;
+    for (const word of tokens(text)) if (k < wanted.length && word === wanted[k]) k++;
+    if (wanted.length > 0 && k === wanted.length) {
+      pieces[i] = { start: span[0], end: span[1], text };
+    }
+  });
 }
