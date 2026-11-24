@@ -1695,12 +1695,12 @@ Expected: `436 passed, 1 xfailed, 3 warnings`; ruff `All checks passed!`; `67 fi
 
 ## Task 7: Close out the slice
 
-- [ ] **Review the slice's diffs end to end** (agent), against spec §4.1 steps 1–2 and the Slice 4 entry, and sweep this plan and the spec for anything deferred without a home.
-- [ ] **The smoke script in real Safari** (owner says when): `uv run python scripts/smoke_safari.py`. It opens its own window on the article fixture, checks `init` against the new contract example, a tick and `destroy`, and closes the window. Expected: "Smoke test passed." It is the first run of Readability and the alignment in Safari itself.
-- [ ] **Amend the spec** (agent): §4.1 step 2, pieces placed in the visible text but kept as stream spans, a hidden piece bounding its neighbours; §4.1's corpus, `sentences.json` no longer compared; §4.2 invariant 3, the text with whitespace collapsed, and invariant 4, the range check leaving out `script`, `style`, `noscript` and `template`; §7, this slice's deferrals marked done and the footnote join homed to slice 6, the capture scripts' `sentences.json` to the next slice touching them; §9's Readability-slice questions settled (no normalization but whitespace, UTF-16 throughout, default options, the timing above).
-- [ ] **README** (agent): the *Development* section's corpus paragraph names `tests/page/test_corpus_verdicts.py` beside the replay test.
-- [ ] **AGENTS.md stack notes** (agent): a replay's layout fetches the page's web fonts and lazy images, so a request check on a replay can't isolate the page script's own; Readability keeps `<sup>`.
-- [ ] **Write the slice index's Result note and tick this plan's boxes** (agent).
+- [x] **Review the slice's diffs end to end** (agent), against spec §4.1 steps 1–2 and the Slice 4 entry, and sweep this plan and the spec for anything deferred without a home.
+- [x] **The smoke script in real Safari** (owner says when): `uv run python scripts/smoke_safari.py`. It opens its own window on the article fixture, checks `init` against the new contract example, a tick and `destroy`, and closes the window. Expected: "Smoke test passed." It is the first run of Readability and the alignment in Safari itself.
+- [x] **Amend the spec** (agent): §4.1 step 2, pieces placed in the visible text but kept as stream spans, a hidden piece bounding its neighbours; §4.1's corpus, `sentences.json` no longer compared; §4.2 invariant 3, the text with whitespace collapsed, and invariant 4, the range check leaving out `script`, `style`, `noscript` and `template`; §7, this slice's deferrals marked done and the footnote join homed to slice 6, the capture scripts' `sentences.json` to the next slice touching them; §9's Readability-slice questions settled (no normalization but whitespace, UTF-16 throughout, default options, the timing above).
+- [x] **README** (agent): the *Development* section's corpus paragraph names `tests/page/test_corpus_verdicts.py` beside the replay test.
+- [x] **AGENTS.md stack notes** (agent): a replay's layout fetches the page's web fonts and lazy images, so a request check on a replay can't isolate the page script's own; Readability keeps `<sup>`.
+- [x] **Write the slice index's Result note and tick this plan's boxes** (agent).
 - [ ] **Merge (owner):** `git checkout main && git merge phase2-slice4-readability`
 
 ## Done when
