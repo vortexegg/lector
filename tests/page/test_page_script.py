@@ -285,6 +285,21 @@ def test_a_body_split_over_containers_is_read_whole(page: Page) -> None:
     ]
 
 
+def test_headings_readability_dropped_are_read(page: Page) -> None:
+    """Substack's headings have a class saying "header", so Readability drops them. A repeat
+    of the title, a heading that is a link to another page, and one with a share bar between it
+    and the text stay unread."""
+    open_fixture(page, "headings.html")
+    inject(page)
+    assert [text[:30] for text in paragraphs(init(page))] == [
+        "Dr. Ada Park walked the rows a",
+        "Where the trees came from",
+        "Mr. Lee had planted them in 19",
+        "Most of his neighbours sold up",
+        "Russets and Bramleys, mostly, ",
+    ]
+
+
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
     page.set_content(
         "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "

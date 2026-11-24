@@ -58,6 +58,9 @@ const ORIGIN = "data-lector-origin";
 const PROSE_WORDS = 12;
 // A later container like the body's is read when its paragraphs of prose hold this many words.
 const CONTINUED_WORDS = 40;
+// A dropped heading is read when no more than this many unread words lie between it and the
+// body's next piece.
+const HEADING_GAP_WORDS = 3;
 // Names of what sits beside an article rather than in it.
 const COMMENT = /comment|repl(y|ies)|discussion|disqus/i;
 const RELATED =
@@ -82,6 +85,20 @@ function isProse(text: string): boolean {
     words(bare) >= PROSE_WORDS &&
     (/[.!?]["”’)]?$/.test(bare) || /[a-z][.!?]["”’)]? [A-Z]/.test(bare))
   );
+}
+
+/** Whether two lines of text say the same, or one starts the other, ignoring case, quote marks
+ * and closing punctuation. */
+function similar(a: string, b: string): boolean {
+  const norm = (text: string) =>
+    collapse(text)
+      .toLowerCase()
+      .replace(/['"‘’“”]/g, "")
+      .replace(/[\s.:;,!?]+$/, "");
+  const x = norm(a);
+  const y = norm(b);
+  if (x === "" || y === "") return false;
+  return x === y || (x.length > 15 && y.startsWith(x)) || (y.length > 15 && x.startsWith(y));
 }
 
 /** Whether an element sits in comments, related links, a footer or navigation. */
@@ -178,6 +195,7 @@ export function extract(): Block[] {
   let body = pieces.filter((piece) => piece !== null);
   body = describedInstead(body, shown, article.excerpt) ?? body;
   body = withContinuedBody(body, stream, visible);
+  body = withRestoredHeadings(body, shown, stream, visible, article.title);
   const blocks: Block[] = [];
   for (const piece of body) {
     if (piece.hidden) continue;
@@ -328,5 +346,67 @@ function withContinuedBody(body: Piece[], stream: Stream, visible: Visible): Pie
       added.push({ start: at, end: cursor, text: run.text });
     }
   }
+  return merged(body, added);
+}
+
+/** Readability drops some of an article's own headings: any element whose class says "header"
+ * (Substack's `header-anchor-post`), a heading boxed with a link (Wikipedia's "[edit]"), and a
+ * first heading it takes for a repeat of the title. A visible heading inside the element that
+ * holds the whole body is read when it leads into the body: no more than HEADING_GAP_WORDS
+ * shown words, other such headings aside, lie between it and the next piece. One that is
+ * mostly link text (a related article's title), the page's first h1 or a repeat of the title
+ * isn't. */
+function withRestoredHeadings(
+  body: Piece[],
+  shown: Shown,
+  stream: Stream,
+  visible: Visible,
+  title: string | null | undefined,
+): Piece[] {
+  const read = body.filter((piece) => !piece.hidden);
+  if (read.length < 2) return body;
+  let container: Element | null = stream.nodes[read[0].start].parentElement;
+  for (const piece of read) {
+    const live = stream.nodes[piece.start].parentElement;
+    while (container !== null && live !== null && !container.contains(live)) {
+      container = container.parentElement;
+    }
+  }
+  if (container === null || container === document.body || container === document.documentElement) {
+    return body;
+  }
+  // The page's first visible h1 is its title, which is read as the headline.
+  const titleHeading = [...document.body.querySelectorAll("h1")].find((h) => visible(h));
+  const candidates: Piece[] = [];
+  for (const heading of container.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
+    if (heading === titleHeading || !visible(heading) || besideArticle(heading)) continue;
+    const span = spanOf(stream, heading);
+    if (span === null || covered(body, span[0], span[1])) continue;
+    const [from, to] = shownSpan(shown, span[0], span[1]);
+    const text = shown.text.slice(from, to);
+    const linked = [...heading.querySelectorAll("a[href]")].reduce(
+      (n, a) => n + words(collapse(a.textContent ?? "")),
+      0,
+    );
+    if (linked >= 0.8 * words(text) || (title != null && similar(text, title))) continue;
+    candidates.push({ start: span[0], end: span[1], text });
+  }
+  // Shown words in the stream span [from, to) that no candidate holds.
+  const gapWords = (from: number, to: number) => {
+    const [start, end] = shownSpan(shown, from, to);
+    let n = 0;
+    let inWord = false;
+    for (let i = start; i < end; i++) {
+      if (covered(candidates, shown.map[i], shown.map[i] + 1)) continue;
+      const space = shown.text[i] === " ";
+      if (!space && !inWord) n++;
+      inWord = !space;
+    }
+    return n;
+  };
+  const added = candidates.filter((candidate) => {
+    const next = read.find((piece) => piece.start >= candidate.end);
+    return next !== undefined && gapWords(candidate.end, next.start) <= HEADING_GAP_WORDS;
+  });
   return merged(body, added);
 }
