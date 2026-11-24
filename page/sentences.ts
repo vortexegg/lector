@@ -47,24 +47,11 @@ export function locateSentences(blocks: Block[]): Located[] {
   return sentences;
 }
 
-/** The text node and offset where a block's text offset falls. An end offset that falls
- * where one node meets the next stays in the earlier node, so a range ends where its text
- * does rather than at the start of whatever follows. */
-function position(block: Block, offset: number, isEnd: boolean): [Text, number] {
-  for (let index = block.nodes.length - 1; index >= 0; index--) {
-    const { node, start } = block.nodes[index];
-    if (isEnd ? start < offset : start <= offset) {
-      return [node, Math.min(offset - start, node.data.length)];
-    }
-  }
-  return [block.nodes[0].node, 0];
-}
-
-/** The sentence's range on the page. */
+/** The sentence's range on the page: from its first character to the end of its last. */
 export function rangeOf(blocks: Block[], sentence: Located): Range {
-  const block = blocks[sentence.block];
+  const { nodes, offsets } = blocks[sentence.block];
   const range = document.createRange();
-  range.setStart(...position(block, sentence.start, false));
-  range.setEnd(...position(block, sentence.end, true));
+  range.setStart(nodes[sentence.start], offsets[sentence.start]);
+  range.setEnd(nodes[sentence.end - 1], offsets[sentence.end - 1] + 1);
   return range;
 }

@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, Request
 
 from lector.core.session import (
     ChangeSpeed,
@@ -44,6 +44,14 @@ def tick(page: Page, state: Any) -> Any:
 
 def texts(answer: Any) -> list[str]:
     return [sentence["t"] for sentence in answer["sentences"]]
+
+
+def paragraphs(answer: Any) -> list[str]:
+    """The text read, one string to a block: its sentences joined with spaces."""
+    blocks: dict[int, list[str]] = {}
+    for sentence in answer["sentences"]:
+        blocks.setdefault(sentence["p"], []).append(sentence["t"])
+    return [" ".join(sentences) for sentences in blocks.values()]
 
 
 def highlighted(page: Page) -> list[str] | None:
@@ -123,24 +131,103 @@ def test_init_on_the_article_gives_its_contract_example(page: Page) -> None:
     assert page.evaluate("window.__lector.token") == TOKEN
 
 
-@pytest.mark.parametrize(("fixture", "count"), [("article.html", 16), ("no-article.html", 6)])
+@pytest.mark.parametrize(("fixture", "count"), [("article.html", 17), ("no-article.html", 6)])
 def test_init_answers_meet_the_python_contract(page: Page, fixture: str, count: int) -> None:
     open_fixture(page, fixture)
     inject(page)
     assert len(parse_init(json.dumps(init(page)))) == count
 
 
-def test_without_an_article_the_densest_parent_is_read(page: Page) -> None:
+def test_a_page_with_no_article_element_is_read(page: Page) -> None:
     open_fixture(page, "no-article.html")
     inject(page)
     assert texts(init(page)) == [
-        "Notes on Rain",
         "Rain in the valley comes from the west.",
         "It arrives in the afternoon, mostly.",
         "Farmers here read the clouds over the ridge.",
         "A grey ridge means a wet evening.",
         "Nobody trusts the forecast on the radio.",
+        "Most read this week.",
     ]
+
+
+def test_text_split_by_line_breaks_is_read_as_paragraphs(page: Page) -> None:
+    """Paul Graham's essays are text in a table cell, split into paragraphs by <br>s."""
+    open_fixture(page, "essay.html")
+    inject(page)
+    assert paragraphs(init(page)) == [
+        "November 2026",
+        "The best time to plant a tree was twenty years ago. The second best time is now, and"
+        " most people who say so have never planted one themselves.",
+        "Start with the hole. It should be twice as wide as the roots and no deeper than they"
+        " are, because a tree planted too deep slowly drowns.",
+        "Then water it every week for a year. Nobody remembers this part, and it is the part"
+        " that decides whether the tree lives.",
+    ]
+
+
+def test_a_list_items_own_text_is_read_above_its_sub_list(page: Page) -> None:
+    open_fixture(page, "nested-list.html")
+    inject(page)
+    assert paragraphs(init(page))[1:6] == [
+        "Batteries would get cheap enough to change how houses are heated.",
+        "Right about the price, wrong about the houses.",
+        "Heat pumps did more than batteries did.",
+        "Nobody would read long articles any more.",
+        "Wrong, and you are reading one.",
+    ]
+
+
+def test_each_piece_is_placed_in_order_not_at_its_first_match(page: Page) -> None:
+    """Readability keeps a teaser the page's style sheet hides, and the page shows the same
+    words again after the article. Placing each piece at its first match after the one before
+    would put the teaser there and lose every paragraph after it."""
+    open_fixture(page, "repeated.html")
+    inject(page)
+    assert paragraphs(init(page)) == [
+        "The ferry to the island runs twice a day in summer and once a day in winter, when the"
+        " crossing can take twice as long as the timetable says.",
+        "Most of the passengers are islanders coming back from the market on the mainland,"
+        " carrying more than the ferry company allows.",
+        "The captain has run the crossing for thirty years and has never once turned back,"
+        " though he has waited out a storm at the pier more than once.",
+    ]
+
+
+def test_init_fetches_nothing(page: Page) -> None:
+    """Readability reads a copy of the page and gives lazy images their real address in it,
+    which must not load them."""
+    page.set_content(
+        "<article><p>The orchard was planted in 1961 and still bears fruit every autumn, though"
+        " nobody has pruned it for thirty years.</p>"
+        '<img src="data:," data-src="https://lector.invalid/lazy.jpg"></article>'
+    )
+    requested: list[str] = []
+
+    def record(request: Request) -> None:
+        requested.append(request.url)
+
+    page.on("request", record)
+    inject(page)
+    init(page)
+    assert requested == []
+
+
+def test_a_sentence_with_emoji_highlights_exactly_its_text(page: Page) -> None:
+    """Offsets count UTF-16 units, in which an emoji is two."""
+    page.set_content("<p>Apples 🍎 grow in the valley. Pears grow along the wall 🍐</p>")
+    inject(page)
+    sentences = texts(init(page))
+    assert sentences == ["Apples 🍎 grow in the valley.", "Pears grow along the wall 🍐"]
+    for index, text in enumerate(sentences):
+        tick(page, {"cur": index})
+        assert highlighted(page) == [text]
+
+
+def test_a_page_with_no_text_answers_no_sentences(page: Page) -> None:
+    page.set_content("<p>   </p>")
+    inject(page)
+    assert init(page)["sentences"] == []
 
 
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
@@ -159,7 +246,7 @@ def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
 def test_a_line_break_inside_a_sentence_does_not_end_it(page: Page) -> None:
     page.set_content("<p>One sentence\nover two lines. And a\u2028second.</p>")
     inject(page)
-    assert texts(init(page)) == ["One sentence\nover two lines.", "And a\u2028second."]
+    assert texts(init(page)) == ["One sentence over two lines.", "And a second."]
 
 
 def test_injecting_again_replaces_the_earlier_page(page: Page) -> None:
@@ -182,8 +269,9 @@ def test_tick_highlights_the_sentence_in_the_contract_example(page: Page) -> Non
     open_fixture(page, "article.html")
     inject(page)
     init(page)
-    tick(page, example("tick-state"))
-    assert highlighted(page) == ["She counted forty trees that still bore fruit."]
+    state = example("tick-state")
+    tick(page, state)
+    assert highlighted(page) == [example("init-answer")["sentences"][state["cur"]]["t"]]
 
 
 def test_each_sentence_highlights_exactly_its_text(page: Page) -> None:
@@ -192,15 +280,15 @@ def test_each_sentence_highlights_exactly_its_text(page: Page) -> None:
     sentences = texts(init(page))
     for index, text in enumerate(sentences):
         tick(page, {"cur": index})
-        assert highlighted(page) == [text]
+        assert [" ".join(shown.split()) for shown in highlighted(page) or []] == [text]
 
 
 def test_a_current_sentence_outside_the_article_clears_the_highlight(page: Page) -> None:
     open_fixture(page, "article.html")
     inject(page)
-    init(page)
+    count = len(init(page)["sentences"])
     tick(page, {"cur": 2})
-    tick(page, {"cur": 16})
+    tick(page, {"cur": count})
     assert highlighted(page) == []
     tick(page, {"cur": 2})
     tick(page, {"cur": -1})
@@ -212,13 +300,13 @@ def test_a_current_sentence_outside_the_article_clears_the_highlight(page: Page)
 def test_the_highlight_is_one_object_for_the_whole_reading(page: Page) -> None:
     open_fixture(page, "article.html")
     inject(page)
-    init(page)
+    first = texts(init(page))[0]
     tick(page, {"cur": 2})
     page.evaluate("() => { window.__first = CSS.highlights.get('lector-sentence'); }")
-    for cur in (5, 16, 0):
+    for cur in (5, 17, 0):
         tick(page, {"cur": cur})
     assert page.evaluate("() => CSS.highlights.get('lector-sentence') === window.__first")
-    assert highlighted(page) == ["The Quiet Orchard"]
+    assert highlighted(page) == [first]
 
 
 def test_destroy_empties_the_highlight_before_removing_it(page: Page) -> None:

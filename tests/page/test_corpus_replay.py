@@ -1,6 +1,6 @@
-"""Every capture under data/corpus/ replays offline with the sentences read on the live page,
-except one whose HTML the capture found reads back differently from the page. Skipped when
-there are no captures: data/ is gitignored, so a fresh checkout has none."""
+"""Every capture under data/corpus/ replays offline, and reading it leaves the page as it was,
+with each sentence's range showing exactly its text. Skipped when there are no captures:
+data/ is gitignored, so a fresh checkout has none."""
 
 from pathlib import Path
 
@@ -11,14 +11,36 @@ from test_page_script import init, inject
 
 CAPTURED = captures()
 
+# The text each sentence's highlight shows, whitespace collapsed, leaving out what never shows
+# however a range runs: scripts, styles, noscript and templates. Wikipedia keeps a <style>
+# inside its article.
+SHOWN = """count => {
+    const highlight = CSS.highlights.get("lector-sentence");
+    const shown = [];
+    for (let cur = 0; cur < count; cur++) {
+        window.__lector.tick({ cur });
+        shown.push([...highlight].map((range) => {
+            const copy = range.cloneContents();
+            for (const silent of copy.querySelectorAll("script, style, noscript, template")) {
+                silent.remove();
+            }
+            return copy.textContent.replace(/\\s+/g, " ").trim();
+        }).join(" "));
+    }
+    return shown;
+}"""
+
 
 @pytest.mark.skipif(not CAPTURED, reason="no captures in data/corpus")
 @pytest.mark.parametrize("directory", CAPTURED, ids=[path.name for path in CAPTURED])
-def test_a_capture_replays_with_the_sentences_read_live(page: Page, directory: Path) -> None:
+def test_reading_a_capture_leaves_it_as_it_was_and_highlights_each_sentence(
+    page: Page, directory: Path
+) -> None:
     capture = load(directory)
     replay(page, capture.url, capture.html)
+    before = page.evaluate("document.documentElement.outerHTML")
     inject(page)
-    replayed = init(page)["sentences"]
-    if capture.differs_at is not None and replayed != capture.sentences:
-        pytest.skip(f"its HTML reads back differently from {capture.differs_at}")
-    assert replayed == capture.sentences
+    sentences = [sentence["t"] for sentence in init(page)["sentences"]]
+    shown = page.evaluate(SHOWN, len(sentences))
+    assert page.evaluate("document.documentElement.outerHTML") == before
+    assert [(t, s) for t, s in zip(sentences, shown, strict=True) if t != s] == []

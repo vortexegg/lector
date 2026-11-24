@@ -1,20 +1,21 @@
 {
   "sentences": [
-    { "t": "The Quiet Orchard", "p": 0 },
-    { "t": "How an old orchard came back", "p": 1 },
-    { "t": "Dr. Ada Park walked the rows at dawn.", "p": 2 },
-    { "t": "She counted forty trees that still bore fruit.", "p": 2 },
+    { "t": "How an old orchard came back", "p": 0 },
+    { "t": "Dr. Ada Park walked the rows at dawn.", "p": 1 },
+    { "t": "She counted forty trees that still bore fruit.", "p": 1 },
+    { "t": "Share this essay.", "p": 2 },
+    { "t": "Copy the link.", "p": 2 },
     { "t": "Mr. Lee had planted them in 1961, when the valley was still farmland.", "p": 3 },
-    { "t": "Most of\n          his neighbours sold up long ago.", "p": 3 },
+    { "t": "Most of his neighbours sold up long ago.", "p": 3 },
     { "t": "The soil was tired, not dead.", "p": 4 },
     { "t": "Park said so in her first report.", "p": 4 },
-    { "t": "What grows there now", "p": 5 },
-    { "t": "Russets, which keep until spring.", "p": 6 },
-    { "t": "Bramleys for cooking.", "p": 7 },
-    { "t": "They need a long season!", "p": 7 },
+    { "t": "An apple tree in bloom.", "p": 5 },
+    { "t": "What grows there now", "p": 6 },
+    { "t": "Russets, which keep until spring.", "p": 7 },
+    { "t": "Bramleys for cooking.", "p": 8 },
+    { "t": "They need a long season!", "p": 8 },
     { "t": "Nobody plants an orchard for themselves.", "p": 9 },
     { "t": "Is that why it lasts?", "p": 10 },
-    { "t": "The first harvest filled a single crate.", "p": 11 },
-    { "t": "The second filled nine.", "p": 11 }
+    { "t": "The first harvest filled a single crate.1 The second filled nine.", "p": 11 }
   ]
 }

@@ -1,115 +1,128 @@
-// Finds the article in the live DOM: the blocks its text is read from, and the text nodes
-// behind each block's text.
+// Finds the article's body. Readability reads a copy of the page and keeps the article's text,
+// and each piece of that text is found again in what the live page shows, so it is read and
+// highlighted where it is. The live page is only read: Readability changes the document it is
+// given, so it gets a copy.
 
-/** A block's text, and where each of its text nodes starts in it. */
+import { Readability } from "@mozilla/readability";
+import { align } from "./align";
+import { buildStream, collapse, type Shown, visibility, visibleText } from "./stream";
+
+/** A block's text as the page shows it, whitespace collapsed, and the text node and offset
+ * behind each of its characters. */
 export interface Block {
   text: string;
-  nodes: { node: Text; start: number }[];
+  nodes: Text[];
+  offsets: number[];
 }
 
-// The blocks text is read from, and what disqualifies one (by ancestor, or by an
-// ancestor's class or id).
-const BLOCKS = "h1, h2, h3, h4, h5, h6, p, li, blockquote, dd";
-const SKIPPED =
-  "nav, aside, footer, form, button, figure, script, style, noscript, [aria-hidden=true], [hidden]";
-const SKIPPED_NAMES =
-  /(comment|related|share|social|newsletter|promo|subscribe|cookie|consent|banner|advert|sidebar|byline-share|paywall)/i;
-// Text inside these is never read: footnote markers, button labels, scripts and styles.
-const UNREAD = "script, style, noscript, sup, button";
-// A root with less paragraph text than this loses to the densest parent of paragraphs.
-const MIN_ROOT_TEXT = 500;
-
-function paragraphText(element: Element): number {
-  let total = 0;
-  for (const p of element.querySelectorAll("p")) total += (p.textContent ?? "").trim().length;
-  return total;
+/** A piece of the body: its span [start, end) in the page's text stream, and its text. */
+interface Piece {
+  start: number;
+  end: number;
+  text: string;
 }
 
-/** The element holding the article: the article or main element with the most paragraph
- * text, or failing that the element that directly holds the most paragraph text. */
-function findRoot(): Element {
-  let best: Element | null = null;
-  let bestText = 0;
-  for (const candidate of document.querySelectorAll("article, [role=main], main")) {
-    const text = paragraphText(candidate);
-    if (text > bestText) {
-      best = candidate;
-      bestText = text;
+/** A run of text in one block of an article, and the element holding it. */
+interface Run {
+  text: string;
+  element: Element;
+}
+
+// Elements that start a block of their own, so the text either side of one is two pieces.
+const BLOCK = new Set(
+  (
+    "address article aside blockquote caption dd details dialog div dl dt fieldset figcaption " +
+    "figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li main nav ol p pre section " +
+    "summary table tbody td tfoot th thead tr ul"
+  ).split(" "),
+);
+const SILENT = new Set(["script", "style", "noscript", "template"]);
+
+/** Each run of text in one block, so a block's own text around nested blocks (a list item's
+ * text above its sub-list) is a piece of its own, and a `<br>` ends one. */
+function runs(content: Element): Run[] {
+  const out: Run[] = [];
+  let buffer = "";
+  let owner = content;
+  const flush = () => {
+    const text = collapse(buffer);
+    if (/[\p{L}\p{N}]/u.test(text)) out.push({ text, element: owner });
+    buffer = "";
+  };
+  const walk = (element: Element, block: Element) => {
+    for (const child of element.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        if (buffer === "") owner = block;
+        buffer += (child as Text).data;
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        const tag = (child as Element).localName;
+        if (SILENT.has(tag)) continue;
+        if (tag === "br") flush();
+        else if (BLOCK.has(tag)) {
+          flush();
+          walk(child as Element, child as Element);
+          flush();
+        } else walk(child as Element, block);
+      }
     }
-  }
-  if (best !== null && bestText >= MIN_ROOT_TEXT) return best;
-  const byParent = new Map<Element, number>();
-  for (const p of document.querySelectorAll("p")) {
-    const parent = p.parentElement;
-    if (parent !== null) {
-      byParent.set(parent, (byParent.get(parent) ?? 0) + (p.textContent ?? "").trim().length);
-    }
-  }
-  let dense: Element | null = null;
-  let denseText = 0;
-  for (const [element, text] of byParent) {
-    if (text > denseText) {
-      dense = element;
-      denseText = text;
-    }
-  }
-  return dense ?? document.body;
+  };
+  walk(content, content);
+  flush();
+  return out;
 }
 
-function visible(element: Element): boolean {
-  if (element.getClientRects().length === 0) return false;
-  const style = getComputedStyle(element);
-  return style.visibility !== "hidden" && style.display !== "none";
-}
-
-function skipped(element: Element, root: Element): boolean {
-  for (
-    let at: Element | null = element;
-    at !== null && at !== root.parentElement;
-    at = at.parentElement
-  ) {
-    if (at.matches(SKIPPED)) return true;
-    const names = `${typeof at.className === "string" ? at.className : ""} ${at.id}`;
-    if (at !== root && SKIPPED_NAMES.test(names)) return true;
+/** The span [start, end) in the visible text of what shows of a stream span, without its outer
+ * spaces; empty when none of it shows. */
+function shownSpan(shown: Shown, start: number, end: number): [number, number] {
+  // The first visible character at or after the span's start.
+  let from = 0;
+  let high = shown.map.length;
+  while (from < high) {
+    const middle = (from + high) >> 1;
+    if (shown.map[middle] < start) from = middle + 1;
+    else high = middle;
   }
-  return false;
+  let to = from;
+  while (to < shown.map.length && shown.map[to] < end) to++;
+  while (from < to && shown.text[from] === " ") from++;
+  while (to > from && shown.text[to - 1] === " ") to--;
+  return [from, to];
 }
 
-function readBlock(element: Element): Block {
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
-    acceptNode: (node) =>
-      node.parentElement === null || node.parentElement.closest(UNREAD) !== null
-        ? NodeFilter.FILTER_REJECT
-        : NodeFilter.FILTER_ACCEPT,
+/** Readability's article, read from a copy of the page, or null when it finds none. */
+function readArticle() {
+  return new Readability<Element>(document.cloneNode(true) as Document, {
+    serializer: (node) => node as Element,
+  }).parse();
+}
+
+/** The article's body as blocks, in page order. */
+export function extract(): Block[] {
+  if (document.body === null) return [];
+  const article = readArticle();
+  if (article?.content == null) return [];
+  const stream = buildStream(document.body);
+  const shown = visibleText(stream, visibility());
+  const found = runs(article.content);
+  const pieces: (Piece | null)[] = align(
+    found.map((run) => run.text),
+    shown.text,
+  ).map((at, i) => {
+    if (at < 0) return null;
+    const { text } = found[i];
+    return { start: shown.map[at], end: shown.map[at + text.length - 1] + 1, text };
   });
-  const nodes: Block["nodes"] = [];
-  let text = "";
-  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    nodes.push({ node: node as Text, start: text.length });
-    text += (node as Text).data;
-  }
-  return { text, nodes };
-}
-
-/** The blocks to read, in page order: visible leaf blocks under the root, outside
- * anything skipped, led by the page's first visible h1 when the root has none. */
-function findBlocks(): Element[] {
-  const root = findRoot();
-  const blocks = [...root.querySelectorAll(BLOCKS)].filter(
-    (element) =>
-      element.querySelector(BLOCKS) === null &&
-      visible(element) &&
-      !skipped(element, root) &&
-      (element.textContent ?? "").trim().length > 1,
-  );
-  if (!blocks.some((element) => element.tagName === "H1")) {
-    const heading = [...document.querySelectorAll("h1")].find(visible);
-    if (heading !== undefined && !root.contains(heading)) blocks.unshift(heading);
+  const body = pieces.filter((piece) => piece !== null);
+  const blocks: Block[] = [];
+  for (const piece of body) {
+    const [from, to] = shownSpan(shown, piece.start, piece.end);
+    if (from === to) continue;
+    const at = shown.map.slice(from, to);
+    blocks.push({
+      text: shown.text.slice(from, to),
+      nodes: at.map((index) => stream.nodes[index]),
+      offsets: at.map((index) => stream.offsets[index]),
+    });
   }
   return blocks;
-}
-
-/** The article's blocks, in page order. */
-export function extract(): Block[] {
-  return findBlocks().map(readBlock);
 }
