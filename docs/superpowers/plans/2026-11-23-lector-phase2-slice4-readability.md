@@ -1609,7 +1609,7 @@ Expected: `405 passed, 3 warnings` (the warnings are torch's, inside the Kokoro 
 
 The corpus check D2 settled. It passes as soon as it lands, since Tasks 1–5 built what it checks; at Task 1's code it failed on 9 of the 31 (see *What was verified*).
 
-- [ ] **Step 1: Write the test** in `tests/page/test_corpus_verdicts.py` (new)
+- [x] **Step 1: Write the test** in `tests/page/test_corpus_verdicts.py` (new)
 
 ```python
 """Each of the owner's captures that they judged an article reads every piece of body their
@@ -1681,17 +1681,17 @@ def test_a_capture_reads_the_body_its_verdict_reads(page: Page, directory: Path)
     assert unread == []
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `uv run pytest tests/page/test_corpus_verdicts.py`
 Expected: `31 passed, 1 xfailed`
 
-- [ ] **Step 3: Run the gates**
+- [x] **Step 3: Run the gates**
 
 Run: the six gates.
 Expected: `436 passed, 1 xfailed, 3 warnings`; ruff `All checks passed!`; `67 files already formatted` (scratch 66, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 13 files … No fixes applied.`
 
-- [ ] **Step 4: Commit (owner)** — `Check that each of the owner's articles reads the body its verdict reads`
+- [x] **Step 4: Commit (owner)** — `Check that each of the owner's articles reads the body its verdict reads`
 
 ## Task 7: Close out the slice
 
