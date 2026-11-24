@@ -59,7 +59,7 @@ The inputs this slice's tests don't exercise that are most likely to bite in use
 
 Readability runs on a copy of the page; each run of text it keeps (a block's own text, split at `<br>` and around nested blocks) is placed in the page's visible text by the best in-order fit; and each placed piece becomes a block of live text nodes. The first phase's extractor goes. The contract example, the replay test and the capture test follow. This is the biggest task: the remaining body steps are each a small addition to it.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `tests/page/test_page_script.py` (one whole-file Write): a `paragraphs` helper; the expected counts and sentences on the article fixture follow from the contract example; the densest-parent test becomes a plain "read" test on the same fixture; the line-break test reads collapsed text; the highlight tests compare with whitespace collapsed and read their expected sentence from the example; and new tests for `<br>` paragraphs, a list item's own text, the best fit, fetching nothing, emoji and an empty page.
 
@@ -434,17 +434,17 @@ def test_reading_a_capture_leaves_it_as_it_was_and_highlights_each_sentence(
      assert tab.page is not None
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/page/test_page_script.py tests/test_corpus.py tests/safari tests/page/test_capture.py tests/page/test_corpus_replay.py`
 Expected: `67 failed, 188 passed`. Eleven are page-script, capture and bridge tests: `test_init_on_the_article_gives_its_contract_example`, `test_init_answers_meet_the_python_contract[article.html-17]`, `test_a_page_with_no_article_element_is_read`, `test_text_split_by_line_breaks_is_read_as_paragraphs`, `test_a_list_items_own_text_is_read_above_its_sub_list`, `test_each_piece_is_placed_in_order_not_at_its_first_match`, `test_a_line_break_inside_a_sentence_does_not_end_it`, `test_tick_highlights_the_sentence_in_the_contract_example`, `test_each_sentence_highlights_exactly_its_text`, `test_capturing_saves_each_page_with_what_it_read_live` and `test_start_injects_the_page_script_and_answers_its_sentences`. The other 56 are captures in the replay test, whose sentences keep the page's raw whitespace (brickle-1130) or leave out footnote markers their ranges hold (brickle-3987). The reasons: the essay reads nothing (no `<p>`), the list item's own text is missing, and every sentence text keeps the page's newlines ("Most of\n          his neighbours…"); the contract-example tests, the capture test and the bridge test see the old reading.
 
-- [ ] **Step 3: Add Readability**
+- [x] **Step 3: Add Readability**
 
 Run: `npm install --save-exact @mozilla/readability@0.6.0`
 Expected: `package.json` gains `"dependencies": { "@mozilla/readability": "0.6.0" }`, and `package-lock.json` the one package; "found 0 vulnerabilities".
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
 
 `page/stream.ts` (new): the page's text as one stream, and what of it shows.
 
@@ -767,12 +767,12 @@ export function extract(): Block[] {
  }
 ```
 
-- [ ] **Step 5: Run the gates**
+- [x] **Step 5: Run the gates**
 
 Run: the six gates.
 Expected: `399 passed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `66 files already formatted` (scratch 65, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 13 files … No fixes applied.`
 
-- [ ] **Step 6: Commit (owner)** — `Read the article's body with Readability, placed in the page's visible text by the best in-order fit`
+- [x] **Step 6: Commit (owner)** — `Read the article's body with Readability, placed in the page's visible text by the best in-order fit`
 
 ## Task 2: A paragraph Readability cut into is read from the page
 
