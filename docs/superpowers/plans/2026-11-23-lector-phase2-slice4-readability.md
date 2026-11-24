@@ -1065,7 +1065,7 @@ Expected: `402 passed, 3 warnings` (the warnings are torch's, inside the Kokoro 
 
 Readability doesn't score a `<blockquote>`, so on arXiv it took the table of subjects and citations over the abstract. When no piece it chose is prose (12 words or more, ending a sentence) and the page's description is prose and shows on the page, the description is read where it shows, instead.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tests/page/test_page_script.py`:
 
@@ -1115,12 +1115,12 @@ Readability doesn't score a `<blockquote>`, so on arXiv it took the table of sub
 </html>
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/page/test_page_script.py`
 Expected: `1 failed, 40 passed`: `test_the_description_is_read_when_readability_chose_no_prose`: it reads the table, "Subjects:" first.
 
-- [ ] **Step 3: Implement** in `page/extract.ts`
+- [x] **Step 3: Implement** in `page/extract.ts`
 
 ```diff
 --- a/page/extract.ts
@@ -1184,12 +1184,12 @@ Expected: `1 failed, 40 passed`: `test_the_description_is_read_when_readability_
 +}
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: the six gates.
 Expected: `403 passed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `66 files already formatted` (scratch 65, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 13 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)** — `Read the page's description where it shows when Readability chose no prose`
+- [x] **Step 5: Commit (owner)** — `Read the page's description where it shows when Readability chose no prose`
 
 ## Task 4: A body split over several containers is read whole
 
