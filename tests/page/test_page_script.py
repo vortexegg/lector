@@ -256,6 +256,17 @@ def test_a_cut_piece_is_not_read_across_a_piece_the_page_hides(page: Page) -> No
     assert not any(text.startswith("Park, A.") for text in paragraphs(init(page)))
 
 
+def test_the_description_is_read_when_readability_chose_no_prose(page: Page) -> None:
+    """arXiv's abstract is in a blockquote, which Readability doesn't score, so it chose the
+    table of subjects and citations instead."""
+    open_fixture(page, "described.html")
+    inject(page)
+    assert paragraphs(init(page)) == [
+        "We show that orchards planted on soil farmers call tired recover within a decade when"
+        " the trees are watered weekly in their first year."
+    ]
+
+
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
     page.set_content(
         "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "

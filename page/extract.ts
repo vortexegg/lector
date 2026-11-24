@@ -54,8 +54,23 @@ const SILENT = new Set(["script", "style", "noscript", "template"]);
 const MATH = "math, .MathJax, .MathJax_CHTML, mjx-container, .katex";
 // Numbers each element of the copy Readability reads with its place among the page's elements.
 const ORIGIN = "data-lector-origin";
+// Prose is a run of at least this many words that ends a sentence.
+const PROSE_WORDS = 12;
+
+const words = (text: string): number =>
+  text.split(" ").filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 
 const tokens = (text: string): string[] => text.match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** At least PROSE_WORDS words with a sentence ending in them, which a name, an address or a
+ * link's title lacks. A citation mark at the end doesn't count. */
+function isProse(text: string): boolean {
+  const bare = text.replace(/(\[\d+\])+$/, "");
+  return (
+    words(bare) >= PROSE_WORDS &&
+    (/[.!?]["”’)]?$/.test(bare) || /[a-z][.!?]["”’)]? [A-Z]/.test(bare))
+  );
+}
 
 /** Each run of text in one block, so a block's own text around nested blocks (a list item's
  * text above its sub-list) is a piece of its own, and a `<br>` ends one. */
@@ -136,7 +151,8 @@ export function extract(): Block[] {
   });
   placeHidden(found, pieces, stream);
   recoverCut(found, pieces, shown, stream, visible);
-  const body = pieces.filter((piece) => piece !== null);
+  let body = pieces.filter((piece) => piece !== null);
+  body = describedInstead(body, shown, article.excerpt) ?? body;
   const blocks: Block[] = [];
   for (const piece of body) {
     if (piece.hidden) continue;
@@ -209,4 +225,22 @@ function recoverCut(
       pieces[i] = { start: span[0], end: span[1], text };
     }
   });
+}
+
+/** When nothing Readability chose is prose (it took arXiv's table of subjects and citations
+ * over the abstract in a blockquote, which it doesn't score) and the page shows its own
+ * description, that is read where it shows instead. Null when it doesn't apply. */
+function describedInstead(
+  body: Piece[],
+  shown: Shown,
+  excerpt: string | null | undefined,
+): Piece[] | null {
+  const description = collapse(excerpt ?? "");
+  if (!isProse(description) || body.some((piece) => !piece.hidden && isProse(piece.text))) {
+    return null;
+  }
+  const at = shown.text.indexOf(description);
+  if (at < 0) return null;
+  const end = shown.map[at + description.length - 1] + 1;
+  return [{ start: shown.map[at], end, text: description }];
 }
