@@ -778,7 +778,7 @@ Expected: `399 passed, 3 warnings` (the warnings are torch's, inside the Kokoro 
 
 Readability deletes any element whose class says "comment", which took Wikipedia's pronunciation out of an opening paragraph, so the piece no longer matches the page. Each element of Readability's copy is numbered with its place among the page's elements, and a piece still unplaced is read as the whole of its live element, under the prototype's conditions: the element holds no other piece, shows, lies between the piece's placed neighbours, shows the piece's words in order, and holds no math. A piece found only in hidden text is placed first (decision 7), so a cut piece can't be recovered across one.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `tests/page/test_page_script.py`:
 
@@ -853,12 +853,12 @@ Readability deletes any element whose class says "comment", which took Wikipedia
 </html>
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/page/test_page_script.py`
 Expected: `1 failed, 39 passed`: `test_a_paragraph_readability_cut_into_is_read_whole_from_the_page`, the reading starting at "Her first orchard…". The math and hidden-neighbour tests pass at this point because nothing is recovered yet; each was seen to fail with its condition removed.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `page/stream.ts`: the stream span of an element's text.
 
@@ -1054,12 +1054,12 @@ Expected: `1 failed, 39 passed`: `test_a_paragraph_readability_cut_into_is_read_
 +}
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: the six gates.
 Expected: `402 passed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `66 files already formatted` (scratch 65, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 13 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)** — `Read a paragraph Readability cut into from its element on the page, unless it holds math or crosses hidden text Readability kept`
+- [x] **Step 5: Commit (owner)** — `Read a paragraph Readability cut into from its element on the page, unless it holds math or crosses hidden text Readability kept`
 
 ## Task 3: The page's description stands in when Readability chose no prose
 
