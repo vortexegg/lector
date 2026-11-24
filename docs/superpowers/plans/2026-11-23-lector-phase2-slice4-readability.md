@@ -1414,7 +1414,7 @@ Expected: `404 passed, 3 warnings` (the warnings are torch's, inside the Kokoro 
 
 Readability drops an element whose class says "header" (Substack's `header-anchor-post`), a heading boxed with a link (Wikipedia's "[edit]") and a first heading it takes for a repeat of the title. A visible heading inside the element holding the whole body is read when no more than 3 unread words lie between it and the next piece, unless it is mostly link text, is the page's first visible `<h1>` (the header finder's headline, in slice 5) or repeats the title.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tests/page/test_page_script.py`:
 
@@ -1477,12 +1477,12 @@ Readability drops an element whose class says "header" (Substack's `header-ancho
 </html>
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/page/test_page_script.py`
 Expected: `1 failed, 42 passed`: `test_headings_readability_dropped_are_read`: "Where the trees came from" isn't read.
 
-- [ ] **Step 3: Implement** in `page/extract.ts`
+- [x] **Step 3: Implement** in `page/extract.ts`
 
 ```diff
 --- a/page/extract.ts
@@ -1598,12 +1598,12 @@ Expected: `1 failed, 42 passed`: `test_headings_readability_dropped_are_read`: "
  }
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: the six gates.
 Expected: `405 passed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `66 files already formatted` (scratch 65, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 13 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)** — `Read headings Readability dropped when they lead into the body`
+- [x] **Step 5: Commit (owner)** — `Read headings Readability dropped when they lead into the body`
 
 ## Task 6: Each of the owner's articles reads the body its verdict reads
 
