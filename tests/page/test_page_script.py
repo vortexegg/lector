@@ -267,6 +267,24 @@ def test_the_description_is_read_when_readability_chose_no_prose(page: Page) -> 
     ]
 
 
+def test_a_body_split_over_containers_is_read_whole(page: Page) -> None:
+    """The story's three chunks each sit in containers of their own with ads between them,
+    and Readability took only the first. The tag list in a fourth container like them holds no
+    prose, and the box beside the article isn't read either."""
+    open_fixture(page, "continued.html")
+    inject(page)
+    read = paragraphs(init(page))
+    assert [text[:30] for text in read] == [
+        "The ferry to the island runs t",
+        "Most of the passengers are isl",
+        "The captain has run the crossi",
+        "He says the sea has changed mo",
+        "The island's school has eleven",
+        "Without the ferry none of them",
+        "Next year the company plans a ",
+    ]
+
+
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
     page.set_content(
         "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "

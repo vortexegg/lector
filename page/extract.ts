@@ -56,11 +56,23 @@ const MATH = "math, .MathJax, .MathJax_CHTML, mjx-container, .katex";
 const ORIGIN = "data-lector-origin";
 // Prose is a run of at least this many words that ends a sentence.
 const PROSE_WORDS = 12;
+// A later container like the body's is read when its paragraphs of prose hold this many words.
+const CONTINUED_WORDS = 40;
+// Names of what sits beside an article rather than in it.
+const COMMENT = /comment|repl(y|ies)|discussion|disqus/i;
+const RELATED =
+  /related|recommend|more-?from|most-?(read|viewed|popular)|read-?next|trending|you-?may-?like/i;
+const FOOTER = /footer|colophon|site-?info/i;
+const BESIDE = "nav, aside, footer, [role=navigation], [role=complementary]";
 
 const words = (text: string): number =>
   text.split(" ").filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 
 const tokens = (text: string): string[] => text.match(/[\p{L}\p{N}]+/gu) ?? [];
+
+function names(element: Element): string {
+  return `${element.getAttribute("class") ?? ""} ${element.id}`;
+}
 
 /** At least PROSE_WORDS words with a sentence ending in them, which a name, an address or a
  * link's title lacks. A citation mark at the end doesn't count. */
@@ -70,6 +82,18 @@ function isProse(text: string): boolean {
     words(bare) >= PROSE_WORDS &&
     (/[.!?]["”’)]?$/.test(bare) || /[a-z][.!?]["”’)]? [A-Z]/.test(bare))
   );
+}
+
+/** Whether an element sits in comments, related links, a footer or navigation. */
+function besideArticle(element: Element): boolean {
+  for (let at: Element | null = element; at !== null && at !== document.body; ) {
+    const name = names(at);
+    if (COMMENT.test(name) || RELATED.test(name) || FOOTER.test(name) || at.matches(BESIDE)) {
+      return true;
+    }
+    at = at.parentElement;
+  }
+  return false;
 }
 
 /** Each run of text in one block, so a block's own text around nested blocks (a list item's
@@ -153,6 +177,7 @@ export function extract(): Block[] {
   recoverCut(found, pieces, shown, stream, visible);
   let body = pieces.filter((piece) => piece !== null);
   body = describedInstead(body, shown, article.excerpt) ?? body;
+  body = withContinuedBody(body, stream, visible);
   const blocks: Block[] = [];
   for (const piece of body) {
     if (piece.hidden) continue;
@@ -243,4 +268,65 @@ function describedInstead(
   if (at < 0) return null;
   const end = shown.map[at + description.length - 1] + 1;
   return [{ start: shown.map[at], end, text: description }];
+}
+
+/** Puts added pieces among the body's, in page order. */
+function merged(body: Piece[], added: Piece[]): Piece[] {
+  return added.length === 0 ? body : [...body, ...added].sort((a, b) => a.start - b.start);
+}
+
+/** Whether any piece overlaps the stream span [start, end). */
+function covered(body: Piece[], start: number, end: number): boolean {
+  return body.some((piece) => piece.start < end && start < piece.end);
+}
+
+/** Some sites split an article over several containers of one tag and class, with ads between
+ * them, and Readability takes only the first. The container holding most of the body's pieces
+ * is the model, and each later visible container with its tag and class is read too, when its
+ * paragraphs of prose hold CONTINUED_WORDS words and it isn't beside the article. Text already
+ * found isn't read again. */
+function withContinuedBody(body: Piece[], stream: Stream, visible: Visible): Piece[] {
+  const read = body.filter((piece) => !piece.hidden);
+  const counts = new Map<Element, number>();
+  for (const piece of read) {
+    const holder =
+      stream.nodes[piece.start].parentElement?.closest("p, li, h2, h3, h4, h5, h6, blockquote, pre")
+        ?.parentElement ?? null;
+    if (holder === null || (holder.getAttribute("class") ?? "").trim() === "") continue;
+    counts.set(holder, (counts.get(holder) ?? 0) + 1);
+  }
+  let model: Element | null = null;
+  let most = 1;
+  for (const [holder, n] of counts) {
+    if (n > most) {
+      model = holder;
+      most = n;
+    }
+  }
+  if (model === null) return body;
+  const first = stream.nodes[read[0].start];
+  const seen = new Set(body.map((piece) => piece.text));
+  const added: Piece[] = [];
+  for (const holder of document.body.getElementsByTagName(model.localName)) {
+    if (holder.getAttribute("class") !== model.getAttribute("class") || !visible(holder)) continue;
+    if (!(first.compareDocumentPosition(holder) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+    const span = besideArticle(holder) ? null : spanOf(stream, holder);
+    if (span === null || covered(body, span[0], span[1])) continue;
+    const prose = [...holder.querySelectorAll("p")]
+      .filter((p) => visible(p))
+      .map((p) => words(collapse(p.textContent ?? "")))
+      .filter((n) => n >= PROSE_WORDS)
+      .reduce((sum, n) => sum + n, 0);
+    if (prose < CONTINUED_WORDS) continue;
+    let cursor = span[0];
+    for (const run of runs(holder)) {
+      if (!visible(run.element) || seen.has(run.text)) continue;
+      seen.add(run.text);
+      const at = stream.text.indexOf(run.text, cursor);
+      if (at < 0 || at + run.text.length > span[1]) continue;
+      cursor = at + run.text.length;
+      added.push({ start: at, end: cursor, text: run.text });
+    }
+  }
+  return merged(body, added);
 }
