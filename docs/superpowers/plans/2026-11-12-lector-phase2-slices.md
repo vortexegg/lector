@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 2 (Reading any article). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-12-lector-phase-2-reading-any-article-design.md](../specs/2026-11-12-lector-phase-2-reading-any-article-design.md).
 
-Last updated: 2026-11-24 — slices 1 to 4 done.
+Last updated: 2026-11-24 — slices 1 to 4 done; slice 5 started, with the "no article" checks dropped.
 
 ## Conventions
 
@@ -66,10 +66,10 @@ Last updated: 2026-11-24 — slices 1 to 4 done.
 ### Slice 5 — Header and skip rules
 
 - **Goal:** Lector reads what the owner decided it reads, and nothing else.
-- **Introduces:** the header finder (headline, standfirst, author, date, section label); unplaced sentences in the contract (TypeScript and Python types and an example); the skip rules from slice 3; tables; the code-block decision; the "no article" rule and its message.
-- **Tests:** fixtures for a header outside `<article>`, captions in `figure`, a table, a code block and a page with no article; the contract example both sides; the corpus against its `verdict.json` in full.
-- **From the design session:** the owner doesn't want a page that isn't an article blocked outright: a list page, search results or a forum may still be worth hearing. Decide here, with the owner, whether the message offers to read what was found anyway. Eleven of the owner's pages have "not an article" verdicts the prototype doesn't detect: list pages (brickle-10503 a Goodreads shelf, 1212 a job board, 6266 a catalogue), a forum thread (2339), search results (866), store and landing pages (803, 1832, 3278, 12309, 1835) and a site's home page (5109). Their corpus tests expect that disagreement unless this slice adds a detector. Two more pages are read on purpose though they aren't articles, because they hold text worth hearing: brickle-9693 (a conference home page, which matches its verdict) and 9594 (an Amazon book page, which reads extra lines and is pinned in the roadmap, so its test expects that). brickle-7134 (an Internet Archive book) differs from its verdict by two items and is kept as saved, since the owner wasn't sure what is right there.
-- **Done when:** the corpus tests pass in full; in the owner's Safari a page with no article gets its message and a code-heavy article reads as decided; all gates green.
+- **Introduces:** the header finder (headline, standfirst, author, date, section label); unplaced sentences in the contract (TypeScript and Python types and an example); the skip rules from slice 3; tables; the code-block decision. No "no article" rule: any page is read, and only a page where nothing is found gets the message `lector read` already prints (owner, 2026-11-24).
+- **Tests:** fixtures for a header outside `<article>`, captions in `figure`, a table, a code block and a page with nothing to read; the contract example both sides; the corpus against its `verdict.json` in full.
+- **From the design session, settled before planning (owner, 2026-11-24):** Lector can be started on any page, and judging whether a page is an article served the session's tuning, not refusing or warning about a page. So no detector is added and no page gets a "not an article" message. Eleven of the owner's pages have "not an article" verdicts the prototype doesn't detect: list pages (brickle-10503 a Goodreads shelf, 1212 a job board, 6266 a catalogue), a forum thread (2339), search results (866), store and landing pages (803, 1832, 3278, 12309, 1835) and a site's home page (5109). They are read as Readability finds them, and the verdict test leaves out verdicts that say "not an article", as it already does. The design session's four "no article" checks (a bot check, a gate, a wall over a teaser, a body under 40 words) are dropped too: of the 128 captures they caught 10, the three bot checks read nothing anyway, and the other seven now read what they show (spec §5.1, *Any page is read*). Two more pages are read on purpose though they aren't articles, because they hold text worth hearing: brickle-9693 (a conference home page, which matches its verdict) and 9594 (an Amazon book page, which reads extra lines and is pinned in the roadmap, so its test expects that). brickle-7134 (an Internet Archive book) differs from its verdict by two items and is kept as saved, since the owner wasn't sure what is right there.
+- **Done when:** the corpus tests pass in full; in the owner's Safari a page with nothing to read gets its message and a code-heavy article reads as decided; all gates green.
 
 ### Slice 6 — What Kokoro hears 🎧
 
@@ -104,7 +104,7 @@ Last updated: 2026-11-24 — slices 1 to 4 done.
 
 1. Every article in the owner's corpus reads as the owner judged right in the design session (its `verdict.json`), or its failure is named and homed in the roadmap; the corpus tests pass.
 2. The public set and the fixtures pass, with the DOM-unchanged and range invariants holding on all of them.
-3. In the owner's Safari, a page with no article gets a one-line message, and a code-heavy article reads as the design session decided.
+3. In the owner's Safari, a page with nothing to read gets a one-line message, and a code-heavy article reads as the design session decided.
 4. Clean-up holds on real corpus sentences in the owner's listening: no citation brackets, footnote numbers or spelled-out URLs are heard.
 5. Each misbehaving-page case in spec §5.3 is walked on a real page: a re-render, a single-page-app navigation, an overlay and a dialog.
 6. A tab dragged to a new position and into another window keeps reading; private windows and tab groups behave as spec §5.4 says.
