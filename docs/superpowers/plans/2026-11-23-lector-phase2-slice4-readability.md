@@ -1195,7 +1195,7 @@ Expected: `403 passed, 3 warnings` (the warnings are torch's, inside the Kokoro 
 
 WIRED and the BBC split an article over several containers of one tag and class, each in wrappers of its own with ads between, and Readability takes the first. The container holding most of the body's pieces is the model; each later visible container with its tag and class is read too, when its paragraphs of prose hold 40 words and it isn't in comments, related links, a footer or navigation. Text already found isn't read twice.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tests/page/test_page_script.py`:
 
@@ -1273,12 +1273,12 @@ WIRED and the BBC split an article over several containers of one tag and class,
 </html>
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/page/test_page_script.py`
 Expected: `1 failed, 41 passed`: `test_a_body_split_over_containers_is_read_whole`: only the first chunk's four paragraphs are read.
 
-- [ ] **Step 3: Implement** in `page/extract.ts`
+- [x] **Step 3: Implement** in `page/extract.ts`
 
 ```diff
 --- a/page/extract.ts
@@ -1403,12 +1403,12 @@ Expected: `1 failed, 41 passed`: `test_a_body_split_over_containers_is_read_whol
  }
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: the six gates.
 Expected: `404 passed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `66 files already formatted` (scratch 65, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 13 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)** — `Read later containers of the body's tag and class when they hold prose`
+- [x] **Step 5: Commit (owner)** — `Read later containers of the body's tag and class when they hold prose`
 
 ## Task 5: Headings Readability dropped are read
 
