@@ -324,6 +324,23 @@ def test_a_page_the_skip_rules_empty_answers_no_sentences(page: Page) -> None:
     assert init(page)["sentences"] == []
 
 
+def test_sections_after_the_article_are_skipped(page: Page) -> None:
+    """References, a journal's back matter, links to see, names and addresses of the authors,
+    comments and a reference list aren't read. Acknowledgements, prose after the links, and an
+    author section that is a bio are."""
+    open_fixture(page, "sections.html")
+    inject(page)
+    assert [text[:30] for text in paragraphs(init(page))] == [
+        "Orchards left unpruned for a g",
+        "The survey's volunteers measur",
+        "Acknowledgements",
+        "We thank the landowners who le",
+        "The survey will be repeated in",
+        "Contributors",
+        "Ada Park has spent thirty year",
+    ]
+
+
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
     page.set_content(
         "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "
