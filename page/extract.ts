@@ -1,10 +1,12 @@
 // Finds the article's body. Readability reads a copy of the page and keeps the article's text,
 // and each piece of that text is found again in what the live page shows, so it is read and
-// highlighted where it is. The live page is only read: Readability changes the document it is
-// given, so it gets a copy.
+// highlighted where it is. Named rules skip what isn't read. The live page is only read:
+// Readability changes the document it is given, so it gets a copy.
 
 import { Readability } from "@mozilla/readability";
 import { align } from "./align";
+import { isProse, names, type Piece, PROSE_WORDS, RELATED, words } from "./pieces";
+import { skip } from "./skip";
 import {
   buildStream,
   collapse,
@@ -21,16 +23,6 @@ export interface Block {
   text: string;
   nodes: Text[];
   offsets: number[];
-}
-
-/** A piece of the body: its span [start, end) in the page's text stream, and its text. A
- * hidden piece is found only in text the page doesn't show: it holds its place among the
- * others but isn't read. */
-interface Piece {
-  start: number;
-  end: number;
-  text: string;
-  hidden?: boolean;
 }
 
 /** A run of text in one block of an article, and the element holding it. */
@@ -54,8 +46,6 @@ const SILENT = new Set(["script", "style", "noscript", "template"]);
 const MATH = "math, .MathJax, .MathJax_CHTML, mjx-container, .katex";
 // Numbers each element of the copy Readability reads with its place among the page's elements.
 const ORIGIN = "data-lector-origin";
-// Prose is a run of at least this many words that ends a sentence.
-const PROSE_WORDS = 12;
 // A later container like the body's is read when its paragraphs of prose hold this many words.
 const CONTINUED_WORDS = 40;
 // A dropped heading is read when no more than this many unread words lie between it and the
@@ -63,29 +53,10 @@ const CONTINUED_WORDS = 40;
 const HEADING_GAP_WORDS = 3;
 // Names of what sits beside an article rather than in it.
 const COMMENT = /comment|repl(y|ies)|discussion|disqus/i;
-const RELATED =
-  /related|recommend|more-?from|most-?(read|viewed|popular)|read-?next|trending|you-?may-?like/i;
 const FOOTER = /footer|colophon|site-?info/i;
 const BESIDE = "nav, aside, footer, [role=navigation], [role=complementary]";
 
-const words = (text: string): number =>
-  text.split(" ").filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
-
 const tokens = (text: string): string[] => text.match(/[\p{L}\p{N}]+/gu) ?? [];
-
-function names(element: Element): string {
-  return `${element.getAttribute("class") ?? ""} ${element.id}`;
-}
-
-/** At least PROSE_WORDS words with a sentence ending in them, which a name, an address or a
- * link's title lacks. A citation mark at the end doesn't count. */
-function isProse(text: string): boolean {
-  const bare = text.replace(/(\[\d+\])+$/, "");
-  return (
-    words(bare) >= PROSE_WORDS &&
-    (/[.!?]["”’)]?$/.test(bare) || /[a-z][.!?]["”’)]? [A-Z]/.test(bare))
-  );
-}
 
 /** Whether two lines of text say the same, or one starts the other, ignoring case, quote marks
  * and closing punctuation. */
@@ -187,18 +158,21 @@ export function extract(): Block[] {
     shown.text,
   ).map((at, i) => {
     if (at < 0) return null;
-    const { text } = found[i];
-    return { start: shown.map[at], end: shown.map[at + text.length - 1] + 1, text };
+    const { text, element } = found[i];
+    const end = shown.map[at + text.length - 1] + 1;
+    return { start: shown.map[at], end, text, source: element };
   });
   placeHidden(found, pieces, stream);
   recoverCut(found, pieces, shown, stream, visible);
   let body = pieces.filter((piece) => piece !== null);
-  body = describedInstead(body, shown, article.excerpt) ?? body;
+  body = describedInstead(body, shown, stream, article.excerpt) ?? body;
   body = withContinuedBody(body, stream, visible);
   body = withRestoredHeadings(body, shown, stream, visible, article.title);
+  const lives = body.map((piece) => stream.nodes[piece.start].parentElement ?? document.body);
+  skip(body, lives, commonAncestor(lives));
   const blocks: Block[] = [];
   for (const piece of body) {
-    if (piece.hidden) continue;
+    if (piece.hidden || piece.rule !== undefined) continue;
     const [from, to] = shownSpan(shown, piece.start, piece.end);
     if (from === to) continue;
     const at = shown.map.slice(from, to);
@@ -209,6 +183,15 @@ export function extract(): Block[] {
     });
   }
   return blocks;
+}
+
+/** The element holding all of these, or null when there are none. */
+function commonAncestor(elements: Element[]): Element | null {
+  let container: Element | null = elements[0] ?? null;
+  for (const element of elements) {
+    while (container !== null && !container.contains(element)) container = container.parentElement;
+  }
+  return container;
 }
 
 /** Where the nearest placed pieces before and after piece i end and start. */
@@ -225,11 +208,12 @@ function between(pieces: (Piece | null)[], i: number, length: number): [number, 
 function placeHidden(found: Run[], pieces: (Piece | null)[], stream: Stream): void {
   pieces.forEach((piece, i) => {
     if (piece !== null) return;
-    const { text } = found[i];
+    const { text, element } = found[i];
     const [after, before] = between(pieces, i, stream.text.length);
     const at = stream.text.indexOf(text, after);
     if (at >= 0 && at + text.length <= before) {
-      pieces[i] = { start: at, end: at + text.length, text, hidden: true };
+      const end = at + text.length;
+      pieces[i] = { start: at, end, text, source: element, hidden: true };
     }
   });
 }
@@ -265,7 +249,7 @@ function recoverCut(
     let k = 0;
     for (const word of tokens(text)) if (k < wanted.length && word === wanted[k]) k++;
     if (wanted.length > 0 && k === wanted.length) {
-      pieces[i] = { start: span[0], end: span[1], text };
+      pieces[i] = { start: span[0], end: span[1], text, source: element };
     }
   });
 }
@@ -276,6 +260,7 @@ function recoverCut(
 function describedInstead(
   body: Piece[],
   shown: Shown,
+  stream: Stream,
   excerpt: string | null | undefined,
 ): Piece[] | null {
   const description = collapse(excerpt ?? "");
@@ -284,8 +269,10 @@ function describedInstead(
   }
   const at = shown.text.indexOf(description);
   if (at < 0) return null;
+  const start = shown.map[at];
   const end = shown.map[at + description.length - 1] + 1;
-  return [{ start: shown.map[at], end, text: description }];
+  const source = stream.nodes[start].parentElement ?? document.body;
+  return [{ start, end, text: description, source }];
 }
 
 /** Puts added pieces among the body's, in page order. */
@@ -343,7 +330,7 @@ function withContinuedBody(body: Piece[], stream: Stream, visible: Visible): Pie
       const at = stream.text.indexOf(run.text, cursor);
       if (at < 0 || at + run.text.length > span[1]) continue;
       cursor = at + run.text.length;
-      added.push({ start: at, end: cursor, text: run.text });
+      added.push({ start: at, end: cursor, text: run.text, source: run.element });
     }
   }
   return merged(body, added);
@@ -365,13 +352,9 @@ function withRestoredHeadings(
 ): Piece[] {
   const read = body.filter((piece) => !piece.hidden);
   if (read.length < 2) return body;
-  let container: Element | null = stream.nodes[read[0].start].parentElement;
-  for (const piece of read) {
-    const live = stream.nodes[piece.start].parentElement;
-    while (container !== null && live !== null && !container.contains(live)) {
-      container = container.parentElement;
-    }
-  }
+  const container = commonAncestor(
+    read.map((piece) => stream.nodes[piece.start].parentElement ?? document.body),
+  );
   if (container === null || container === document.body || container === document.documentElement) {
     return body;
   }
@@ -389,7 +372,7 @@ function withRestoredHeadings(
       0,
     );
     if (linked >= 0.8 * words(text) || (title != null && similar(text, title))) continue;
-    candidates.push({ start: span[0], end: span[1], text });
+    candidates.push({ start: span[0], end: span[1], text, source: heading });
   }
   // Shown words in the stream span [from, to) that no candidate holds.
   const gapWords = (from: number, to: number) => {

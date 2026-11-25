@@ -131,7 +131,7 @@ def test_init_on_the_article_gives_its_contract_example(page: Page) -> None:
     assert page.evaluate("window.__lector.token") == TOKEN
 
 
-@pytest.mark.parametrize(("fixture", "count"), [("article.html", 17), ("no-article.html", 6)])
+@pytest.mark.parametrize(("fixture", "count"), [("article.html", 14), ("no-article.html", 6)])
 def test_init_answers_meet_the_python_contract(page: Page, fixture: str, count: int) -> None:
     open_fixture(page, fixture)
     inject(page)
@@ -298,6 +298,30 @@ def test_headings_readability_dropped_are_read(page: Page) -> None:
         "Most of his neighbours sold up",
         "Russets and Bramleys, mostly, ",
     ]
+
+
+def test_the_skip_rules_leave_only_the_article(page: Page) -> None:
+    """Readability keeps a breadcrumb trail, Wikipedia's tagline, a caption and a photo credit,
+    a recommendation, an infobox, a newsletter box, two calls to action, share buttons, a
+    table of contents and a block of site information, and none of them is read."""
+    open_fixture(page, "skipped.html")
+    inject(page)
+    assert [text[:30] for text in paragraphs(init(page))] == [
+        "The orchard on the hill was pl",
+        "Nobody pruned the trees for th",
+        "The first winter's work was cu",
+        "By the third autumn the orchar",
+    ]
+
+
+def test_a_page_the_skip_rules_empty_answers_no_sentences(page: Page) -> None:
+    """A subscriber wall's prompts are calls to action, and nothing else is on the page."""
+    page.set_content(
+        "<main><p>Subscribe to keep reading this essay and every other essay in the archive.</p>"
+        "<p>Sign in if you already have an account with the orchard trust.</p></main>"
+    )
+    inject(page)
+    assert init(page)["sentences"] == []
 
 
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
