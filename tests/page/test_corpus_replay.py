@@ -1,5 +1,6 @@
 """Every capture under data/corpus/ replays offline, and reading it leaves the page as it was,
-with each sentence's range showing exactly its text. Skipped when there are no captures:
+with each sentence's range showing exactly its text, and nothing shown for a sentence that
+isn't on the page. Skipped when there are no captures:
 data/ is gitignored, so a fresh checkout has none."""
 
 from pathlib import Path
@@ -40,7 +41,8 @@ def test_reading_a_capture_leaves_it_as_it_was_and_highlights_each_sentence(
     replay(page, capture.url, capture.html)
     before = page.evaluate("document.documentElement.outerHTML")
     inject(page)
-    sentences = [sentence["t"] for sentence in init(page)["sentences"]]
+    sentences = init(page)["sentences"]
+    expected = ["" if sentence.get("unplaced") else sentence["t"] for sentence in sentences]
     shown = page.evaluate(SHOWN, len(sentences))
     assert page.evaluate("document.documentElement.outerHTML") == before
-    assert [(t, s) for t, s in zip(sentences, shown, strict=True) if t != s] == []
+    assert [(t, s) for t, s in zip(expected, shown, strict=True) if t != s] == []

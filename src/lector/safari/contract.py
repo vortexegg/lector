@@ -79,7 +79,14 @@ def parse_commands(text: str) -> tuple[Command, ...]:
 
 
 def _sentence(item: object) -> Sentence:
-    fields = _fields(item, "t", "p")
+    # An unplaced sentence isn't on the page, so the page highlights nothing while it is read.
+    # Only the page acts on that, so the session isn't told.
+    if isinstance(item, dict) and "unplaced" in item:
+        fields = _fields(item, "t", "p", "unplaced")
+        if fields["unplaced"] is not True:
+            raise ContractError(f"unplaced isn't true: {fields['unplaced']!r}")
+    else:
+        fields = _fields(item, "t", "p")
     return Sentence(_text(fields["t"]), _index(fields["p"]))
 
 

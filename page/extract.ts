@@ -1,11 +1,22 @@
-// Finds the article's body. Readability reads a copy of the page and keeps the article's text,
-// and each piece of that text is found again in what the live page shows, so it is read and
-// highlighted where it is. Named rules skip what isn't read. The live page is only read:
-// Readability changes the document it is given, so it gets a copy.
+// Finds what is read on the page. Readability reads a copy of the page and keeps the article's
+// text, and each piece of that text is found again in what the live page shows, so it is read
+// and highlighted where it is. Named rules skip what isn't read, and the header finder adds the
+// headline. The live page is only read: Readability changes the document it is given, so it
+// gets a copy.
 
 import { Readability } from "@mozilla/readability";
 import { align } from "./align";
-import { isProse, names, type Piece, PROSE_WORDS, RELATED, words } from "./pieces";
+import { findHeader, findLines } from "./header";
+import {
+  type Item,
+  isProse,
+  names,
+  type Piece,
+  PROSE_WORDS,
+  RELATED,
+  similar,
+  words,
+} from "./pieces";
 import { skip } from "./skip";
 import {
   buildStream,
@@ -18,7 +29,8 @@ import {
 } from "./stream";
 
 /** A block's text as the page shows it, whitespace collapsed, and the text node and offset
- * behind each of its characters. */
+ * behind each of its characters. A block with no nodes isn't on the page, and is read without
+ * a highlight. */
 export interface Block {
   text: string;
   nodes: Text[];
@@ -57,20 +69,6 @@ const FOOTER = /footer|colophon|site-?info/i;
 const BESIDE = "nav, aside, footer, [role=navigation], [role=complementary]";
 
 const tokens = (text: string): string[] => text.match(/[\p{L}\p{N}]+/gu) ?? [];
-
-/** Whether two lines of text say the same, or one starts the other, ignoring case, quote marks
- * and closing punctuation. */
-function similar(a: string, b: string): boolean {
-  const norm = (text: string) =>
-    collapse(text)
-      .toLowerCase()
-      .replace(/['"‘’“”]/g, "")
-      .replace(/[\s.:;,!?]+$/, "");
-  const x = norm(a);
-  const y = norm(b);
-  if (x === "" || y === "") return false;
-  return x === y || (x.length > 15 && y.startsWith(x)) || (y.length > 15 && x.startsWith(y));
-}
 
 /** Whether an element sits in comments, related links, a footer or navigation. */
 function besideArticle(element: Element): boolean {
@@ -144,7 +142,7 @@ function readArticle() {
   return new Readability<Element>(copy, { serializer: (node) => node as Element }).parse();
 }
 
-/** The article's body as blocks, in page order. */
+/** What is read on the page, as blocks in reading order. */
 export function extract(): Block[] {
   if (document.body === null) return [];
   const article = readArticle();
@@ -160,7 +158,7 @@ export function extract(): Block[] {
     if (at < 0) return null;
     const { text, element } = found[i];
     const end = shown.map[at + text.length - 1] + 1;
-    return { start: shown.map[at], end, text, source: element };
+    return { start: shown.map[at], end, text, role: "body", source: element };
   });
   placeHidden(found, pieces, stream);
   recoverCut(found, pieces, shown, stream, visible);
@@ -170,19 +168,19 @@ export function extract(): Block[] {
   body = withRestoredHeadings(body, shown, stream, visible, article.title);
   const lives = body.map((piece) => stream.nodes[piece.start].parentElement ?? document.body);
   skip(body, lives, commonAncestor(lives));
-  const blocks: Block[] = [];
-  for (const piece of body) {
-    if (piece.hidden || piece.rule !== undefined) continue;
-    const [from, to] = shownSpan(shown, piece.start, piece.end);
-    if (from === to) continue;
-    const at = shown.map.slice(from, to);
-    blocks.push({
-      text: shown.text.slice(from, to),
-      nodes: at.map((index) => stream.nodes[index]),
-      offsets: at.map((index) => stream.offsets[index]),
-    });
+  const { header, unplaced } = findHeader(stream, findLines(stream, visible), body, article);
+  const placed: Item[] = [];
+  for (const piece of [...body, ...header]) {
+    // A section label is found so it isn't taken for the headline, but it isn't read: it is
+    // the site's filing, not the article.
+    if (piece.role === "section") piece.rule ??= "section label";
+    if (piece.rule === undefined && !piece.hidden) {
+      placed.push({ role: piece.role, text: piece.text, at: [piece.start, piece.end] });
+    }
   }
-  return blocks;
+  // A title the page doesn't show is read first.
+  placed.sort((a, b) => (a.at?.[0] ?? 0) - (b.at?.[0] ?? 0));
+  return blocksOf([...unplaced, ...placed], shown, stream);
 }
 
 /** The element holding all of these, or null when there are none. */
@@ -192,6 +190,27 @@ function commonAncestor(elements: Element[]): Element | null {
     while (container !== null && !container.contains(element)) container = container.parentElement;
   }
   return container;
+}
+
+/** Each item as a block of what shows of it on the page, or of its text alone when it isn't on
+ * the page. */
+function blocksOf(items: Item[], shown: Shown, stream: Stream): Block[] {
+  const blocks: Block[] = [];
+  for (const item of items) {
+    if (item.at === undefined) {
+      blocks.push({ text: item.text, nodes: [], offsets: [] });
+      continue;
+    }
+    const [from, to] = shownSpan(shown, item.at[0], item.at[1]);
+    if (from === to) continue;
+    const at = shown.map.slice(from, to);
+    blocks.push({
+      text: shown.text.slice(from, to),
+      nodes: at.map((index) => stream.nodes[index]),
+      offsets: at.map((index) => stream.offsets[index]),
+    });
+  }
+  return blocks;
 }
 
 /** Where the nearest placed pieces before and after piece i end and start. */
@@ -213,7 +232,7 @@ function placeHidden(found: Run[], pieces: (Piece | null)[], stream: Stream): vo
     const at = stream.text.indexOf(text, after);
     if (at >= 0 && at + text.length <= before) {
       const end = at + text.length;
-      pieces[i] = { start: at, end, text, source: element, hidden: true };
+      pieces[i] = { start: at, end, text, role: "body", source: element, hidden: true };
     }
   });
 }
@@ -249,7 +268,7 @@ function recoverCut(
     let k = 0;
     for (const word of tokens(text)) if (k < wanted.length && word === wanted[k]) k++;
     if (wanted.length > 0 && k === wanted.length) {
-      pieces[i] = { start: span[0], end: span[1], text, source: element };
+      pieces[i] = { start: span[0], end: span[1], text, role: "body", source: element };
     }
   });
 }
@@ -272,7 +291,7 @@ function describedInstead(
   const start = shown.map[at];
   const end = shown.map[at + description.length - 1] + 1;
   const source = stream.nodes[start].parentElement ?? document.body;
-  return [{ start, end, text: description, source }];
+  return [{ start, end, text: description, role: "body", source }];
 }
 
 /** Puts added pieces among the body's, in page order. */
@@ -330,7 +349,7 @@ function withContinuedBody(body: Piece[], stream: Stream, visible: Visible): Pie
       const at = stream.text.indexOf(run.text, cursor);
       if (at < 0 || at + run.text.length > span[1]) continue;
       cursor = at + run.text.length;
-      added.push({ start: at, end: cursor, text: run.text, source: run.element });
+      added.push({ start: at, end: cursor, text: run.text, role: "body", source: run.element });
     }
   }
   return merged(body, added);
@@ -372,7 +391,7 @@ function withRestoredHeadings(
       0,
     );
     if (linked >= 0.8 * words(text) || (title != null && similar(text, title))) continue;
-    candidates.push({ start: span[0], end: span[1], text, source: heading });
+    candidates.push({ start: span[0], end: span[1], text, role: "body", source: heading });
   }
   // Shown words in the stream span [from, to) that no candidate holds.
   const gapWords = (from: number, to: number) => {

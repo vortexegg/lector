@@ -47,6 +47,12 @@ def test_init_answer_becomes_sentences() -> None:
     )
 
 
+def test_an_unplaced_sentence_becomes_a_sentence_like_any_other() -> None:
+    """The page highlights nothing while it is read, and the session needn't know."""
+    text = '{"sentences": [{"t": "Mina Okafor", "p": 0, "unplaced": true}, {"t": "One.", "p": 1}]}'
+    assert parse_init(text) == (Sentence("Mina Okafor", 0), Sentence("One.", 1))
+
+
 def test_an_article_with_no_sentences_is_not_malformed() -> None:
     assert parse_init('{"sentences": []}') == ()
 
@@ -66,6 +72,9 @@ def test_an_article_with_no_sentences_is_not_malformed() -> None:
         '{"sentences": [{"t": "One.", "p": 1.5}]}',
         '{"sentences": [{"t": "One.", "p": true}]}',
         '{"sentences": [{"t": "One.", "p": 0, "tag": "P"}]}',
+        '{"sentences": [{"t": "One.", "p": 0, "unplaced": false}]}',
+        '{"sentences": [{"t": "One.", "p": 0, "unplaced": 1}]}',
+        '{"sentences": [{"t": "One.", "p": 0, "unplaced": true, "tag": "P"}]}',
     ],
 )
 def test_malformed_init_answers_are_refused(text: str) -> None:

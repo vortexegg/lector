@@ -40,7 +40,13 @@ const lector: LectorPage = {
     blocks = extract();
     sentences = locateSentences(blocks);
     highlighted = -1;
-    return { sentences: sentences.map((sentence) => ({ t: sentence.text, p: sentence.block })) };
+    return {
+      sentences: sentences.map((sentence) =>
+        blocks[sentence.block].nodes.length === 0
+          ? { t: sentence.text, p: sentence.block, unplaced: true }
+          : { t: sentence.text, p: sentence.block },
+      ),
+    };
   },
   tick(state) {
     show(state.cur);

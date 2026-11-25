@@ -170,7 +170,7 @@ def test_capturing_saves_each_page_with_what_it_read_live(
     assert article.url == article.requested == targets[0].url
     assert article.settled
     assert article.differs_at is None
-    assert article.sentences[0] == {"t": "How an old orchard came back", "p": 0}
+    assert article.sentences[0] == {"t": "The Quiet Orchard", "p": 0}
     assert "data-lector-shown" in article.html
     # The page script was taken off the page before the capture.
     assert tab.page is not None

@@ -47,9 +47,11 @@ export function locateSentences(blocks: Block[]): Located[] {
   return sentences;
 }
 
-/** The sentence's range on the page: from its first character to the end of its last. */
-export function rangeOf(blocks: Block[], sentence: Located): Range {
+/** The sentence's range on the page, from its first character to the end of its last, or
+ * undefined when its block isn't on the page. */
+export function rangeOf(blocks: Block[], sentence: Located): Range | undefined {
   const { nodes, offsets } = blocks[sentence.block];
+  if (nodes.length === 0) return undefined;
   const range = document.createRange();
   range.setStart(nodes[sentence.start], offsets[sentence.start]);
   range.setEnd(nodes[sentence.end - 1], offsets[sentence.end - 1] + 1);

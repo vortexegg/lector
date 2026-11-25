@@ -159,8 +159,9 @@ def test_run_as_a_classic_script_the_capture_adds_no_global(page: Page) -> None:
     assert set(page.evaluate("Object.getOwnPropertyNames(window)")) == before
 
 
-# A page whose encoding only its HTTP header gives, and one that names its own, each with the
-# first sentence read from it.
+# A page whose encoding only its HTTP header gives, and one that names its own, each with a
+# sentence of its body. Its title is read before it, as the headline, since the page doesn't
+# show it.
 ENCODED = [
     (
         "text/html; charset=utf-8",
@@ -178,15 +179,15 @@ ENCODED = [
 
 
 @pytest.mark.parametrize(
-    ("content_type", "body", "first"), ENCODED, ids=["utf-8-header", "latin-1-meta"]
+    ("content_type", "body", "sentence"), ENCODED, ids=["utf-8-header", "latin-1-meta"]
 )
 def test_a_capture_replays_its_text_whatever_the_page_was_encoded_in(
-    page: Page, server: Server, content_type: str, body: bytes, first: str
+    page: Page, server: Server, content_type: str, body: bytes, sentence: str
 ) -> None:
     server.pages["/page.html"] = (content_type, body)
     page.goto(f"{server.url}/page.html")
     inject(page)
     opened = init(page)["sentences"]
-    assert opened[0]["t"] == first
+    assert sentence in [read["t"] for read in opened]
     html = capture(page)["html"]
     assert read_replayed(page.context.new_page(), "page.html", html) == opened

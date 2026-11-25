@@ -26,10 +26,13 @@ interface InitAnswer {
   sentences: PageSentence[];
 }
 
-/** A sentence's text exactly as on the page, and the index of the block it's in. */
+/** A sentence's text exactly as on the page, with whitespace collapsed, and the index of the
+ * paragraph it's in. An unplaced sentence isn't on the page, such as a byline that is only in the
+ * page's metadata: it is read with nothing highlighted. */
 interface PageSentence {
   t: string;
   p: number;
+  unplaced?: true;
 }
 
 /** The app's state on each tick: the sentence to highlight. */

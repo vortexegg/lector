@@ -131,7 +131,7 @@ def test_init_on_the_article_gives_its_contract_example(page: Page) -> None:
     assert page.evaluate("window.__lector.token") == TOKEN
 
 
-@pytest.mark.parametrize(("fixture", "count"), [("article.html", 14), ("no-article.html", 6)])
+@pytest.mark.parametrize(("fixture", "count"), [("article.html", 15), ("no-article.html", 7)])
 def test_init_answers_meet_the_python_contract(page: Page, fixture: str, count: int) -> None:
     open_fixture(page, fixture)
     inject(page)
@@ -142,6 +142,7 @@ def test_a_page_with_no_article_element_is_read(page: Page) -> None:
     open_fixture(page, "no-article.html")
     inject(page)
     assert texts(init(page)) == [
+        "Notes on Rain",
         "Rain in the valley comes from the west.",
         "It arrives in the afternoon, mostly.",
         "Farmers here read the clouds over the ridge.",
@@ -156,6 +157,7 @@ def test_text_split_by_line_breaks_is_read_as_paragraphs(page: Page) -> None:
     open_fixture(page, "essay.html")
     inject(page)
     assert paragraphs(init(page)) == [
+        "How to Plant a Tree",
         "November 2026",
         "The best time to plant a tree was twenty years ago. The second best time is now, and"
         " most people who say so have never planted one themselves.",
@@ -169,7 +171,7 @@ def test_text_split_by_line_breaks_is_read_as_paragraphs(page: Page) -> None:
 def test_a_list_items_own_text_is_read_above_its_sub_list(page: Page) -> None:
     open_fixture(page, "nested-list.html")
     inject(page)
-    assert paragraphs(init(page))[1:6] == [
+    assert paragraphs(init(page))[2:7] == [
         "Batteries would get cheap enough to change how houses are heated.",
         "Right about the price, wrong about the houses.",
         "Heat pumps did more than batteries did.",
@@ -185,6 +187,7 @@ def test_each_piece_is_placed_in_order_not_at_its_first_match(page: Page) -> Non
     open_fixture(page, "repeated.html")
     inject(page)
     assert paragraphs(init(page)) == [
+        "The Ferry",
         "The ferry to the island runs twice a day in summer and once a day in winter, when the"
         " crossing can take twice as long as the timetable says.",
         "Most of the passengers are islanders coming back from the market on the mainland,"
@@ -235,7 +238,7 @@ def test_a_paragraph_readability_cut_into_is_read_whole_from_the_page(page: Page
     pronunciation out of an opening paragraph."""
     open_fixture(page, "cut.html")
     inject(page)
-    assert paragraphs(init(page))[0] == (
+    assert paragraphs(init(page))[1] == (
         "Ada Park (say AY-da) is a botanist who has spent thirty years bringing old orchards"
         " back into fruit."
     )
@@ -262,8 +265,9 @@ def test_the_description_is_read_when_readability_chose_no_prose(page: Page) -> 
     open_fixture(page, "described.html")
     inject(page)
     assert paragraphs(init(page)) == [
+        "Orchard recovery on tired soil",
         "We show that orchards planted on soil farmers call tired recover within a decade when"
-        " the trees are watered weekly in their first year."
+        " the trees are watered weekly in their first year.",
     ]
 
 
@@ -275,6 +279,7 @@ def test_a_body_split_over_containers_is_read_whole(page: Page) -> None:
     inject(page)
     read = paragraphs(init(page))
     assert [text[:30] for text in read] == [
+        "The Long Crossing",
         "The ferry to the island runs t",
         "Most of the passengers are isl",
         "The captain has run the crossi",
@@ -292,6 +297,7 @@ def test_headings_readability_dropped_are_read(page: Page) -> None:
     open_fixture(page, "headings.html")
     inject(page)
     assert [text[:30] for text in paragraphs(init(page))] == [
+        "The Quiet Orchard",
         "Dr. Ada Park walked the rows a",
         "Where the trees came from",
         "Mr. Lee had planted them in 19",
@@ -341,6 +347,19 @@ def test_sections_after_the_article_are_skipped(page: Page) -> None:
     ]
 
 
+def test_a_title_the_page_does_not_show_is_read_first_with_nothing_highlighted(
+    page: Page,
+) -> None:
+    """Paul Graham's essays show their title only as an image."""
+    open_fixture(page, "essay.html")
+    inject(page)
+    first = init(page)["sentences"][0]
+    assert first == {"t": "How to Plant a Tree", "p": 0, "unplaced": True}
+    tick(page, {"cur": 1})
+    tick(page, {"cur": 0})
+    assert highlighted(page) == []
+
+
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
     page.set_content(
         "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "
@@ -388,10 +407,10 @@ def test_tick_highlights_the_sentence_in_the_contract_example(page: Page) -> Non
 def test_each_sentence_highlights_exactly_its_text(page: Page) -> None:
     open_fixture(page, "article.html")
     inject(page)
-    sentences = texts(init(page))
-    for index, text in enumerate(sentences):
+    for index, sentence in enumerate(init(page)["sentences"]):
         tick(page, {"cur": index})
-        assert [" ".join(shown.split()) for shown in highlighted(page) or []] == [text]
+        expected = [] if sentence.get("unplaced") else [sentence["t"]]
+        assert [" ".join(shown.split()) for shown in highlighted(page) or []] == expected
 
 
 def test_a_current_sentence_outside_the_article_clears_the_highlight(page: Page) -> None:
