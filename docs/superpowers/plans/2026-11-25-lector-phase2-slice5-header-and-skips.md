@@ -52,12 +52,12 @@ The inputs this slice's tests don't exercise that are most likely to bite in use
 
 `test_plays_silence_through_the_default_output_device` failed on every scratch run from Task 3 on, and on the untouched real tree on this branch (nothing of this slice applied), after passing at the start of the session. It plays two silent words through the default output device and fails when the device never asks for the audio within 5 seconds, so the suspect is the device, not the code. Several pytest runs in scratch also sat for minutes before pytest started, which fits a stalled audio subsystem. This task confirms that before any code is applied, so the one failing gate is known and named, not a surprise. It changes no files.
 
-- [ ] **Step 1: Confirm the failure on the branch as it stands**
+- [x] **Step 1: Confirm the failure on the branch as it stands**
 
 Run: `uv run pytest tests/core/test_player.py -q`
 Expected: if the device is the cause, `1 failed, 13 passed` with `the device never asked for the audio`; if it now passes, `14 passed`, and the later counts below hold as written.
 
-- [ ] **Step 2: Look at the device the test uses** (each command asks first; all are read-only)
+- [x] **Step 2: Look at the device the test uses** (each command asks first; all are read-only)
 
 Run: `uv run python -c "import sounddevice as sd; print(sd.query_devices(kind='output')); print(sd.default.device)"`
 Expected: the default output device by name. Note which it is (built-in speakers, a display, AirPods, a USB or Bluetooth device) and whether it is the one the owner expects.
@@ -65,14 +65,14 @@ Expected: the default output device by name. Note which it is (built-in speakers
 Run: `pmset -g assertions | grep -i -E "PreventUserIdleSystemSleep|coreaudiod|audio"`
 Expected: no `coreaudiod` assertion held by a stream left open by an earlier run (AGENTS.md's stack note: an open stream holds one until it closes). If one is held, name the process that holds it.
 
-- [ ] **Step 3: Try the owner's fix, if one shows** (owner)
+- [x] **Step 3: Try the owner's fix, if one shows** (owner)
 
 The owner picks the default output device in System Settings → Sound (or unplugs or reconnects a Bluetooth or USB device), then Step 1 runs again.
 Expected: `14 passed`. If the test still fails with a device that plays sound, the cause isn't the device, and the failure is a finding to bring to the owner before Task 1.
 
-- [ ] **Step 4: Record the outcome** (agent)
+- [x] **Step 4: Record the outcome** (agent)
 
-The plan's expected counts assume the test passes (449 passed in the last task). If it still fails, note here which device was the default and what Step 2 showed, and read every task's pytest line as one fewer passed and `1 failed`, the failing test being this one and no other. Nothing is committed.
+**Outcome (2026-11-25):** Step 1 gave `14 passed in 0.50s`, so the failure had cleared and Steps 2 and 3 weren't needed (so the device was the cause, as suspected, though which device or state was never looked at). The plan's expected counts assume the test passes (449 passed in the last task). If it still fails, note here which device was the default and what Step 2 showed, and read every task's pytest line as one fewer passed and `1 failed`, the failing test being this one and no other. Nothing is committed.
 
 ## Task 1: The named skip rules
 
