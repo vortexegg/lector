@@ -43,7 +43,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         tab = SafariTab.front()
         sentences = tab.start()
         if not sentences:
-            return _failed("No article text found on this page.")
+            return _failed("Nothing to read on this page.")
         print(f"Found {len(sentences)} sentences. Loading the voice…", flush=True)
         synth = load_voice(settings.voice)
         ended = read(tab, synth, sentences, settings, after_tick=status.draw)

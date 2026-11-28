@@ -200,12 +200,12 @@ def test_a_failed_reading_says_why(lector: Lector, capsys: pytest.CaptureFixture
     assert lector.tab.log == ["start", "destroy"]
 
 
-def test_a_page_with_no_article_is_left_before_the_voice_loads(
+def test_a_page_with_nothing_to_read_is_left_before_the_voice_loads(
     lector: Lector, capsys: pytest.CaptureFixture[str]
 ) -> None:
     lector.tab = FakeTab(sentences=())
     assert main(["read"]) == 1
-    assert capsys.readouterr().err == "No article text found on this page.\n"
+    assert capsys.readouterr().err == "Nothing to read on this page.\n"
     assert lector.calls == []
     assert lector.tab.log == ["start", "destroy"]
 
