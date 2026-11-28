@@ -405,6 +405,26 @@ def test_a_byline_and_date_only_in_the_metadata_are_read_after_the_headline(page
     ]
 
 
+def test_a_table_is_read_a_row_to_a_paragraph_and_a_cell_to_a_sentence(page: Page) -> None:
+    open_fixture(page, "table.html")
+    inject(page)
+    sentences = init(page)["sentences"]
+    assert [(s["t"], s["p"]) for s in sentences[2:8]] == [
+        ("Setting", 2),
+        ("Purpose", 2),
+        ("LOG_DIR", 3),
+        ("Where each day's counts are kept", 3),
+        ("LOG_TREES", 4),
+        ("The trees counted, by row and number", 4),
+    ]
+
+
+def test_code_is_read_as_written(page: Page) -> None:
+    open_fixture(page, "table.html")
+    inject(page)
+    assert "cd ~/orchard orchard-log --date 2026-11-12" in texts(init(page))
+
+
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
     page.set_content(
         "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "

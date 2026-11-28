@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Setting up the orchard log</title>
+  </head>
+  <body>
+    <article>
+      <h1>Setting up the orchard log</h1>
+      <p>The orchard log is a small program the volunteers run each evening, and it reads its
+        settings from the environment, so each of them sets these before the first run.</p>
+      <table>
+        <thead><tr><th>Setting</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>LOG_DIR</td><td>Where each day's counts are kept</td></tr>
+          <tr><td>LOG_TREES</td><td>The trees counted, by row and number</td></tr>
+        </tbody>
+      </table>
+      <p>Then the program is started from the orchard's own folder, with the day's date, and it
+        asks for each tree's count in turn until every row is done.</p>
+      <pre><code>cd ~/orchard
+orchard-log --date 2026-11-12</code></pre>
+      <p>A day with no counts is written as an empty file, so a missing day can be told apart
+        from a day when the volunteers simply found no fruit on the trees.</p>
+    </article>
+  </body>
+</html>

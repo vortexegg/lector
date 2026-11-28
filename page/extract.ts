@@ -30,7 +30,7 @@ import {
 
 /** A block's text as the page shows it, whitespace collapsed, and the text node and offset
  * behind each of its characters. A block with no nodes isn't on the page, and is read without
- * a highlight. Blocks with the same paragraph, the lines of one header item, are skipped over
+ * a highlight. Blocks with the same paragraph, the cells of one table row, are skipped over
  * together. */
 export interface Block {
   text: string;
@@ -194,15 +194,20 @@ function commonAncestor(elements: Element[]): Element | null {
 }
 
 /** Each item as a block of what shows of it on the page, or of its text alone when it isn't on
- * the page. Each item is a paragraph of its own. A header item whose text runs over several of the page's lines with nothing between them (a byline's
+ * the page. Each item is a paragraph of its own, but the cells of a table row are one; a cell
+ * that holds several paragraphs (an essay laid out in a table) keeps them apart. A header
+ * item whose text runs over several of the page's lines with nothing between them (a byline's
  * "By" on a line above the name) is a block for each line, in one paragraph, so the words
  * either side of the break aren't read as one. The body is read as Readability's pieces hold
  * it: a drop cap is a line of its own. */
 function blocksOf(items: Item[], lines: Line[], shown: Shown, stream: Stream): Block[] {
   const blocks: Block[] = [];
+  // The table cell the last block was in, if any.
+  let cell: Element | null = null;
   let paragraph = -1;
   for (const item of items) {
     if (item.at === undefined) {
+      cell = null;
       blocks.push({ text: item.text, nodes: [], offsets: [], paragraph: ++paragraph });
       continue;
     }
@@ -217,7 +222,14 @@ function blocksOf(items: Item[], lines: Line[], shown: Shown, stream: Stream): B
       if (first === last) continue;
       const at = shown.map.slice(first, last);
       if (!opened) {
-        paragraph++;
+        const within = stream.nodes[at[0]].parentElement?.closest("td, th") ?? null;
+        const nextCell =
+          within !== null &&
+          cell !== null &&
+          within !== cell &&
+          within.parentElement === cell.parentElement;
+        if (!nextCell) paragraph++;
+        cell = within;
         opened = true;
       }
       blocks.push({
