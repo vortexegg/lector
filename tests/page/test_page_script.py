@@ -425,6 +425,20 @@ def test_code_is_read_as_written(page: Page) -> None:
     assert "cd ~/orchard orchard-log --date 2026-11-12" in texts(init(page))
 
 
+def test_a_file_name_that_starts_with_a_date_is_not_read_as_a_date(page: Page) -> None:
+    """A gist shows its file's name under its description, and the name's prefix is a date
+    only by chance. The description is read as the headline, as any title is, and the name
+    is not read at all."""
+    open_fixture(page, "file-view.html")
+    inject(page)
+    assert [text[:30] for text in paragraphs(init(page))] == [
+        "Notes on orchard pruning",
+        "Pruning an old orchard",
+        "Start with the dead wood, whic",
+        "Leave the big limbs alone for ",
+    ]
+
+
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
     page.set_content(
         "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "

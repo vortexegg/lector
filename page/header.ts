@@ -190,8 +190,12 @@ function bylineBox(stream: Stream, unit: Line, shown: ShownText): [number, numbe
   return box;
 }
 
+// One unbroken word ending in a file extension: a file name, whose prefix is a date only by
+// chance ("2026-03-11_notes.md").
+const FILE_NAME = /^\S+\.[A-Za-z0-9]{1,5}$/;
+
 /** The byline and the date in a line near the headline, either or both. A byline needs at
- * least `minStrength` (see bylineStrength). */
+ * least `minStrength` (see bylineStrength). A file name holds no date. */
 function bylineAndDate(
   stream: Stream,
   unit: Line,
@@ -208,7 +212,7 @@ function bylineAndDate(
     const span = spanOf(stream, time);
     if (span !== null && span[0] >= unit.start && span[1] <= unit.end) date = span;
   }
-  if (date === null) {
+  if (date === null && !FILE_NAME.test(text)) {
     const match = DATE.exec(text);
     if (match !== null) {
       date = [unit.start + match.index, unit.start + match.index + match[0].length];
