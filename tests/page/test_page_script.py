@@ -131,7 +131,7 @@ def test_init_on_the_article_gives_its_contract_example(page: Page) -> None:
     assert page.evaluate("window.__lector.token") == TOKEN
 
 
-@pytest.mark.parametrize(("fixture", "count"), [("article.html", 15), ("no-article.html", 7)])
+@pytest.mark.parametrize(("fixture", "count"), [("article.html", 17), ("no-article.html", 7)])
 def test_init_answers_meet_the_python_contract(page: Page, fixture: str, count: int) -> None:
     open_fixture(page, fixture)
     inject(page)
@@ -347,6 +347,41 @@ def test_sections_after_the_article_are_skipped(page: Page) -> None:
     ]
 
 
+def test_the_header_outside_the_article_is_read_before_it(page: Page) -> None:
+    """The headline, standfirst, byline and date sit above the article element, and the
+    section label above the headline isn't read."""
+    open_fixture(page, "header.html")
+    inject(page)
+    assert paragraphs(init(page))[:4] == [
+        "The orchard that came back",
+        "Forty old trees, a team of volunteers and three hard winters.",
+        "Mina Okafor Orchards reporter",
+        "12 November 2026",
+    ]
+
+
+def test_a_byline_over_two_lines_is_a_sentence_a_line_in_one_paragraph(page: Page) -> None:
+    """The name and the job are in boxes of their own, with nothing between them in the page's
+    text, so read as one they would run together as "OkaforOrchards"."""
+    open_fixture(page, "header.html")
+    inject(page)
+    sentences = init(page)["sentences"]
+    assert [(s["t"], s["p"]) for s in sentences[2:4]] == [
+        ("Mina Okafor", 2),
+        ("Orchards reporter", 2),
+    ]
+
+
+def test_a_byline_and_date_above_the_headline_are_read_after_it(page: Page) -> None:
+    open_fixture(page, "header-above.html")
+    inject(page)
+    assert paragraphs(init(page))[:3] == [
+        "Pears on the valley wall",
+        "By Ada Park",
+        "March 3, 2026",
+    ]
+
+
 def test_a_title_the_page_does_not_show_is_read_first_with_nothing_highlighted(
     page: Page,
 ) -> None:
@@ -358,6 +393,16 @@ def test_a_title_the_page_does_not_show_is_read_first_with_nothing_highlighted(
     tick(page, {"cur": 1})
     tick(page, {"cur": 0})
     assert highlighted(page) == []
+
+
+def test_a_byline_and_date_only_in_the_metadata_are_read_after_the_headline(page: Page) -> None:
+    open_fixture(page, "article.html")
+    inject(page)
+    sentences = init(page)["sentences"]
+    assert sentences[1:3] == [
+        {"t": "Mina Okafor", "p": 1, "unplaced": True},
+        {"t": "November 12, 2026", "p": 2, "unplaced": True},
+    ]
 
 
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:

@@ -41,11 +41,12 @@ const lector: LectorPage = {
     sentences = locateSentences(blocks);
     highlighted = -1;
     return {
-      sentences: sentences.map((sentence) =>
-        blocks[sentence.block].nodes.length === 0
-          ? { t: sentence.text, p: sentence.block, unplaced: true }
-          : { t: sentence.text, p: sentence.block },
-      ),
+      sentences: sentences.map((sentence) => {
+        const { nodes, paragraph } = blocks[sentence.block];
+        return nodes.length === 0
+          ? { t: sentence.text, p: paragraph, unplaced: true }
+          : { t: sentence.text, p: paragraph };
+      }),
     };
   },
   tick(state) {

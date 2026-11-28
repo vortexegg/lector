@@ -1,12 +1,12 @@
 // Finds what is read on the page. Readability reads a copy of the page and keeps the article's
 // text, and each piece of that text is found again in what the live page shows, so it is read
 // and highlighted where it is. Named rules skip what isn't read, and the header finder adds the
-// headline. The live page is only read: Readability changes the document it is given, so it
-// gets a copy.
+// headline, standfirst, byline and date around the body. The live page is only read:
+// Readability changes the document it is given, so it gets a copy.
 
 import { Readability } from "@mozilla/readability";
 import { align } from "./align";
-import { findHeader, findLines } from "./header";
+import { findHeader, findLines, type Line, readOrder } from "./header";
 import {
   type Item,
   isProse,
@@ -30,11 +30,13 @@ import {
 
 /** A block's text as the page shows it, whitespace collapsed, and the text node and offset
  * behind each of its characters. A block with no nodes isn't on the page, and is read without
- * a highlight. */
+ * a highlight. Blocks with the same paragraph, the lines of one header item, are skipped over
+ * together. */
 export interface Block {
   text: string;
   nodes: Text[];
   offsets: number[];
+  paragraph: number;
 }
 
 /** A run of text in one block of an article, and the element holding it. */
@@ -168,7 +170,8 @@ export function extract(): Block[] {
   body = withRestoredHeadings(body, shown, stream, visible, article.title);
   const lives = body.map((piece) => stream.nodes[piece.start].parentElement ?? document.body);
   skip(body, lives, commonAncestor(lives));
-  const { header, unplaced } = findHeader(stream, findLines(stream, visible), body, article);
+  const lines = findLines(stream, visible);
+  const { header, unplaced } = findHeader(stream, lines, body, article);
   const placed: Item[] = [];
   for (const piece of [...body, ...header]) {
     // A section label is found so it isn't taken for the headline, but it isn't read: it is
@@ -178,9 +181,7 @@ export function extract(): Block[] {
       placed.push({ role: piece.role, text: piece.text, at: [piece.start, piece.end] });
     }
   }
-  // A title the page doesn't show is read first.
-  placed.sort((a, b) => (a.at?.[0] ?? 0) - (b.at?.[0] ?? 0));
-  return blocksOf([...unplaced, ...placed], shown, stream);
+  return blocksOf(readOrder(placed, unplaced), lines, shown, stream);
 }
 
 /** The element holding all of these, or null when there are none. */
@@ -193,24 +194,55 @@ function commonAncestor(elements: Element[]): Element | null {
 }
 
 /** Each item as a block of what shows of it on the page, or of its text alone when it isn't on
- * the page. */
-function blocksOf(items: Item[], shown: Shown, stream: Stream): Block[] {
+ * the page. Each item is a paragraph of its own. A header item whose text runs over several of the page's lines with nothing between them (a byline's
+ * "By" on a line above the name) is a block for each line, in one paragraph, so the words
+ * either side of the break aren't read as one. The body is read as Readability's pieces hold
+ * it: a drop cap is a line of its own. */
+function blocksOf(items: Item[], lines: Line[], shown: Shown, stream: Stream): Block[] {
   const blocks: Block[] = [];
+  let paragraph = -1;
   for (const item of items) {
     if (item.at === undefined) {
-      blocks.push({ text: item.text, nodes: [], offsets: [] });
+      blocks.push({ text: item.text, nodes: [], offsets: [], paragraph: ++paragraph });
       continue;
     }
-    const [from, to] = shownSpan(shown, item.at[0], item.at[1]);
-    if (from === to) continue;
-    const at = shown.map.slice(from, to);
-    blocks.push({
-      text: shown.text.slice(from, to),
-      nodes: at.map((index) => stream.nodes[index]),
-      offsets: at.map((index) => stream.offsets[index]),
-    });
+    const [start, end] = item.at;
+    const breaks =
+      item.role === "body"
+        ? []
+        : lineStarts(lines, start, end).filter((at) => stream.text[at - 1] !== " ");
+    let opened = false;
+    for (const [i, from] of [start, ...breaks].entries()) {
+      const [first, last] = shownSpan(shown, from, breaks[i] ?? end);
+      if (first === last) continue;
+      const at = shown.map.slice(first, last);
+      if (!opened) {
+        paragraph++;
+        opened = true;
+      }
+      blocks.push({
+        text: shown.text.slice(first, last),
+        nodes: at.map((index) => stream.nodes[index]),
+        offsets: at.map((index) => stream.offsets[index]),
+        paragraph,
+      });
+    }
   }
   return blocks;
+}
+
+/** Where each line that starts inside the stream span (start, end) starts. */
+function lineStarts(lines: Line[], start: number, end: number): number[] {
+  let low = 0;
+  let high = lines.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (lines[middle].start <= start) low = middle + 1;
+    else high = middle;
+  }
+  const out: number[] = [];
+  for (let i = low; i < lines.length && lines[i].start < end; i++) out.push(lines[i].start);
+  return out;
 }
 
 /** Where the nearest placed pieces before and after piece i end and start. */
