@@ -75,11 +75,11 @@ def check(window_id: int) -> None:
     assert sentences == parse_init(INIT_ANSWER.read_text(encoding="utf-8")), sentences
     print(f"ok: init found the {len(sentences)} sentences WebKit finds")
 
-    assert tab.tick(TickState(2)) == "[]"
+    assert tab.tick(TickState(3)) == "[]"
     highlighted = javascript(
         "[...CSS.highlights.get('lector-sentence')].map((range) => range.toString()).join('|')"
     )
-    assert highlighted == sentences[2].text, highlighted
+    assert highlighted == sentences[3].text, highlighted
     rules = javascript(
         "document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules])"
         ".map((rule) => rule.cssText).join('|')"
@@ -87,7 +87,12 @@ def check(window_id: int) -> None:
     assert rules == (
         "::highlight(lector-sentence) { background-color: rgba(255, 214, 10, 0.3); }"
     ), rules
-    print("ok: the highlight covers sentence 3, styled from the adopted style sheet")
+    print("ok: the highlight covers sentence 4, styled from the adopted style sheet")
+
+    # Sentence 2 is a byline read from the page's metadata, so there is nothing to highlight.
+    assert tab.tick(TickState(1)) == "[]"
+    assert javascript("[...CSS.highlights.get('lector-sentence')].length") == "0"
+    print("ok: a sentence that isn't on the page highlights nothing")
 
     timed = TimedTab(tab)
     started = time.perf_counter()
