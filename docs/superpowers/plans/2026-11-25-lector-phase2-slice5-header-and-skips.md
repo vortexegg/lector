@@ -8,7 +8,7 @@ Branch: `phase2-slice5-header-and-skips`, off `main` at `8dbe692`; the spec, ind
 
 ## Global constraints
 
-- **Files touched, and only these:** `page/pieces.ts`, `page/skip.ts` and `page/header.ts` (new); `page/extract.ts`, `page/main.ts`, `page/sentences.ts`, `page/contract.d.ts`; `src/lector/safari/contract.py`, `src/lector/cli.py`; `tests/page/test_page_script.py`, `tests/page/test_corpus_replay.py`, `tests/page/test_corpus_verdicts.py`, `tests/page/test_capture.py`, `tests/safari/test_contract.py`, `tests/test_corpus.py`, `tests/test_cli.py`, `tests/contract/init-answer.json`, `tests/page/fixtures/article.html`; five new fixtures (`skipped.html`, `sections.html`, `header.html`, `header-above.html`, `table.html`). Then the agent's docs: this plan, the spec, the slice index, the roadmap, `AGENTS.md`.
+- **Files touched, and only these:** `page/pieces.ts`, `page/skip.ts` and `page/header.ts` (new); `page/extract.ts`, `page/main.ts`, `page/sentences.ts`, `page/contract.d.ts`; `src/lector/safari/contract.py`, `src/lector/cli.py`; `tests/page/test_page_script.py`, `tests/page/test_corpus_replay.py`, `tests/page/test_corpus_verdicts.py`, `tests/page/test_capture.py`, `tests/safari/test_contract.py`, `tests/test_corpus.py`, `tests/test_cli.py`, `tests/contract/init-answer.json`, `tests/page/fixtures/article.html`; six new fixtures (`skipped.html`, `sections.html`, `header.html`, `header-above.html`, `table.html`, `file-view.html`). Then the agent's docs: this plan, the spec, the slice index, the roadmap, `AGENTS.md`.
 - **Every task ends green on every gate** (`uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`) and is its own commit, the owner's to make.
 - **The owner approves each file individually** per AGENTS.md: one edit call per file per turn, in the order each task lists them (tests first). A file changed in several places is one whole-file Write, checked with `cmp` against the scratch-verified copy first; the plan shows its hunks as a diff, which `git apply` takes, so the scratch copy can be rebuilt from this plan alone.
 - **The smoke script runs only when the owner says so at that moment** (the window-closing fault, slice 8).
@@ -2804,16 +2804,121 @@ Expected: `449 passed, 2 xfailed, 3 warnings` (the warnings are torch's, inside 
 
 - [x] **Review the slice's diffs end to end** (agent), against spec §4.1 steps 3–5 and §5.1 and the Slice 5 entry, and sweep this plan and the spec for anything deferred without a home. **Found:** `scripts/smoke_safari.py` ticked sentence 2 and expected it to highlight its own text, but the contract example's sentence 2 is now an unplaced byline, so the script would have failed in Safari. Not caught by the tests, which don't run it. **Fixed** (a deviation from this plan, approved as an edit to a gated file, the owner's to commit): it ticks sentence 3, "How an old orchard came back", the first placed one, and a new assertion ticks an unplaced sentence and expects the highlight empty (Safari's string answer `"0"`), the first real-Safari check of the unplaced path. Ruff and basedpyright clean on the script; it isn't run until the owner says. The sweep found the spec's deferrals homed: the column-heading reading and the run-together words to slice 6, `sentences.json` in the capture scripts still to the next slice that touches them, the flex-box highlight to the on-page controls phase.
 - [ ] **The smoke script in real Safari** (owner says when): `uv run python scripts/smoke_safari.py`. It opens its own window on the article fixture, checks `init` against the new contract example (now with two unplaced sentences), a tick and `destroy`, and closes the window. Expected: "Smoke test passed."
-- [ ] **The owner's walk in their own Safari** (owner): the steps go in the chat turn itself when it comes. In outline: a page with nothing to read (`about:blank`, unchecked in Safari until then) gets "Nothing to read on this page."; [brickle-12142](http://127.0.0.1:8765/#brickle-12142)'s article, live, reads its header, its code as written and its table a row at a time, with ⌥↓ moving a row; and the walk watches a header item's highlight, the place Review focus 2 and 5 would show.
+- [x] **The owner's walk in their own Safari** (owner, 2026-11-28; the smoke script passed first, `Smoke test passed.`, 139 ticks, Safari's answer 5.5 ms median and 24.4 ms at most). Steps 1 and 4 to 6 held as expected: the message wording, a table row as the unit ⌥↓ moves by, code read as decided, Ctrl-C. Step 2 found the gist's file-name prefix read as a date, which led to Task 9; the description read as the headline is as the established rules say. Original outline: In outline: a page with nothing to read (`about:blank`, unchecked in Safari until then) gets "Nothing to read on this page."; [brickle-12142](http://127.0.0.1:8765/#brickle-12142)'s article, live, reads its header, its code as written and its table a row at a time, with ⌥↓ moving a row; and the walk watches a header item's highlight, the place Review focus 2 and 5 would show.
 - [x] **Amend the spec** (agent): §4.1 step 3, the header finder's place after the rules, and the unplaced sentence's shape (decision 4); §5.1, tables (decision 3) and a header item over several lines (decision 5); §7, the column-heading reading (T3) and the body's run-together words to the clean-up slice; §9, the header-and-filters questions settled.
 - [ ] **The slice index** (agent): slice 6's entry gains the column-heading reading and the run-together words (done); the Result note, once the smoke script and the walk have run.
 - [x] **AGENTS.md stack notes** (agent): without a description, Readability's excerpt is the page's first paragraph, which the standfirst rule then matches; and the escape note, which had itself been damaged (two literal U+2028 and one U+2029 in it), rewritten with the escapes built by `chr()` and widened to `\u00ad`, `\u2014` and `\u00e9`, which this slice's writes also decoded.
 - [ ] **Tick this plan's boxes** (agent).
 - [ ] **Merge (owner):** `git checkout main && git merge phase2-slice5-header-and-skips`
 
+## Task 9: A file name isn't a date
+
+Found in the owner's walk (2026-11-28) on [brickle-12142](http://127.0.0.1:8765/#brickle-12142), a gist: the line under the description is the file's name, "2026-03-11_openrouter-ai-in-claude-code.md", and the header finder read its prefix as the article's date. The owner's ruling (G1): a file name holds no date, and the description stays read as the headline, as any title is. The rule, in the header finder's date step: a line that is one unbroken word ending in a file extension holds no date. On the 69 dates the corpus places, 16 come from a date-shaped run inside a longer line, and this is the only one whose line is a file name, so brickle-12142 is the only page it changes; the owner's other 31 article verdicts are unaffected. Two things the owner did not choose, for the record: a hostname rule for GitHub (G3, the first rule to name a site) and skipping the header inside a `markdown-body` box (G2, which would also drop the description, but would cost any other site that uses the class its header, unmeasured).
+
+- [ ] **Step 1: Write the failing test.** `tests/page/fixtures/file-view.html` (new): a gist's shape, the description as the first heading, the file name in a link under it, and the file's rendered text in a `markdown-body` box.
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Notes on orchard pruning · Gist</title>
+  </head>
+  <body>
+    <header class="gist-header">
+      <h1>Notes on orchard pruning</h1>
+      <div class="file-header"><a href="/raw/pruning">2026-03-11_orchard-pruning.md</a></div>
+    </header>
+    <article class="markdown-body">
+      <h1>Pruning an old orchard</h1>
+      <p>Start with the dead wood, which is easy to see in winter and filled three trailers the
+        first year, then open up the middle of each tree so the light can reach the fruit.</p>
+      <p>Leave the big limbs alone for the first two seasons, because a tree cut back too hard
+        puts everything into soft shoots and gives almost no fruit for years afterwards.</p>
+    </article>
+  </body>
+</html>
+```
+
+`tests/page/test_page_script.py`: the new test, which expects the description first and the file's own heading and text after it:
+
+```diff
+diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
+index f56ca75..64fbbbc 100644
+--- a/tests/page/test_page_script.py
++++ b/tests/page/test_page_script.py
+@@ -425,6 +425,20 @@ def test_code_is_read_as_written(page: Page) -> None:
+     assert "cd ~/orchard orchard-log --date 2026-11-12" in texts(init(page))
+ 
+ 
++def test_a_file_name_that_starts_with_a_date_is_not_read_as_a_date(page: Page) -> None:
++    """A gist shows its file's name under its description, and the name's prefix is a date
++    only by chance. The description is read as the headline, as any title is, and the name
++    is not read at all."""
++    open_fixture(page, "file-view.html")
++    inject(page)
++    assert [text[:30] for text in paragraphs(init(page))] == [
++        "Notes on orchard pruning",
++        "Pruning an old orchard",
++        "Start with the dead wood, whic",
++        "Leave the big limbs alone for ",
++    ]
++
++
+ def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
+     page.set_content(
+         "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "
+```
+
+- [ ] **Step 2: Run it and watch it fail**
+
+Run: `uv run pytest tests/page/test_page_script.py -q -k file_name`
+Expected: 1 failed, 53 deselected: `At index 1 diff: '2026-03-11' != 'Pruning an old orchard'`.
+
+- [ ] **Step 3: Implement.** `page/header.ts`: the guard, as one edit.
+
+```diff
+diff --git a/page/header.ts b/page/header.ts
+index 64a2a1d..2bb732a 100644
+--- a/page/header.ts
++++ b/page/header.ts
+@@ -190,8 +190,12 @@ function bylineBox(stream: Stream, unit: Line, shown: ShownText): [number, numbe
+   return box;
+ }
+ 
++// One unbroken word ending in a file extension: a file name, whose prefix is a date only by
++// chance ("2026-03-11_notes.md").
++const FILE_NAME = /^\S+\.[A-Za-z0-9]{1,5}$/;
++
+ /** The byline and the date in a line near the headline, either or both. A byline needs at
+- * least `minStrength` (see bylineStrength). */
++ * least `minStrength` (see bylineStrength). A file name holds no date. */
+ function bylineAndDate(
+   stream: Stream,
+   unit: Line,
+@@ -208,7 +212,7 @@ function bylineAndDate(
+     const span = spanOf(stream, time);
+     if (span !== null && span[0] >= unit.start && span[1] <= unit.end) date = span;
+   }
+-  if (date === null) {
++  if (date === null && !FILE_NAME.test(text)) {
+     const match = DATE.exec(text);
+     if (match !== null) {
+       date = [unit.start + match.index, unit.start + match.index + match[0].length];
+```
+
+- [ ] **Step 4: The owner's verdict** (agent, on the owner's say-so; `data/` is gitignored, so nothing to commit): brickle-12142's `verdict.json` loses its `date` item "2026-03-11", with a note marking who asked, so the verdict test expects what the owner chose. Before this, the verdict test fails on that page and on no other (`1 failed, 29 passed, 2 xfailed`); after, `30 passed, 2 xfailed`.
+
+- [ ] **Step 5: Run the gates**
+
+Run: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`
+Expected: `450 passed, 2 xfailed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `68 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 16 files … No fixes applied.` The 128 replays and the 30 article verdicts pass (`158 passed, 2 xfailed` for the two files together).
+
+- [ ] **Step 6: Commit (owner)** — `Don't read the date-shaped prefix of a file name as a date`
+
 ## Done when
 
-The corpus tests pass in full: 30 of the owner's 32 article verdicts read exactly, the other two strict expected failures, and all 128 captures hold the replay invariants. In the owner's Safari a page with nothing to read gets "Nothing to read on this page." and brickle-12142 reads as decided. All six gates are green: `449 passed, 2 xfailed`, ruff clean, 68 files formatted, basedpyright 0 errors, tsc clean, Biome 16 files.
+The corpus tests pass in full: 30 of the owner's 32 article verdicts read exactly, the other two strict expected failures, and all 128 captures hold the replay invariants. In the owner's Safari a page with nothing to read gets "Nothing to read on this page." and brickle-12142 reads as decided (its gist's file name no longer read as a date, Task 9). All six gates are green: `450 passed, 2 xfailed`, ruff clean, 68 files formatted, basedpyright 0 errors, tsc clean, Biome 16 files.
 
 ## Self-review
 
