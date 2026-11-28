@@ -76,6 +76,7 @@ Last updated: 2026-11-24 — slices 1 to 4 done; slice 5 started, with the "no a
 - **Goal:** Kokoro is given tidied text, and Lector keeps a map back to the page text.
 - **Introduces:** a listening session on corpus sentences to fix the rules; a pure clean-up function in `lector.core` with its map from spoken text to page text; the engine synthesizing the spoken text while the contract keeps the page text.
 - **Tests:** each rule; the map (every spoken character maps into its sentence); the import-boundary test still passing; a real-Kokoro test on a cleaned sentence, offline.
+- **From slice 5:** two listening questions that change what Kokoro hears and not the page's text. Whether a table cell is read after its column heading ("Component: CLAUDE_CONFIG_DIR…", brickle-12142's table is the example), and what to do where a block's text meets the next with nothing between them in the page's text ("list 1 of 4European diplomats" on public-07, "14xClaude" on public-66, "Ryan BrodieFounder" on public-45), which the prototype read the same way and the verdicts judged.
 - **Done when:** the owner hears corpus sentences read without citation brackets, footnote numbers or spelled-out URLs, and any number or abbreviation the session flagged reads right; `scripts/check_offline.py` finds no connection; all gates green.
 
 ### Slice 7 — Misbehaving pages
