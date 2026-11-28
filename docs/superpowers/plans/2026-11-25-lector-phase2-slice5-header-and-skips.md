@@ -78,7 +78,7 @@ Expected: `14 passed`. If the test still fails with a device that plays sound, t
 
 What Readability keeps that the owner decided isn't read is skipped by named rules: captions and credits, related links, infobox tables, calls to action (by name, by text, and by a sign-up link in a short paragraph), share boxes, tables of contents, breadcrumbs, and boilerplate (navigation, footers, asides, Wikipedia's tagline). A rule judges the elements from a piece up to the one holding the whole body, so a class on the article itself never skips all of it. A page whose text the rules all remove answers no sentences.
 
-- [ ] **Step 1: Write the failing tests.** `tests/page/fixtures/skipped.html`: one article holding a case for each rule, each named the way the real pages that needed the rule named it, since Readability drops some names itself ("related", "social", "breadcrumbs", an `<aside>`) (new):
+- [x] **Step 1: Write the failing tests.** `tests/page/fixtures/skipped.html`: one article holding a case for each rule, each named the way the real pages that needed the rule named it, since Readability drops some names itself ("related", "social", "breadcrumbs", an `<aside>`) (new):
 
 ```html
 <!doctype html>
@@ -212,12 +212,12 @@ index 7283c72..ca4e7b4 100644
  }
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/page/test_page_script.py tests/safari -q`
 Expected: 6 failed, 102 passed. The two new tests fail because the junk is read; the contract example, its count and the tick test that reads from it, and the bridge test that compares with it, fail on the share box and the caption.
 
-- [ ] **Step 3: Implement.** `page/pieces.ts`: the piece type and the text tests that `extract.ts` and `skip.ts` share, moved out of `extract.ts` unchanged (new):
+- [x] **Step 3: Implement.** `page/pieces.ts`: the piece type and the text tests that `extract.ts` and `skip.ts` share, moved out of `extract.ts` unchanged (new):
 
 ```ts
 // A piece of the page's text the extractor may read, and the tests on text and elements that
@@ -589,18 +589,18 @@ index 5df192c..76928e4 100644
    const gapWords = (from: number, to: number) => {
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`
 Expected: `438 passed, 1 xfailed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `68 files already formatted` (scratch 67, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 15 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)** — `Skip captions, related links, infoboxes, calls to action, share boxes, contents, breadcrumbs and boilerplate by named rules`
+- [x] **Step 5: Commit (owner)** — `Skip captions, related links, infoboxes, calls to action, share boxes, contents, breadcrumbs and boilerplate by named rules`
 
 ## Task 2: Sections after the article
 
 Everything from a heading such as "References", "Competing interests", "See also" or "2 comments" to the next heading of the same or a higher level is skipped, and so is anything in an element named as a reference list. Acknowledgements are read; a section of links ends where prose starts again; an author section is skipped only when it isn't prose, so a bio is read.
 
-- [ ] **Step 1: Write the failing test.** `tests/page/fixtures/sections.html`: an article followed by one section of each kind, with the two that are read (acknowledgements, and an author section that is a bio) among them (new):
+- [x] **Step 1: Write the failing test.** `tests/page/fixtures/sections.html`: an article followed by one section of each kind, with the two that are read (acknowledgements, and an author section that is a bio) among them (new):
 
 ```html
 <!doctype html>
@@ -685,12 +685,12 @@ index c94b2d0..67859a2 100644
          "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/page/test_page_script.py -q`
 Expected: 1 failed, 45 passed: the sections test, which reads every section.
 
-- [ ] **Step 3: Implement.** `page/skip.ts`: the sections after the article
+- [x] **Step 3: Implement.** `page/skip.ts`: the sections after the article
 
 ```diff
 diff --git a/page/skip.ts b/page/skip.ts
@@ -839,18 +839,18 @@ index ee4f354..00637b0 100644
  }
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`
 Expected: `439 passed, 1 xfailed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `68 files already formatted` (scratch 67, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 15 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)** — `Skip the sections after an article: references, back matter, related links, comments, and author lists that aren't prose`
+- [x] **Step 5: Commit (owner)** — `Skip the sections after an article: references, back matter, related links, comments, and author lists that aren't prose`
 
 ## Task 3: The headline, and a title the page doesn't show
 
 The header finder reads the page's visible lines and finds the headline: a line matching Readability's title just above the body or among its first pieces, else the nearest `<h1>` above the body, else the body's first block when it is an `<h1>`. The section label just above it is found, so it isn't taken for the headline, and isn't read. When no headline is on the page, the title is read first with nothing highlighted (Paul Graham's essays show theirs only as an image), which brings unplaced sentences into the contract on both sides (decision 4). Every fixture now starts with its headline.
 
-- [ ] **Step 1: Write the failing tests.** `tests/page/test_page_script.py`: every fixture now reads its headline first; the unplaced-title test; and the highlight test expects nothing highlighted for an unplaced sentence
+- [x] **Step 1: Write the failing tests.** `tests/page/test_page_script.py`: every fixture now reads its headline first; the unplaced-title test; and the highlight test expects nothing highlighted for an unplaced sentence
 
 ```diff
 diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
@@ -1132,12 +1132,12 @@ index 8b7a86e..2ddef39 100644
      assert tab.page is not None
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/page/test_page_script.py tests/safari tests/test_corpus.py tests/page/test_capture.py -q`
 Expected: 16 failed, 125 passed: no fixture reads its headline, the Python side refuses `unplaced`, and the contract example and the capture loop's first sentence differ. The replay and encoding tests pass before and after: they now allow what this task adds.
 
-- [ ] **Step 3: Implement.** `page/contract.d.ts`: the optional `unplaced`
+- [x] **Step 3: Implement.** `page/contract.d.ts`: the optional `unplaced`
 
 ```diff
 diff --git a/page/contract.d.ts b/page/contract.d.ts
@@ -1708,18 +1708,18 @@ index 76928e4..d919051 100644
    const gapWords = (from: number, to: number) => {
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`
 Expected: `444 passed, 1 xfailed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `68 files already formatted` (scratch 67, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 16 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)** — `Read the headline, and the title without a highlight when the page doesn't show it`
+- [x] **Step 5: Commit (owner)** — `Read the headline, and the title without a highlight when the page doesn't show it`
 
 ## Task 4: The standfirst, byline and date
 
 Between the headline and the body's first prose, the header finder finds the standfirst (a block named like one, or a short sentence on the line right after the headline), the byline (ranked by how surely it is one, and widened to its author box) and the date (a `<time>`, or a date-shaped run). A byline and date above the headline are read after it. Failing those, a "By" line inside the article is read where it stands, and otherwise Readability's byline and published time are read with the header, unplaced. A header item over several lines with nothing between them is read a line to a sentence in one paragraph (decision 5), so a sentence's `p` is now its block's paragraph rather than its block.
 
-- [ ] **Step 1: Write the failing tests.** `tests/page/fixtures/header.html`: the header outside `<article>`, with a section label, a standfirst, a byline over two lines and a `<time>` (new):
+- [x] **Step 1: Write the failing tests.** `tests/page/fixtures/header.html`: the header outside `<article>`, with a section label, a standfirst, a byline over two lines and a `<time>` (new):
 
 ```html
 <!doctype html>
@@ -1919,12 +1919,12 @@ index fb18af1..1033c0e 100644
  }
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/page/test_page_script.py tests/safari -q`
 Expected: 8 failed, 110 passed: the four header tests, and the contract example, its count, the tick test and the bridge test, which now hold the metadata's byline and date.
 
-- [ ] **Step 3: Implement.** `page/header.ts`: the standfirst, the byline and the date, above the headline or from the metadata, and the reading order
+- [x] **Step 3: Implement.** `page/header.ts`: the standfirst, the byline and the date, above the headline or from the metadata, and the reading order
 
 ```diff
 diff --git a/page/header.ts b/page/header.ts
@@ -2498,18 +2498,18 @@ index d919051..ab8a204 100644
    const after = pieces.slice(0, i).findLast((piece) => piece !== null)?.end ?? 0;
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`
 Expected: `448 passed, 1 xfailed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `68 files already formatted` (scratch 67, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 16 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)** — `Read the standfirst, byline and date, from the page or else from its metadata`
+- [x] **Step 5: Commit (owner)** — `Read the standfirst, byline and date, from the page or else from its metadata`
 
 ## Task 5: Tables, a row to a paragraph
 
 A table's cells are read in page order, each a sentence, and the cells of one row share a paragraph (decision 3). Code is read as written, with its line breaks collapsed like any whitespace: its test passes before this task's code too, since nothing changes how code is read; it pins the design session's decision.
 
-- [ ] **Step 1: Write the failing test.** `tests/page/fixtures/table.html`: a table with a header row and two rows, and a code block (new):
+- [x] **Step 1: Write the failing test.** `tests/page/fixtures/table.html`: a table with a header row and two rows, and a code block (new):
 
 ```html
 <!doctype html>
@@ -2577,12 +2577,12 @@ index ca94946..f56ca75 100644
          "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/page/test_page_script.py -q`
 Expected: 1 failed, 52 passed: the table test, where each cell is a paragraph of its own.
 
-- [ ] **Step 3: Implement.** `page/extract.ts`: cells of one row share a paragraph
+- [x] **Step 3: Implement.** `page/extract.ts`: cells of one row share a paragraph
 
 ```diff
 diff --git a/page/extract.ts b/page/extract.ts
@@ -2638,18 +2638,18 @@ index ab8a204..b755e8e 100644
        blocks.push({
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`
 Expected: `450 passed, 1 xfailed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `68 files already formatted` (scratch 67, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 16 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)** — `Read a table a row to a paragraph and a cell to a sentence`
+- [x] **Step 5: Commit (owner)** — `Read a table a row to a paragraph and a cell to a sentence`
 
 ## Task 6: Each of the owner's articles reads exactly what its verdict reads
 
 The verdict test from slice 4 checked the body only. Now that the header and the rules are in, it checks the whole reading, word for word and in order, against each verdict the owner judged an article. [brickle-9594](http://127.0.0.1:8765/#brickle-9594), which passed the body-only check, joins [brickle-7134](http://127.0.0.1:8765/#brickle-7134) as a strict expected failure: it reads the store page's ratings and product details too, pinned in the roadmap.
 
-- [ ] **Step 1: Write the test.** `tests/page/test_corpus_verdicts.py`
+- [x] **Step 1: Write the test.** `tests/page/test_corpus_verdicts.py`
 
 ```diff
 diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
@@ -2730,23 +2730,23 @@ index d2edb1d..d6bbf3d 100644
 +    assert read == expected
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `uv run pytest tests/page/test_corpus_verdicts.py -q -rx`
 Expected: `30 passed, 2 xfailed`, the two named `kept as saved` and `a store page, pinned in the roadmap`. (Its guard: against Task 2's code it fails on 29 of the 30.)
 
-- [ ] **Step 3: Run the gates**
+- [x] **Step 3: Run the gates**
 
 Run: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`
 Expected: `449 passed, 2 xfailed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `68 files already formatted` (scratch 67, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 16 files … No fixes applied.`
 
-- [ ] **Step 4: Commit (owner)** — `Check that each of the owner's articles reads exactly what its verdict reads`
+- [x] **Step 4: Commit (owner)** — `Check that each of the owner's articles reads exactly what its verdict reads`
 
 ## Task 7: "Nothing to read on this page."
 
 With no page refused for what kind of page it is (decision 1), the message `lector read` gives when `init` finds nothing says that.
 
-- [ ] **Step 1: Write the failing test.** `tests/test_cli.py`
+- [x] **Step 1: Write the failing test.** `tests/test_cli.py`
 
 ```diff
 diff --git a/tests/test_cli.py b/tests/test_cli.py
@@ -2770,12 +2770,12 @@ index 9dbb702..d08a690 100644
  
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/test_cli.py -q`
 Expected: 1 failed, 26 passed, on the old message.
 
-- [ ] **Step 3: Implement.** `src/lector/cli.py`
+- [x] **Step 3: Implement.** `src/lector/cli.py`
 
 ```diff
 diff --git a/src/lector/cli.py b/src/lector/cli.py
@@ -2793,29 +2793,29 @@ index cb85ca8..1bce3bc 100644
          ended = read(tab, synth, sentences, settings, after_tick=status.draw)
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`
 Expected: `449 passed, 2 xfailed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `68 files already formatted` (scratch 67, plus this plan); basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 16 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)** — `Say "Nothing to read on this page." when nothing is found`
+- [x] **Step 5: Commit (owner)** — `Say "Nothing to read on this page." when nothing is found`
 
 ## Task 8: Close out the slice
 
 - [x] **Review the slice's diffs end to end** (agent), against spec §4.1 steps 3–5 and §5.1 and the Slice 5 entry, and sweep this plan and the spec for anything deferred without a home. **Found:** `scripts/smoke_safari.py` ticked sentence 2 and expected it to highlight its own text, but the contract example's sentence 2 is now an unplaced byline, so the script would have failed in Safari. Not caught by the tests, which don't run it. **Fixed** (a deviation from this plan, approved as an edit to a gated file, the owner's to commit): it ticks sentence 3, "How an old orchard came back", the first placed one, and a new assertion ticks an unplaced sentence and expects the highlight empty (Safari's string answer `"0"`), the first real-Safari check of the unplaced path. Ruff and basedpyright clean on the script; it isn't run until the owner says. The sweep found the spec's deferrals homed: the column-heading reading and the run-together words to slice 6, `sentences.json` in the capture scripts still to the next slice that touches them, the flex-box highlight to the on-page controls phase.
-- [ ] **The smoke script in real Safari** (owner says when): `uv run python scripts/smoke_safari.py`. It opens its own window on the article fixture, checks `init` against the new contract example (now with two unplaced sentences), a tick and `destroy`, and closes the window. Expected: "Smoke test passed."
+- [x] **The smoke script in real Safari** (owner said go, 2026-11-28; `Smoke test passed.`): `uv run python scripts/smoke_safari.py`. It opens its own window on the article fixture, checks `init` against the new contract example (now with two unplaced sentences), a tick and `destroy`, and closes the window. Expected: "Smoke test passed."
 - [x] **The owner's walk in their own Safari** (owner, 2026-11-28; the smoke script passed first, `Smoke test passed.`, 139 ticks, Safari's answer 5.5 ms median and 24.4 ms at most). Steps 1 and 4 to 6 held as expected: the message wording, a table row as the unit ⌥↓ moves by, code read as decided, Ctrl-C. Step 2 found the gist's file-name prefix read as a date, which led to Task 9; the description read as the headline is as the established rules say. Original outline: In outline: a page with nothing to read (`about:blank`, unchecked in Safari until then) gets "Nothing to read on this page."; [brickle-12142](http://127.0.0.1:8765/#brickle-12142)'s article, live, reads its header, its code as written and its table a row at a time, with ⌥↓ moving a row; and the walk watches a header item's highlight, the place Review focus 2 and 5 would show.
 - [x] **Amend the spec** (agent): §4.1 step 3, the header finder's place after the rules, and the unplaced sentence's shape (decision 4); §5.1, tables (decision 3) and a header item over several lines (decision 5); §7, the column-heading reading (T3) and the body's run-together words to the clean-up slice; §9, the header-and-filters questions settled.
-- [ ] **The slice index** (agent): slice 6's entry gains the column-heading reading and the run-together words (done); the Result note, once the smoke script and the walk have run.
+- [x] **The slice index** (agent): slice 6's entry gains the column-heading reading and the run-together words; the Result note, written after the smoke script and the walk, and the slice marked done. The roadmap's extraction gaps gain the GitHub file view; the spec's date rule gains the file-name exception.
 - [x] **AGENTS.md stack notes** (agent): without a description, Readability's excerpt is the page's first paragraph, which the standfirst rule then matches; and the escape note, which had itself been damaged (two literal U+2028 and one U+2029 in it), rewritten with the escapes built by `chr()` and widened to `\u00ad`, `\u2014` and `\u00e9`, which this slice's writes also decoded.
-- [ ] **Tick this plan's boxes** (agent).
+- [x] **Tick this plan's boxes** (agent).
 - [ ] **Merge (owner):** `git checkout main && git merge phase2-slice5-header-and-skips`
 
 ## Task 9: A file name isn't a date
 
 Found in the owner's walk (2026-11-28) on [brickle-12142](http://127.0.0.1:8765/#brickle-12142), a gist: the line under the description is the file's name, "2026-03-11_openrouter-ai-in-claude-code.md", and the header finder read its prefix as the article's date. The owner's ruling (G1): a file name holds no date, and the description stays read as the headline, as any title is. The rule, in the header finder's date step: a line that is one unbroken word ending in a file extension holds no date. On the 69 dates the corpus places, 16 come from a date-shaped run inside a longer line, and this is the only one whose line is a file name, so brickle-12142 is the only page it changes; the owner's other 31 article verdicts are unaffected. Two things the owner did not choose, for the record: a hostname rule for GitHub (G3, the first rule to name a site) and skipping the header inside a `markdown-body` box (G2, which would also drop the description, but would cost any other site that uses the class its header, unmeasured).
 
-- [ ] **Step 1: Write the failing test.** `tests/page/fixtures/file-view.html` (new): a gist's shape, the description as the first heading, the file name in a link under it, and the file's rendered text in a `markdown-body` box.
+- [x] **Step 1: Write the failing test.** `tests/page/fixtures/file-view.html` (new): a gist's shape, the description as the first heading, the file name in a link under it, and the file's rendered text in a `markdown-body` box.
 
 ```html
 <!doctype html>
@@ -2870,12 +2870,12 @@ index f56ca75..64fbbbc 100644
          "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/page/test_page_script.py -q -k file_name`
 Expected: 1 failed, 53 deselected: `At index 1 diff: '2026-03-11' != 'Pruning an old orchard'`.
 
-- [ ] **Step 3: Implement.** `page/header.ts`: the guard, as one edit.
+- [x] **Step 3: Implement.** `page/header.ts`: the guard, as one edit.
 
 ```diff
 diff --git a/page/header.ts b/page/header.ts
@@ -2907,14 +2907,14 @@ index 64a2a1d..2bb732a 100644
        date = [unit.start + match.index, unit.start + match.index + match[0].length];
 ```
 
-- [ ] **Step 4: The owner's verdict** (agent, on the owner's say-so; `data/` is gitignored, so nothing to commit): brickle-12142's `verdict.json` loses its `date` item "2026-03-11", with a note marking who asked, so the verdict test expects what the owner chose. Before this, the verdict test fails on that page and on no other (`1 failed, 29 passed, 2 xfailed`); after, `30 passed, 2 xfailed`.
+- [x] **Step 4: The owner's verdict** (agent, on the owner's say-so; `data/` is gitignored, so nothing to commit): brickle-12142's `verdict.json` loses its `date` item "2026-03-11", with a note marking who asked, so the verdict test expects what the owner chose. Before this, the verdict test fails on that page and on no other (`1 failed, 29 passed, 2 xfailed`); after, `30 passed, 2 xfailed`.
 
-- [ ] **Step 5: Run the gates**
+- [x] **Step 5: Run the gates**
 
 Run: `uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, `uv run basedpyright`, `npm run check`, `npm run lint`
 Expected: `450 passed, 2 xfailed, 3 warnings` (the warnings are torch's, inside the Kokoro test); ruff `All checks passed!`; `68 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc prints nothing; Biome `Checked 16 files … No fixes applied.` The 128 replays and the 30 article verdicts pass (`158 passed, 2 xfailed` for the two files together).
 
-- [ ] **Step 6: Commit (owner)** — `Don't read the date-shaped prefix of a file name as a date`
+- [x] **Step 6: Commit (owner)** — `Don't read the date-shaped prefix of a file name as a date`
 
 ## Done when
 
