@@ -1,6 +1,7 @@
-"""Each of the owner's captures that they judged an article reads every piece of body their
-verdict reads, in order. Text read besides it (the header, captions, reference lists) isn't
-checked here. Skipped when there are no verdicts: data/ is gitignored."""
+"""Each of the owner's captures that they judged an article reads exactly what their verdict
+reads, in order: the header and the body, word for word. A verdict saying the page isn't an
+article isn't checked, since Lector reads any page as Readability finds it. Skipped when there
+are no verdicts: data/ is gitignored."""
 
 import json
 import re
@@ -12,9 +13,11 @@ from corpus import captures, load, replay
 from playwright.sync_api import Page
 from test_page_script import init, inject, texts
 
-# The owner kept this verdict as saved, though the extractor reads it differently, since they
-# weren't sure what is right for a book on the Internet Archive.
-KEPT_AS_SAVED = {"brickle-7134"}
+# Pages read differently from their verdicts, on purpose. The owner kept brickle-7134's verdict
+# as saved, unsure what is right for a book on the Internet Archive, and brickle-9594, an
+# Amazon book page, reads its ratings and product details as well, which the roadmap's
+# extraction gaps pin for later.
+KNOWN = {"brickle-7134": "kept as saved", "brickle-9594": "a store page, pinned in the roadmap"}
 
 
 def verdict(directory: Path) -> Any:
@@ -25,8 +28,8 @@ ARTICLES = [
     pytest.param(
         directory,
         id=directory.name,
-        marks=[pytest.mark.xfail(strict=True, reason="kept as saved")]
-        if directory.name in KEPT_AS_SAVED
+        marks=[pytest.mark.xfail(strict=True, reason=KNOWN[directory.name])]
+        if directory.name in KNOWN
         else [],
     )
     for directory in captures()
@@ -38,30 +41,12 @@ def words(text: str) -> list[str]:
     return re.findall(r"[^\W_]+", text)
 
 
-def find(run: list[str], within: list[str], start: int) -> int:
-    """Where the run of words first occurs in `within` at or after start, or -1."""
-    for at in range(start, len(within) - len(run) + 1):
-        if within[at : at + len(run)] == run:
-            return at
-    return -1
-
-
 @pytest.mark.skipif(not ARTICLES, reason="no verdicts in data/corpus")
 @pytest.mark.parametrize("directory", ARTICLES)
-def test_a_capture_reads_the_body_its_verdict_reads(page: Page, directory: Path) -> None:
+def test_a_capture_reads_what_its_verdict_reads(page: Page, directory: Path) -> None:
     capture = load(directory)
     replay(page, capture.url, capture.html)
     inject(page)
-    read = words(" ".join(texts(init(page))))
-    unread: list[str] = []
-    position = 0
-    for item in verdict(directory)["read"]:
-        if item["role"] != "body":
-            continue
-        run = words(item["text"])
-        at = find(run, read, position)
-        if at < 0:
-            unread.append(item["text"][:80])
-        else:
-            position = at + len(run)
-    assert unread == []
+    read = " ".join(words(" ".join(texts(init(page)))))
+    expected = " ".join(words(" ".join(item["text"] for item in verdict(directory)["read"])))
+    assert read == expected
