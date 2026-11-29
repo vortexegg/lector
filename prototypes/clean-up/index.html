@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Kokoro hears</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --panel: #f1efe9; --ink: #1f1d1a; --muted: #6b665e; --line: #dcd8cf;
+    --mark: #ffe08a; --changed: #b8e3c4; --accent: #2f5fb3; --chosen: #2f5fb3; --chosen-ink: #fff;
+    --playing: #e9f0fc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171614; --panel: #201f1c; --ink: #ece9e2; --muted: #9c968c; --line: #3a3732;
+      --mark: #6b5514; --changed: #1f5a33; --accent: #8fb3f0; --chosen: #8fb3f0; --chosen-ink: #10151f;
+      --playing: #1d2636;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, system-ui, sans-serif; display: grid; grid-template-columns: 290px 1fr; height: 100vh; }
+  nav { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 12px 0; }
+  nav h1 { font-size: 15px; margin: 0 16px 4px; }
+  nav p { margin: 0 16px 12px; color: var(--muted); font-size: 12px; }
+  nav button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 16px; color: inherit; font: inherit; cursor: pointer; }
+  nav button:hover { background: var(--line); }
+  nav button.current { background: var(--bg); font-weight: 600; }
+  nav .reach, nav .done { color: var(--muted); font-size: 12px; font-weight: 400; }
+  nav .done { float: right; }
+  nav .sep { margin: 10px 16px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  main { overflow-y: auto; padding: 20px 28px 80px; }
+  main h2 { margin: 0 0 4px; font-size: 20px; }
+  .does { margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .groupnote { width: 100%; min-height: 44px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; margin-bottom: 16px; }
+  .item { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+  .item.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .item.playing { background: var(--playing); }
+  .source { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .source a { color: var(--accent); }
+  .text { margin: 0 0 6px; }
+  .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 6px; }
+  mark { background: var(--mark); color: inherit; border-radius: 2px; }
+  mark.changed { background: var(--changed); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+  .row button { font: inherit; font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; cursor: pointer; }
+  .row button:hover { border-color: var(--accent); }
+  .row button.chosen { background: var(--chosen); color: var(--chosen-ink); border-color: var(--chosen); }
+  .row .key { color: var(--muted); font-size: 11px; margin-left: 4px; }
+  .row button.chosen .key { color: inherit; opacity: .8; }
+  .note { flex: 1; min-width: 180px; font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; }
+  .gap { width: 12px; }
+  .context { color: var(--muted); font-size: 13px; margin: 0 0 6px; }
+  .rounds { margin: 0 16px 10px; font-size: 13px; }
+  .rounds a { color: var(--accent); margin-right: 10px; }
+  .keys { color: var(--muted); font-size: 12px; margin: 0 16px; }
+  @media (max-width: 700px) { body { grid-template-columns: 1fr; height: auto; } nav { max-height: 40vh; } }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script>
+const REVIEW = "http://127.0.0.1:8765/#";
+const ROUND = +(new URLSearchParams(location.search).get("round") || 1);
+let manifest, verdicts = {}, group = 0, selected = 0;
+const audio = new Audio();
+let playingKey = null;
+
+const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function marked(text, spans) {
+  let out = "", at = 0;
+  for (const [a, b] of [...spans].sort((x, y) => x[0] - y[0])) {
+    if (a < at) continue;
+    out += escape(text.slice(at, a)) + "<mark>" + escape(text.slice(a, b)) + "</mark>";
+    at = b;
+  }
+  return out + escape(text.slice(at));
+}
+
+// The cleaned text with the stretch that differs from the original marked.
+function changed(before, after) {
+  let i = 0;
+  while (i < before.length && i < after.length && before[i] === after[i]) i++;
+  let j = 0;
+  while (j < before.length - i && j < after.length - i && before[before.length - 1 - j] === after[after.length - 1 - j]) j++;
+  const mid = after.slice(i, after.length - j);
+  return escape(after.slice(0, i)) + `<mark class="changed">${mid ? escape(mid) : "&#8203;"}</mark>` + escape(after.slice(after.length - j));
+}
+
+// Every item's cleaned versions as a list, whichever round's manifest it came from.
+function variants(it) {
+  if (it.variants) return it.variants;
+  return it.cleaned_audio ? [{ name: "cleaned", label: "Cleaned", text: it.cleaned, audio: it.cleaned_audio }] : [];
+}
+
+function choices(g, it) {
+  if (g.listen_only) return [["right", "Sounds right", "a"], ["wrong", "Sounds wrong", "n"]];
+  const vs = variants(it);
+  if (ROUND === 1) return [["cleaned", "Cleaned is better", "c"], ["now", "As now is fine", "a"], ["neither", "Neither is right", "n"]];
+  return [["now", "As now", "⇧1"], ...vs.map((v, k) => [v.name, v.label, "⇧" + (k + 2)]), ["neither", "None is right", "n"]];
+}
+
+async function save(key, fields) {
+  verdicts[key] = { ...(verdicts[key] || {}), ...fields };
+  await fetch("/verdict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, ...fields }) });
+  renderNav();
+}
+
+function play(item, which) {
+  const name = which === "now" ? item.now_audio : variants(item).find((v) => v.name === which)?.audio;
+  if (!name) return;
+  audio.pause();
+  audio.src = "/audio/" + name;
+  playingKey = item.key + "|" + which;
+  audio.play();
+  renderItems();
+}
+audio.addEventListener("ended", () => { playingKey = null; renderItems(); });
+
+function renderNav() {
+  const nav = document.getElementById("nav");
+  let html = `<h1>What Kokoro hears</h1><p>${manifest.voice} at ${manifest.speed}×. Verdicts save as you choose.</p><div class="rounds"><a href="/" style="${ROUND === 1 ? "font-weight:600" : ""}">Round 1</a><a href="/?round=2" style="${ROUND === 2 ? "font-weight:600" : ""}">Round 2</a><a href="/?round=3" style="${ROUND === 3 ? "font-weight:600" : ""}">Round 3</a></div>`;
+  let shownSep = false;
+  manifest.groups.forEach((g, i) => {
+    if (g.listen_only && !shownSep) { html += `<div class="sep">No fix yet: does it need one?</div>`; shownSep = true; }
+    if (i === 0) html += `<div class="sep">${ROUND === 1 ? "A fix to try" : `Round ${ROUND}: in context`}</div>`;
+    const done = g.items.filter((it) => verdicts[it.key]?.choice).length;
+    html += `<button class="${i === group ? "current" : ""}" data-group="${i}">${escape(g.title)}<span class="done">${done}/${g.items.length}</span>${g.reach ? `<br><span class="reach">${g.reach.sentences} sentences on ${g.reach.pages} pages</span>` : ""}</button>`;
+  });
+  html += `<p class="keys" style="margin-top:14px">Keys: j/k next and previous · 1 as now, 2–4 the cleaned versions · ${ROUND === 1 ? "c, a, n" : "⇧1–⇧4 or n"} choose · Enter to note · ⌥j/⌥k next rule</p>`;
+  nav.innerHTML = html;
+  nav.querySelectorAll("button[data-group]").forEach((b) => b.addEventListener("click", () => { group = +b.dataset.group; selected = 0; render(); }));
+}
+
+function renderItems() {
+  const g = manifest.groups[group];
+  const list = document.getElementById("items");
+  list.innerHTML = g.items.map((it, i) => {
+    const v = verdicts[it.key] || {};
+    const isPlaying = playingKey?.startsWith(it.key + "|");
+    const buttons = [`<button data-play="now">▶ As now<span class="key">1</span></button>`];
+    variants(it).forEach((variant, k) => buttons.push(`<button data-play="${variant.name}">▶ ${escape(variant.label)}<span class="key">${k + 2}</span></button>`));
+    buttons.push(`<span class="gap"></span>`);
+    for (const [value, label, key] of choices(g, it)) buttons.push(`<button data-choice="${value}" class="${v.choice === value ? "chosen" : ""}">${label}<span class="key">${key}</span></button>`);
+    return `<div class="item ${i === selected ? "selected" : ""} ${isPlaying ? "playing" : ""}" data-index="${i}">
+      <div class="source"><a href="${escape(it.url)}" target="_blank">${escape(it.title || it.url)}</a> · <a href="${REVIEW}${it.page}" target="_blank">review view</a> · ${it.page}</div>
+      ${it.before?.length ? `<p class="context">${it.before.map(escape).join(" ")}</p>` : ""}
+      <p class="text"><span class="label">Page</span>${marked(it.text, it.spans)}</p>
+      ${variants(it).map((v) => `<p class="text"><span class="label">${escape(v.label)}</span>${v.text ? changed(it.text, v.text) : "<em>(nothing: the sentence isn't read)</em>"}</p>`).join("")}
+      ${it.after?.length ? `<p class="context">${it.after.map(escape).join(" ")}</p>` : ""}
+      <div class="row">${buttons.join("")}<input class="note" placeholder="Note" value="${escape(v.note || "")}"></div>
+    </div>`;
+  }).join("");
+  list.querySelectorAll(".item").forEach((el) => {
+    const it = g.items[+el.dataset.index];
+    el.addEventListener("click", () => { if (selected !== +el.dataset.index) { selected = +el.dataset.index; markSelected(); } });
+    el.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); selected = +el.dataset.index; play(it, b.dataset.play); }));
+    el.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", async () => { await save(it.key, { choice: b.dataset.choice }); renderItems(); }));
+    el.querySelector(".note").addEventListener("change", (e) => save(it.key, { note: e.target.value }));
+  });
+}
+
+function markSelected() {
+  document.querySelectorAll(".item").forEach((el, i) => el.classList.toggle("selected", i === selected));
+  document.querySelectorAll(".item")[selected]?.scrollIntoView({ block: "nearest" });
+}
+
+function render() {
+  const g = manifest.groups[group];
+  const key = (ROUND > 1 ? `r${ROUND}/` : "") + "rule/" + g.name;
+  document.getElementById("main").innerHTML = `<h2>${escape(g.title)}</h2>
+    <p class="does">${escape(g.does)}</p>
+    <p class="meta">${g.reach ? `${g.reach.sentences} sentences on ${g.reach.pages} pages in the corpus; ` : ""}${g.items.length} here, the owner's pages first. Marked yellow: what the rule is about. Green: what it changes.${ROUND > 1 ? " Grey: the text around it, which plays too." : ""}</p>
+    <textarea class="groupnote" placeholder="A note on this rule as a whole">${escape(verdicts[key]?.note || "")}</textarea>
+    <div id="items"></div>`;
+  document.querySelector(".groupnote").addEventListener("change", (e) => save(key, { note: e.target.value }));
+  renderNav();
+  renderItems();
+  markSelected();
+}
+
+document.addEventListener("keydown", async (e) => {
+  if (e.target.matches("input, textarea")) { if (e.key === "Escape") e.target.blur(); return; }
+  const g = manifest.groups[group], it = g.items[selected];
+  if (e.altKey && (e.code === "KeyJ" || e.code === "KeyK")) {
+    group = Math.max(0, Math.min(manifest.groups.length - 1, group + (e.code === "KeyJ" ? 1 : -1)));
+    selected = 0; render(); e.preventDefault(); return;
+  }
+  if (e.key === "j" || e.key === "ArrowDown") { selected = Math.min(g.items.length - 1, selected + 1); markSelected(); e.preventDefault(); }
+  else if (e.key === "k" || e.key === "ArrowUp") { selected = Math.max(0, selected - 1); markSelected(); e.preventDefault(); }
+  else if (/^Digit[1-4]$/.test(e.code)) {
+    const k = +e.code.slice(5);
+    const which = k === 1 ? "now" : variants(it)[k - 2]?.name;
+    if (!which) return;
+    if (e.shiftKey && ROUND > 1) { await save(it.key, { choice: which }); renderItems(); }
+    else if (!e.shiftKey) play(it, which);
+  }
+  else if (e.key === "Enter") { document.querySelectorAll(".item .note")[selected]?.focus(); e.preventDefault(); }
+  else {
+    const choice = choices(g, it).find(([, , key]) => key === e.key);
+    if (choice) { await save(it.key, { choice: choice[0] }); renderItems(); }
+  }
+});
+
+(async () => {
+  manifest = await (await fetch(ROUND === 1 ? "/manifest.json" : `/manifest${ROUND}.json`)).json();
+  verdicts = await (await fetch("/verdicts.json")).json();
+  render();
+})();
+</script>
+</body>
+</html>
