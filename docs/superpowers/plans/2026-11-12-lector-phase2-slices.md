@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 2 (Reading any article). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-11-12-lector-phase-2-reading-any-article-design.md](../specs/2026-11-12-lector-phase-2-reading-any-article-design.md).
 
-Last updated: 2026-11-28 — slices 1 to 5 done.
+Last updated: 2026-11-29 — slices 1 to 5 done; slice 6's listening session done.
 
 ## Conventions
 
@@ -80,6 +80,7 @@ Last updated: 2026-11-28 — slices 1 to 5 done.
 - **Introduces:** a listening session on corpus sentences to fix the rules; a pure clean-up function in `lector.core` with its map from spoken text to page text; the engine synthesizing the spoken text while the contract keeps the page text.
 - **Tests:** each rule; the map (every spoken character maps into its sentence); the import-boundary test still passing; a real-Kokoro test on a cleaned sentence, offline.
 - **From slice 5:** two listening questions that change what Kokoro hears and not the page's text. Whether a table cell is read after its column heading ("Component: CLAUDE_CONFIG_DIR…", brickle-12142's table is the example), and what to do where a block's text meets the next with nothing between them in the page's text ("list 1 of 4European diplomats" on public-07, "14xClaude" on public-66, "Ryan BrodieFounder" on public-45), which the prototype read the same way and the verdicts judged.
+- **From the listening session (owner, 2026-11-29):** the rules are settled, in spec §5.2, heard on real corpus sentences over three rounds in `prototypes/clean-up/`. Both slice 5 questions are answered: a table cell is read without its column heading, and a pause goes where two boxes meet. The plan settles how the page's footnote markers and box boundaries reach the Python side, since the text alone can't tell them apart, and whether clean-up touches code.
 - **Done when:** the owner hears corpus sentences read without citation brackets, footnote numbers or spelled-out URLs, and any number or abbreviation the session flagged reads right; `scripts/check_offline.py` finds no connection; all gates green.
 
 ### Slice 7 — Misbehaving pages
