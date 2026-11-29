@@ -6,7 +6,7 @@ Throwaway code from the listening session that opens the Reading any article pha
 
 ## What the session settled
 
-The owner listened over three rounds on 2026-11-29: each rule on up to six sentences in round 1, the open ones heard with the text around them and with several versions in rounds 2 and 3. The verdicts are in `data/clean-up/verdicts.json`. In short (the spec's §5.2 has the rules in full):
+The owner listened over four rounds on 2026-11-29: each rule on up to six sentences in round 1, the open ones heard with the text around them and with several versions in rounds 2 and 3. The verdicts are in `data/clean-up/verdicts.json`. In short (the spec's §5.2 has the rules in full):
 
 - **Dropped:** footnote markers the page marks as one, citation brackets in the text, a `~` before a number (said as "tilde" now), and a comparison sign the words before it already say ("more than >5 minutes").
 - **Said as people say them:**
@@ -53,13 +53,14 @@ Everything it writes is under the gitignored `data/clean-up/`: `sentences.json`,
 | `clean.py` | The candidate rules, applied one at a time so each sentence is heard with only its own rule changed |
 | `render.py` | Picks up to six sentences a rule, spread over pages with the owner's first, and renders them with the app's `KokoroSynth` |
 | `words.py` | Splits a run of letters into words with misaki's own dictionaries (gold costs less than silver, short pieces more), leaving a run it isn't sure of whole |
-| `render2.py`, `render3.py` | Rounds 2 and 3: each sentence heard with the text around it, several versions each, the settled rules applied to every version in round 3 |
+| `apply.py` | Every settled rule applied together, in order |
+| `render2.py`, `render3.py`, `render4.py` | Rounds 2 to 4 (round 4 is code): each sentence heard with the text around it, several versions each, the settled rules applied to every version in round 3 |
 | `serve.py`, `index.html` | The listening page, all three rounds |
 
 ## Prototype versus real
 
 - **The page's marks are the signal for footnotes and joins, not the text.** A text-only pattern for a footnote number found 135 of 171 sentences with a numeric `<sup>` and matched 165 sentences that hold none (`int4`, `arm64`, `o1`, `Exp.1`, Goodreads' "stars2"). Whether the contract carries such marks is the plan's question.
-- **Code sentences were left out of every round.** Whether clean-up touches code, read as written since slice 3, is the plan's question, as is how the Python side would know a sentence is code.
+- **Code gets the same rules** (round 4, `render4.py` and `apply.py`, which applies every settled rule in order): the owner chose the rules on all ten code sentences, including the two where a prose rule misfires (a letter citation drops `[i]`; a numbered listing gets a pause after each line number).
 - **The word split is a stand-in.** `words.py` splits "skillsyouneed" and "thispersondoesnotexist" and leaves "newyorker", "nytimes" and "simonsfoundation" whole. `wordninja` (a word splitter built on English word frequencies) wasn't tried, since it needs a download; the plan's research pass weighs it.
 - **Names take an ordinal by a list here** (Richard, Henry, Elizabeth, George, Louis); the plan decides how a name is told from "World War II" or "Part II".
 - The rules are written for listening, not for the app: no map back to page text, no tests, and rounds 1 and 2 apply each rule alone.

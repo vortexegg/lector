@@ -118,7 +118,7 @@ def multipliers(s: Record) -> str | None:
     return re.sub(MULTIPLIER, r"\1 times", s["t"])
 
 
-RANGE = r"(?<![\d-])(\d+)\s?[–-]\s?(\d+)(?![\d-])"
+RANGE = r"(?<![\w.-])(\d+)\s?[–-]\s?(\d+)(?![\w-])"
 
 
 def ranges(s: Record) -> str | None:

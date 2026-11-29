@@ -29,7 +29,7 @@ class Handler(BaseHTTPRequestHandler):
         self.path = self.path.split("?")[0]
         if self.path in ("/", "/index.html"):
             self._send((HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
-        elif m := re.fullmatch(r"/(manifest[23]?\.json)", self.path):
+        elif m := re.fullmatch(r"/(manifest[234]?\.json)", self.path):
             self._send((LISTEN / m.group(1)).read_bytes(), "application/json")
         elif self.path == "/verdicts.json":
             self._send(json.dumps(verdicts()).encode(), "application/json")

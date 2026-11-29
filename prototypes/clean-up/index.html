@@ -121,7 +121,7 @@ audio.addEventListener("ended", () => { playingKey = null; renderItems(); });
 
 function renderNav() {
   const nav = document.getElementById("nav");
-  let html = `<h1>What Kokoro hears</h1><p>${manifest.voice} at ${manifest.speed}×. Verdicts save as you choose.</p><div class="rounds"><a href="/" style="${ROUND === 1 ? "font-weight:600" : ""}">Round 1</a><a href="/?round=2" style="${ROUND === 2 ? "font-weight:600" : ""}">Round 2</a><a href="/?round=3" style="${ROUND === 3 ? "font-weight:600" : ""}">Round 3</a></div>`;
+  let html = `<h1>What Kokoro hears</h1><p>${manifest.voice} at ${manifest.speed}×. Verdicts save as you choose.</p><div class="rounds"><a href="/" style="${ROUND === 1 ? "font-weight:600" : ""}">Round 1</a><a href="/?round=2" style="${ROUND === 2 ? "font-weight:600" : ""}">Round 2</a><a href="/?round=3" style="${ROUND === 3 ? "font-weight:600" : ""}">Round 3</a><a href="/?round=4" style="${ROUND === 4 ? "font-weight:600" : ""}">Round 4</a></div>`;
   let shownSep = false;
   manifest.groups.forEach((g, i) => {
     if (g.listen_only && !shownSep) { html += `<div class="sep">No fix yet: does it need one?</div>`; shownSep = true; }

@@ -57,7 +57,7 @@ def times(text: str) -> str:
 
 
 SCALE = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion"}
-SCALED = r"([$£€]?)(\d[\d.,]*)(?:\s?[–-]\s?(\d[\d.,]*))?\s?(bn|[kKmMbB])\b"
+SCALED = r"(?<![\w.-])([$£€]?)(\d[\d.,]*)(?:\s?[–-]\s?(\d[\d.,]*))?\s?(bn|[kKmMbB])\b(?!-)"
 
 
 def scale_words(text: str) -> str:
