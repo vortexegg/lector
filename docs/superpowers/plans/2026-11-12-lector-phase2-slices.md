@@ -76,6 +76,8 @@ Last updated: 2026-11-29 — slices 1 to 5 done; slice 6's listening session don
 
 ### Slice 6 — What Kokoro hears 🎧
 
+- **Plan:** [2026-11-29-lector-phase2-slice6-clean-up.md](2026-11-29-lector-phase2-slice6-clean-up.md)
+
 - **Goal:** Kokoro is given tidied text, and Lector keeps a map back to the page text.
 - **Introduces:** a listening session on corpus sentences to fix the rules; a pure clean-up function in `lector.core` with its map from spoken text to page text; the engine synthesizing the spoken text while the contract keeps the page text.
 - **Tests:** each rule; the map (every spoken character maps into its sentence); the import-boundary test still passing; a real-Kokoro test on a cleaned sentence, offline.
