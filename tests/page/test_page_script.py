@@ -439,6 +439,21 @@ def test_a_file_name_that_starts_with_a_date_is_not_read_as_a_date(page: Page) -
     ]
 
 
+def test_a_citation_cut_inside_its_brackets_stays_with_its_sentence(page: Page) -> None:
+    """WebKit's segmenter ends a sentence inside "chemistry.[2] She", after the "[", and on a
+    page whose citations close a paragraph that leaves a sentence of only "2]"."""
+    page.set_content(
+        "<article><p>Stengers studied chemistry at the university.[2] She taught in Brussels.[3]"
+        "</p><p>Prigogine won the Nobel prize for chemistry in the year 1977.[4][5]</p></article>"
+    )
+    inject(page)
+    assert texts(init(page)) == [
+        "Stengers studied chemistry at the university.[2]",
+        "She taught in Brussels.[3]",
+        "Prigogine won the Nobel prize for chemistry in the year 1977.[4][5]",
+    ]
+
+
 def test_a_title_before_a_name_does_not_end_a_sentence(page: Page) -> None:
     page.set_content(
         "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "
