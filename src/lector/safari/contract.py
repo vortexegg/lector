@@ -79,15 +79,58 @@ def parse_commands(text: str) -> tuple[Command, ...]:
 
 
 def _sentence(item: object) -> Sentence:
+    fields = _fields(item, "t", "p", optional=("unplaced", "marks", "breaks"))
     # An unplaced sentence isn't on the page, so the page highlights nothing while it is read.
     # Only the page acts on that, so the session isn't told.
-    if isinstance(item, dict) and "unplaced" in item:
-        fields = _fields(item, "t", "p", "unplaced")
-        if fields["unplaced"] is not True:
-            raise ContractError(f"unplaced isn't true: {fields['unplaced']!r}")
-    else:
-        fields = _fields(item, "t", "p")
-    return Sentence(_text(fields["t"]), _index(fields["p"]))
+    if "unplaced" in fields and fields["unplaced"] is not True:
+        raise ContractError(f"unplaced isn't true: {fields['unplaced']!r}")
+    text = _text(fields["t"])
+    # The page counts in UTF-16 units, as JavaScript strings do; Python counts characters.
+    at = _characters(text)
+    marks = _marks(fields.get("marks", []), at)
+    breaks = _breaks(fields.get("breaks", []), at, len(text))
+    return Sentence(text, _index(fields["p"]), marks, breaks)
+
+
+def _characters(text: str) -> dict[int, int]:
+    """For each UTF-16 offset in the text that falls between two characters, the character
+    offset there. An offset inside a character that takes two units, such as an emoji, isn't one."""
+    at: dict[int, int] = {}
+    units = 0
+    for index, character in enumerate(text):
+        at[units] = index
+        units += 2 if ord(character) > 0xFFFF else 1
+    at[units] = len(text)
+    return at
+
+
+def _offset(value: object, at: dict[int, int]) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value not in at:
+        raise ContractError(f"not an offset in the sentence: {value!r}")
+    return at[value]
+
+
+def _marks(value: object, at: dict[int, int]) -> tuple[tuple[int, int], ...]:
+    if not isinstance(value, list):
+        raise ContractError(f"marks isn't a list: {value!r}")
+    marks: list[tuple[int, int]] = []
+    for mark in value:
+        if not isinstance(mark, list) or len(mark) != 2:
+            raise ContractError(f"a mark isn't a start and an end: {mark!r}")
+        start, end = _offset(mark[0], at), _offset(mark[1], at)
+        if start >= end or (marks and start < marks[-1][1]):
+            raise ContractError(f"marks overlap or are out of order: {value!r}")
+        marks.append((start, end))
+    return tuple(marks)
+
+
+def _breaks(value: object, at: dict[int, int], length: int) -> tuple[int, ...]:
+    if not isinstance(value, list):
+        raise ContractError(f"breaks isn't a list: {value!r}")
+    breaks = tuple(_offset(point, at) for point in value)
+    if any(not 0 < point < length for point in breaks) or list(breaks) != sorted(set(breaks)):
+        raise ContractError(f"breaks aren't inside the sentence, in order: {value!r}")
+    return breaks
 
 
 def _command(item: object) -> Command:
@@ -129,9 +172,9 @@ def _load(text: str) -> object:
         raise ContractError(f"not JSON: {error}") from error
 
 
-def _fields(value: object, *names: str) -> dict[str, object]:
-    """The object's fields, which must be exactly these."""
-    if not isinstance(value, dict) or set(value) != set(names):
+def _fields(value: object, *names: str, optional: tuple[str, ...] = ()) -> dict[str, object]:
+    """The object's fields, which must be exactly these, and any of the optional ones."""
+    if not isinstance(value, dict) or not set(names) <= set(value) <= {*names, *optional}:
         raise ContractError(f"expected an object with {', '.join(names)}: {value!r}")
     return value
 

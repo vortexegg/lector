@@ -23,6 +23,11 @@ MAX_SPEED = 2.0
 class Sentence:
     text: str
     paragraph: int
+    # What only the page can tell about the text, as offsets in it: the [start, end) of each
+    # footnote marker, which isn't spoken, and where two of the page's boxes meet with nothing
+    # between them in its text ("40trees"), which is spoken as a pause.
+    marks: tuple[tuple[int, int], ...] = ()
+    breaks: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

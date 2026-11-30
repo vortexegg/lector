@@ -10,6 +10,7 @@
 import { type Block, extract } from "./extract";
 import { createHighlight } from "./highlight";
 import { listenForKeys } from "./keys";
+import { breaksOf, marksOf } from "./marks";
 import { type Located, locateSentences, rangeOf } from "./sentences";
 
 // A page injected twice keeps only the newest script.
@@ -42,10 +43,16 @@ const lector: LectorPage = {
     highlighted = -1;
     return {
       sentences: sentences.map((sentence) => {
-        const { nodes, paragraph } = blocks[sentence.block];
-        return nodes.length === 0
-          ? { t: sentence.text, p: paragraph, unplaced: true }
-          : { t: sentence.text, p: paragraph };
+        const block = blocks[sentence.block];
+        if (block.nodes.length === 0) {
+          return { t: sentence.text, p: block.paragraph, unplaced: true };
+        }
+        const answer: PageSentence = { t: sentence.text, p: block.paragraph };
+        const marks = marksOf(block, sentence.start, sentence.end);
+        if (marks.length > 0) answer.marks = marks;
+        const breaks = breaksOf(block, sentence.start, sentence.end);
+        if (breaks.length > 0) answer.breaks = breaks;
+        return answer;
       }),
     };
   },

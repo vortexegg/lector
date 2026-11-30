@@ -131,7 +131,7 @@ def test_init_on_the_article_gives_its_contract_example(page: Page) -> None:
     assert page.evaluate("window.__lector.token") == TOKEN
 
 
-@pytest.mark.parametrize(("fixture", "count"), [("article.html", 17), ("no-article.html", 7)])
+@pytest.mark.parametrize(("fixture", "count"), [("article.html", 18), ("no-article.html", 7)])
 def test_init_answers_meet_the_python_contract(page: Page, fixture: str, count: int) -> None:
     open_fixture(page, fixture)
     inject(page)
@@ -436,6 +436,22 @@ def test_a_file_name_that_starts_with_a_date_is_not_read_as_a_date(page: Page) -
         "Pruning an old orchard",
         "Start with the dead wood, whic",
         "Leave the big limbs alone for ",
+    ]
+
+
+def test_footnote_markers_and_boxes_that_meet_are_marked(page: Page) -> None:
+    """A marker is a superscript, a link to a note, or a box named for one, holding short text:
+    a superscript "th" isn't one. Bold text inside a paragraph is in the paragraph's box, a
+    flex box's items are boxes of their own, and so is a floated drop cap."""
+    open_fixture(page, "marked.html")
+    inject(page)
+    assert init(page)["sentences"][1:] == [
+        {"t": "Stengers studied chemistry.[2]", "p": 1, "marks": [[27, 30]]},
+        {"t": "She taught in Brussels for many years.", "p": 1},
+        {"t": "It was set in the 19th century, as the notes say.3", "p": 2, "marks": [[49, 50]]},
+        {"t": "A boldword inside one box stays a single word when it is read.", "p": 3},
+        {"t": ">12xRevenue growth since the year before", "p": 4, "breaks": [4]},
+        {"t": "Several rows of trees still stand by the old wall.", "p": 5, "breaks": [1]},
     ]
 
 

@@ -53,6 +53,23 @@ def test_an_unplaced_sentence_becomes_a_sentence_like_any_other() -> None:
     assert parse_init(text) == (Sentence("Mina Okafor", 0), Sentence("One.", 1))
 
 
+def test_marks_and_breaks_become_offsets_in_the_sentence() -> None:
+    text = (
+        '{"sentences": [{"t": "A crate.1 Then nine.", "p": 0, "marks": [[8, 9]]},'
+        ' {"t": "40trees bear.", "p": 1, "breaks": [2]}]}'
+    )
+    assert parse_init(text) == (
+        Sentence("A crate.1 Then nine.", 0, marks=((8, 9),)),
+        Sentence("40trees bear.", 1, breaks=(2,)),
+    )
+
+
+def test_offsets_after_an_emoji_count_characters_not_utf16_units() -> None:
+    """The page counts an emoji as two units; Python counts it as one character."""
+    text = '{"sentences": [{"t": "🍎 crate.1 Now", "p": 0, "marks": [[9, 10]], "breaks": [11]}]}'
+    assert parse_init(text) == (Sentence("🍎 crate.1 Now", 0, marks=((8, 9),), breaks=(10,)),)
+
+
 def test_an_article_with_no_sentences_is_not_malformed() -> None:
     assert parse_init('{"sentences": []}') == ()
 
@@ -75,6 +92,21 @@ def test_an_article_with_no_sentences_is_not_malformed() -> None:
         '{"sentences": [{"t": "One.", "p": 0, "unplaced": false}]}',
         '{"sentences": [{"t": "One.", "p": 0, "unplaced": 1}]}',
         '{"sentences": [{"t": "One.", "p": 0, "unplaced": true, "tag": "P"}]}',
+        '{"sentences": [{"t": "One.1", "p": 0, "marks": [4, 5]}]}',
+        '{"sentences": [{"t": "One.1", "p": 0, "marks": {"4": 5}}]}',
+        '{"sentences": [{"t": "One.1", "p": 0, "marks": [[4]]}]}',
+        '{"sentences": [{"t": "One.1", "p": 0, "marks": [[5, 4]]}]}',
+        '{"sentences": [{"t": "One.1", "p": 0, "marks": [[4, 6]]}]}',
+        '{"sentences": [{"t": "One.12", "p": 0, "marks": [[4, 6], [5, 6]]}]}',
+        '{"sentences": [{"t": "One.12", "p": 0, "marks": [[5, 6], [4, 5]]}]}',
+        '{"sentences": [{"t": "One.1", "p": 0, "marks": [[4.0, 5]]}]}',
+        '{"sentences": [{"t": "One.1", "p": 0, "marks": [[true, 5]]}]}',
+        '{"sentences": [{"t": "🍎1", "p": 0, "marks": [[1, 3]]}]}',
+        '{"sentences": [{"t": "40trees", "p": 0, "breaks": 2}]}',
+        '{"sentences": [{"t": "40trees", "p": 0, "breaks": [0]}]}',
+        '{"sentences": [{"t": "40trees", "p": 0, "breaks": [7]}]}',
+        '{"sentences": [{"t": "40trees", "p": 0, "breaks": [4, 2]}]}',
+        '{"sentences": [{"t": "40trees", "p": 0, "breaks": [2, 2]}]}',
     ],
 )
 def test_malformed_init_answers_are_refused(text: str) -> None:

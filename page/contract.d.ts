@@ -28,11 +28,16 @@ interface InitAnswer {
 
 /** A sentence's text exactly as on the page, with whitespace collapsed, and the index of the
  * paragraph it's in. An unplaced sentence isn't on the page, such as a byline that is only in the
- * page's metadata: it is read with nothing highlighted. */
+ * page's metadata: it is read with nothing highlighted. A placed one says what only the page can
+ * tell about its text, as offsets in `t` in UTF-16 units, each present only when there are some:
+ * the [start, end) of each footnote marker, which isn't spoken, and where two of the page's
+ * boxes meet with nothing between them in its text, which is spoken as a pause. */
 interface PageSentence {
   t: string;
   p: number;
   unplaced?: true;
+  marks?: [number, number][];
+  breaks?: number[];
 }
 
 /** The app's state on each tick: the sentence to highlight. */
