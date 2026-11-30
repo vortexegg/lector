@@ -82,7 +82,7 @@ Expected: the default output device by name. Note which it is and whether it's t
 
 WebKit's segmenter ends a sentence inside a citation that follows a full stop ("Stengers studied chemistry.[" and "2] She taught…"), so the highlight shows half a citation and a paragraph's closing citations become a sentence of their own ("3]"). The rest of the brackets join the sentence they follow. Only the page script changes.
 
-- [ ] **Step 1: Write the failing test** in `tests/page/test_page_script.py`
+- [x] **Step 1: Write the failing test** in `tests/page/test_page_script.py`
 
 ```diff
 diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
@@ -113,12 +113,12 @@ index 64fbbbc..6e8ed92 100644
          "<p>Dr. Smith met Mrs. Jones and Prof. Okafor. They talked. "
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/page/test_page_script.py -k citation_cut -q`
 Expected: FAIL, `1 failed, 54 deselected`: the first sentence is `'Stengers studied chemistry at the university.['`, cut inside its brackets, and `'Prigogine won the Nobel prize for chemistry in the year 1977.['` is followed by a sentence of `'4][5]'`.
 
-- [ ] **Step 3: Implement** in `page/sentences.ts` (two regions: one whole-file Write)
+- [x] **Step 3: Implement** in `page/sentences.ts` (two regions: one whole-file Write)
 
 ```diff
 diff --git a/page/sentences.ts b/page/sentences.ts
@@ -159,7 +159,7 @@ index c567fc2..083e583 100644
  
 ```
 
-- [ ] **Step 4: Run the test, then the gates**
+- [x] **Step 4: Run the test, then the gates**
 
 Run: `uv run pytest tests/page/test_page_script.py -k citation_cut -q`
 Expected: `1 passed, 54 deselected`.
@@ -167,7 +167,7 @@ Expected: `1 passed, 54 deselected`.
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `451 passed, 2 xfailed`; ruff `All checks passed!`; `69 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 16 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)**: `Keep a citation the segmenter cuts inside its brackets with the sentence it follows`
+- [x] **Step 5: Commit (owner)**: `Keep a citation the segmenter cuts inside its brackets with the sentence it follows`
 
 ## Task 2: The page's footnote markers and box boundaries in the contract
 
