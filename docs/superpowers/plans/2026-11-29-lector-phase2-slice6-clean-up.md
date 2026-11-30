@@ -62,19 +62,21 @@ The inputs this slice's tests don't exercise that are most likely to bite in use
 
 `test_plays_silence_through_the_default_output_device` failed on every scratch run while this plan was verified, and on the untouched real tree on this branch at the same time, after passing at the start of the session. It plays two silent words through the default output device and fails when the device never asks for the audio within 5 seconds, so the suspect is the device, as in slice 5's Task 0. This task confirms it before any code is applied. It changes no files.
 
-- [ ] **Step 1: Run the test on the branch as it stands**
+- [x] **Step 1: Run the test on the branch as it stands**
 
 Run: `uv run pytest tests/core/test_player.py -q`
 Expected: if the device is the cause, `1 failed, 13 passed` with `the device never asked for the audio`; if it now passes, `14 passed`, and the later counts below hold as written.
 
-- [ ] **Step 2: If it fails, look at the device** (read-only; each command asks first)
+- [x] **Step 2: If it fails, look at the device** (not needed) (read-only; each command asks first)
 
 Run: `uv run python -c "import sounddevice as sd; print(sd.query_devices(kind='output')); print(sd.default.device)"`
 Expected: the default output device by name. Note which it is and whether it's the one the owner expects.
 
-- [ ] **Step 3: Try the owner's fix, if one shows** (owner): pick the output device in System Settings → Sound, or reconnect a Bluetooth or USB device, then run Step 1 again. Expected: `14 passed`.
+- [x] **Step 3: Try the owner's fix, if one shows** (not needed) (owner): pick the output device in System Settings → Sound, or reconnect a Bluetooth or USB device, then run Step 1 again. Expected: `14 passed`.
 
-- [ ] **Step 4: Record the outcome here** (agent). If it still fails with a device that plays sound, read every task's pytest line below as one fewer passed and `1 failed`, that test and no other.
+- [x] **Step 4: Record the outcome here** (agent). If it still fails with a device that plays sound, read every task's pytest line below as one fewer passed and `1 failed`, that test and no other.
+
+**Outcome (2026-11-30):** Step 1 gave `14 passed in 0.50s`, so the failure had cleared and Steps 2 and 3 weren't needed. The counts below hold as written. Nothing is committed.
 
 ## Task 1: A citation cut inside its brackets stays with its sentence
 
