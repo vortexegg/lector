@@ -173,7 +173,7 @@ Expected: `451 passed, 2 xfailed`; ruff `All checks passed!`; `69 files already 
 
 The page tells the app, with each placed sentence, which characters are a footnote marker and where two boxes meet with nothing between them in its text, as offsets in UTF-16 units; `parse_init` checks them and carries them, as character offsets, into the session's `Sentence`. Nothing uses them yet: Task 3 does. The contract example gains both, from the article fixture's footnote ("crate.1") and a new stat tile ("40trees still bear fruit.", two boxes in a flex box), so it now holds 18 sentences; the smoke script's indices (3 and 1) are before the new one, so they hold.
 
-- [ ] **Step 1: The fixtures** (tests first)
+- [x] **Step 1: The fixtures** (tests first)
 
 `tests/page/fixtures/marked.html` (new):
 
@@ -233,7 +233,7 @@ index 1033c0e..fab6fa2 100644
  }
 ```
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 `tests/page/test_page_script.py` (two regions: one whole-file Write):
 
@@ -331,12 +331,12 @@ index 1ac4db1..6f1a312 100644
  def test_malformed_init_answers_are_refused(text: str) -> None:
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest tests/safari/test_contract.py tests/page/test_page_script.py -q`
 Expected: FAIL, `4 failed, 112 passed`: the two new contract tests (`Sentence` has no `marks`), the contract example (the page sends no `marks` or `breaks` yet) and the marked fixture (`{'t': 'Stengers studied chemistry.[2]', 'p': 1} != {… 'marks': [[27, 30]]}`). The 15 new malformed answers already fail to parse, since `marks` and `breaks` are unknown fields: they pass red and stay passing for the right reason once known.
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
 
 `page/marks.ts` (new):
 
@@ -589,7 +589,7 @@ index b803f5e..db14524 100644
  
 ```
 
-- [ ] **Step 5: Run the tests, then the gates**
+- [x] **Step 5: Run the tests, then the gates**
 
 Run: `uv run pytest tests/safari/test_contract.py tests/page/test_page_script.py -q`
 Expected: `116 passed`.
@@ -597,7 +597,7 @@ Expected: `116 passed`.
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `469 passed, 2 xfailed`; ruff `All checks passed!`; `69 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 17 files … No fixes applied.`
 
-- [ ] **Step 6: Commit (owner)**: `Send each sentence's footnote markers and box boundaries to the app, as offsets in its text`
+- [x] **Step 6: Commit (owner)**: `Send each sentence's footnote markers and box boundaries to the app, as offsets in its text`
 
 ## Task 3: The spoken text and its map, with what only the page can tell
 
