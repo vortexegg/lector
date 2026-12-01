@@ -318,3 +318,54 @@ def test_a_number_sign_before_a_number_is_said_as_number() -> None:
     assert say("A case that result #10 is fine, #hashtag.") == (
         "A case that result number 10 is fine, #hashtag."
     )
+
+
+# Words
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Identical to e.g. contamination.", "Identical to for example contamination."),
+        ("Processes (e.g., infection), trauma.", "Processes (for example, infection), trauma."),
+        ("Were “congruent,” i.e., matched.", "Were “congruent,” that is, matched."),
+        ("E.g. this one.", "For example this one."),
+    ],
+)
+def test_e_g_and_i_e_are_said_in_english(text: str, said: str) -> None:
+    assert say(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("CHAPTER II: COMPLEXITY", "CHAPTER 2: COMPLEXITY"),
+        ("Roots in World War II.", "Roots in World War 2."),
+        ("Detected on a lead II electrocardiogram.", "Detected on a lead 2 electrocardiogram."),
+        ("Final Fantasy XIV has, at last,", "Final Fantasy 14 has, at last,"),
+        ("Main sections—Bureau IV, under", "Main sections—Bureau 4, under"),
+        (
+            "The “lost king” Richard III from England",
+            "The “lost king” Richard the Third from England",
+        ),
+        ("Electing Pope Leo XIV, but", "Electing Pope Leo the Fourteenth, but"),
+        ("Greater VI values indicate it.", "Greater 6 values indicate it."),
+        # Not after a capitalised word, or not a numeral of two letters or more.
+        ("If so, IV fluid should be changed.", "If so, IV fluid should be changed."),
+        ("Generation X, the first punk band", "Generation X, the first punk band"),
+    ],
+)
+def test_a_roman_numeral_is_said_as_a_number(text: str, said: str) -> None:
+    assert say(text) == said
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "One survey among 2,212 U.S. adults, etc., in 2022.",
+        "Smith et al. found that AI, SEO and the FBI cost $1.5 billion, 5% more.",
+        "Data & Society, and/or the ’90s, ± 3.",
+    ],
+)
+def test_what_kokoro_says_well_is_left_as_it_is(text: str) -> None:
+    assert say(text) == text

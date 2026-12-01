@@ -401,6 +401,99 @@ def _number_signs(draft: _Draft) -> None:
     draft.sub(r"(?<!\w)#(?=\d)", "number ")
 
 
+# --- Words ------------------------------------------------------------------------------------
+
+LATIN = {"e.g.": "for example", "i.e.": "that is"}
+
+
+def _latin(draft: _Draft) -> None:
+    """ "e.g." and "i.e." as "for example" and "that is"."""
+
+    def say(match: re.Match[str]) -> str:
+        said = LATIN[match.group(0).lower()]
+        return said.capitalize() if match.group(0)[0].isupper() else said
+
+    draft.sub(r"\b(?:[eE]\.g\.|[iI]\.e\.)", say)
+
+
+ROMAN = r"(\b[A-Za-z][\w”“’]*)? ?\b((?=[IVX]{2,}\b)X{0,3}(?:IX|IV|V?I{0,3}))\b"
+NUMERALS = {"I": 1, "V": 5, "X": 10}
+ORDINALS = (
+    "",
+    "First",
+    "Second",
+    "Third",
+    "Fourth",
+    "Fifth",
+    "Sixth",
+    "Seventh",
+    "Eighth",
+    "Ninth",
+    "Tenth",
+    "Eleventh",
+    "Twelfth",
+    "Thirteenth",
+    "Fourteenth",
+    "Fifteenth",
+)
+# Names whose numeral is an ordinal: "Richard III" is "Richard the Third". After any other word
+# the numeral is a plain number: "World War II", "Part II", "Final Fantasy XIV".
+REGNAL = frozenset(
+    {
+        "Richard",
+        "Henry",
+        "Elizabeth",
+        "George",
+        "Edward",
+        "Charles",
+        "James",
+        "William",
+        "Mary",
+        "Louis",
+        "Philip",
+        "Leo",
+        "Pius",
+        "John",
+        "Paul",
+        "Benedict",
+        "Gregory",
+        "Innocent",
+        "Clement",
+        "Federico",
+        "Carter",
+        "Frederick",
+        "Peter",
+        "Ivan",
+    }
+)
+
+
+def _roman_numerals(draft: _Draft) -> None:
+    """II and III anywhere, and IV to XXXIX after a capitalised word, as numbers; after a name,
+    as an ordinal."""
+
+    def say(match: re.Match[str]) -> str:
+        before, numeral = match.group(1), match.group(2)
+        if numeral not in ("II", "III") and (before is None or not before[0].isupper()):
+            return match.group(0)
+        value = _roman_value(numeral)
+        prefix = f"{before} " if before else ""
+        if before in REGNAL and value < len(ORDINALS):
+            return f"{prefix}the {ORDINALS[value]}"
+        return f"{prefix}{value}"
+
+    draft.sub(ROMAN, say)
+
+
+def _roman_value(numeral: str) -> int:
+    total = 0
+    for i, letter in enumerate(numeral):
+        value = NUMERALS[letter]
+        following = NUMERALS[numeral[i + 1]] if i + 1 < len(numeral) else 0
+        total += -value if following > value else value
+    return total
+
+
 # The rules that change the text, in the order they run: a web address before the names inside
 # it, a scale before a range ("$16-40M"), and a range before a comparison or a multiplier reads
 # its numbers.
@@ -416,4 +509,6 @@ _RULES: tuple[Callable[[_Draft], None], ...] = (
     _comparisons,
     _multipliers,
     _number_signs,
+    _latin,
+    _roman_numerals,
 )
