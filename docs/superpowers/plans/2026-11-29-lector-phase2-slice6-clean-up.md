@@ -1226,7 +1226,7 @@ Expected: `515 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already 
 
 Times, K/M/B, ranges, comparison signs, multipliers and "#1", in that order: a scale before a range ("$16-40M"), and both before a comparison or a multiplier reads their numbers. The first test checks what a replaced stretch stands for in the map, on a time.
 
-- [ ] **Step 1: Write the failing tests**, appended to `tests/core/test_spoken.py`
+- [x] **Step 1: Write the failing tests**, appended to `tests/core/test_spoken.py`
 
 ```diff
 diff --git a/tests/core/test_spoken.py b/tests/core/test_spoken.py
@@ -1348,12 +1348,12 @@ index e8dce37..aa53c7f 100644
 +    )
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core/test_spoken.py -q`
 Expected: FAIL, `32 failed, 52 passed`: every new case but the six that already read as written (a clock time to the second, a resolution, a model's name, a date, a sign in code, and hexadecimal beside an x before a number).
 
-- [ ] **Step 3: Implement** in `src/lector/core/spoken.py` (one region, at the end)
+- [x] **Step 3: Implement** in `src/lector/core/spoken.py` (one region, at the end)
 
 ```diff
 diff --git a/src/lector/core/spoken.py b/src/lector/core/spoken.py
@@ -1468,7 +1468,7 @@ index 4c87aa4..3a327d0 100644
  )
 ```
 
-- [ ] **Step 4: Run the tests, then the gates**
+- [x] **Step 4: Run the tests, then the gates**
 
 Run: `uv run pytest tests/core/test_spoken.py tests/test_import_boundary.py -q`
 Expected: `85 passed`.
@@ -1476,7 +1476,7 @@ Expected: `85 passed`.
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `553 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 17 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)**: `Say times, K M and B, ranges, comparison signs, multipliers and number signs as people do`
+- [x] **Step 5: Commit (owner)**: `Say times, K M and B, ranges, comparison signs, multipliers and number signs as people do`
 
 ## Task 6: "e.g.", "i.e." and Roman numerals, and what stays as Kokoro says it
 
