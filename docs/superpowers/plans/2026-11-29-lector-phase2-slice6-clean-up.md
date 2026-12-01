@@ -1482,7 +1482,7 @@ Expected: `553 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already 
 
 The last two rules, and a test that what Kokoro already says well ("U.S.", "etc.", "et al.", acronyms, years, money, "&", "±") is left as it is.
 
-- [ ] **Step 1: Write the failing tests**, appended to `tests/core/test_spoken.py`
+- [x] **Step 1: Write the failing tests**, appended to `tests/core/test_spoken.py`
 
 ```diff
 diff --git a/tests/core/test_spoken.py b/tests/core/test_spoken.py
@@ -1546,12 +1546,12 @@ index aa53c7f..d6766b2 100644
 +    assert say(text) == text
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core/test_spoken.py -q`
 Expected: FAIL, `12 failed, 89 passed`: every new case but the two numerals left alone ("IV fluid", "Generation X") and the three sentences left as they are.
 
-- [ ] **Step 3: Implement** in `src/lector/core/spoken.py` (one region, at the end)
+- [x] **Step 3: Implement** in `src/lector/core/spoken.py` (one region, at the end)
 
 ```diff
 diff --git a/src/lector/core/spoken.py b/src/lector/core/spoken.py
@@ -1667,7 +1667,7 @@ index 3a327d0..f0d0b41 100644
  )
 ```
 
-- [ ] **Step 4: Run the tests, then the gates**
+- [x] **Step 4: Run the tests, then the gates**
 
 Run: `uv run pytest tests/core/test_spoken.py tests/test_import_boundary.py -q`
 Expected: `102 passed`.
@@ -1675,7 +1675,7 @@ Expected: `102 passed`.
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `570 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 17 files … No fixes applied.`
 
-- [ ] **Step 5: Check the port against what was heard** (agent, in scratch; it prints only counts and short excerpts of the corpus). It runs the prototype's `apply.all_rules()` and `spoken()` over `data/clean-up/sentences.json` (the session's collection, made by `prototypes/clean-up/collect.py`), with each capture's UTF-16 marks and joins converted to character offsets as `parse_init` does, and checks the map on every sentence. Save it in the scratch folder as `compare.py` and run it from the scratch copy's root:
+- [x] **Step 5: Check the port against what was heard** (agent, in scratch; it prints only counts and short excerpts of the corpus). It runs the prototype's `apply.all_rules()` and `spoken()` over `data/clean-up/sentences.json` (the session's collection, made by `prototypes/clean-up/collect.py`), with each capture's UTF-16 marks and joins converted to character offsets as `parse_init` does, and checks the map on every sentence. Save it in the scratch folder as `compare.py` and run it from the scratch copy's root:
 
 ```python
 """Compares lector.core.spoken with the prototype the owner heard, over every corpus sentence.
@@ -1719,7 +1719,7 @@ for page_id, app, heard in examples:
 
 Expected: `15058 sentences in 1.4 s; differ: 18` (the time varies), each one of decision 7's refinements (on public-26, 27 and 73, brickle-804, public-39, 51, 61 and 67) or public-76's formula.
 
-- [ ] **Step 6: Commit (owner)**: `Say e.g., i.e. and Roman numerals as people do`
+- [x] **Step 6: Commit (owner)**: `Say e.g., i.e. and Roman numerals as people do`
 
 ## Task 7: Kokoro is given the spoken text
 
