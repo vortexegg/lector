@@ -1911,7 +1911,7 @@ Expected: `572 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already 
   2. [The Openrouter gist](https://gist.github.com/scarnecchia/5a6c932e10a6bd071d4bcd120e1b3952): "Forked from: forge dot ed3d dot net slash…", "claude config dir", the code read with its names as words. *Judge:* as round 4?
   3. [Nvidia's chief resigns](https://www.theguardian.com/technology/2026/nov/12/nvidia-ceo-jensen-huang-resigns): "more than $180 billion (£135 billion)", "870 million shares". *Judge:* do the amounts read right?
   4. [Anthropic's IPO page](https://ipo.anthropic.com/us/): the stat tiles, "greater than twelve times", a pause between a figure and its label. *Judge:* as round 3?
-  5. [The case for a bubble at life's start](https://www.quantamagazine.org/the-case-for-a-bubble-at-lifes-start-20261110/): "(opens a new tab)" links with no doubled pause. *Judge:* anything that sounds wrong?
+  5. ~~The case for a bubble at life's start (Quanta)~~: dropped. Its "(opens a new tab)" notes are text no one sees and are no longer spoken (Task 10).
 - [ ] **Step 4: Review the slice's diffs end to end** (agent), and sweep the spec, this plan and the prototype README for anything deferred without a home.
 - [ ] **Step 5: Amend the spec** (agent): §4.1 *What Kokoro hears* (the contract's `marks` and `breaks`, the `Sentence` fields, `lector.core.spoken`); §4.2 invariant 3 (still holds: `t` is the page's text); §7 (the footnote sentence-break question settled, decision 6); §9's clean-up entry (the map's representation, UTF-16 at the contract, the word split, code). Note decision 7's refinements in §5.2.
 - [ ] **Step 6: Write the slice index's Result note and tick this plan's boxes** (agent); update the roadmap if the walk teaches something.
@@ -1980,9 +1980,102 @@ Expected: `574 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already 
 
 - [ ] **Step 5: Commit (owner)**: `Say tn after a number as trillion`
 
+## Task 10: A link's "(opens a new tab)" isn't spoken, from the owner's walk
+
+Quanta's links carry "(opens a new tab)" in a span for screen readers that no one sees (`class="screen-reader-text"`), and Lector read it aloud after each linked name. The owner ruled that it isn't read, though the macOS screen reader does read it (owner, 2026-12-01: "A, now, and pin B for a roadmap item"). The rule is the phrase only: a note in brackets, "(opens a new tab)", "(opens in a new window)" and the like, is left out of what Kokoro is given. The page text and the highlight don't change. A link's own title without brackets ("opens new tab" after a short link on brickle-804) is read as written. The general fix, skipping visually hidden text in the page script, is pinned in the roadmap's extraction gaps (B): class names alone aren't safe (17 captures hold text in a box named `screen-reader` or `visually-hidden`, and some of it is a visible "By" or "Published On …"), so it needs a measurement on live pages. Found in scratch: the corpus comparison of Task 6, Step 5 now differs on 24 sentences, not 20: the 4 more are Quanta's (public-26 and 27), where the prototype the owner heard still said the phrase; Task 8's expected count is superseded by "differ: 24". Task 8's Quanta walk step (Step 3, item 5) is dropped: with the phrase left out there is nothing to hear there, and the test pins it.
+
+- [ ] **Step 1: Write the failing tests**, in `tests/core/test_spoken.py` (one region)
+
+```diff
+diff --git a/tests/core/test_spoken.py b/tests/core/test_spoken.py
+--- a/tests/core/test_spoken.py
++++ b/tests/core/test_spoken.py
+@@ -135,6 +135,31 @@ def test_a_tilde_before_a_number_is_not_spoken(text: str, said: str) -> None:
+     assert say(text) == said
+ 
+ 
++@pytest.mark.parametrize(
++    ("text", "said"),
++    [
++        (
++            "said Bruce Damer (opens a new tab), a Santa Cruz biochemist",
++            "said Bruce Damer, a Santa Cruz biochemist",
++        ),
++        ("Listen on Spotify (opens a new tab) or TuneIn.", "Listen on Spotify or TuneIn."),
++        (
++            "Damer views their “hot spring hypothesis (opens a new tab)” as an extension.",
++            "Damer views their “hot spring hypothesis” as an extension.",
++        ),
++        (
++            "A 2010 analysis suggested (Opens in a new window) that it fails.",
++            "A 2010 analysis suggested that it fails.",
++        ),
++        ("Read the report (opens in new tab).", "Read the report."),
++        # Not a note in brackets: a link's own title is read.
++        ("https://tmsnrt.rs/38VTUvK, opens new tab", "tmsnrt dot rs slash 38VTUvK, opens new tab"),
++    ],
++)
++def test_a_new_tab_note_is_not_spoken(text: str, said: str) -> None:
++    assert say(text) == said
++
++
+ # Addresses and names
+ 
+ 
+```
+
+- [ ] **Step 2: Run them and watch them fail**
+
+Run: `uv run pytest tests/core/test_spoken.py -q`
+Expected: FAIL, `5 failed, 104 passed`: the five notes are spoken as they stand; the sixth case, a link's own title, already reads as written.
+
+- [ ] **Step 3: Implement** in `src/lector/core/spoken.py` (two regions: the rule, and its place in `_RULES`: one whole-file Write)
+
+```diff
+diff --git a/src/lector/core/spoken.py b/src/lector/core/spoken.py
+--- a/src/lector/core/spoken.py
++++ b/src/lector/core/spoken.py
+@@ -121,6 +121,17 @@ def _citations(draft: _Draft) -> None:
+         draft.drop(match.start(), match.end())
+ 
+ 
++# A link's note for screen readers: pages hold it in text nobody sees, so it isn't spoken.
++NEW_TAB = r"(?i:\(opens (?:in )?(?:a )?new (?:tab|window)\))"
++
++
++def _new_tab_notes(draft: _Draft) -> None:
++    """A link's "(opens a new tab)" note, which a page keeps for screen readers and nobody
++    sees, left out."""
++    for match in reversed(list(re.finditer(NEW_TAB, draft.text))):
++        draft.drop(match.start(), match.end())
++
++
+ def _tilde(draft: _Draft) -> None:
+     """ "~25" is said as "25": "roughly" is a word the author didn't write. Between a word and a
+     number ("Cargo~3 min") it becomes a space."""
+@@ -500,6 +511,7 @@ def _roman_value(numeral: str) -> int:
+ # its numbers.
+ _RULES: tuple[Callable[[_Draft], None], ...] = (
+     _citations,
++    _new_tab_notes,
+     _tilde,
+     _web_addresses,
+     _sites_and_emails,
+```
+
+- [ ] **Step 4: Run the tests, then the gates**
+
+Run: `uv run pytest tests/core/test_spoken.py tests/test_import_boundary.py -q`
+Expected: `110 passed`.
+
+Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
+Expected: `580 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 17 files … No fixes applied.`
+
+- [ ] **Step 5: Commit (owner)**: `Leave a link's "(opens a new tab)" note out of what Kokoro is given`
+
 ## Done when
 
-The owner hears real pages read without citation brackets, footnote numbers or spelled-out web addresses, with the numbers, abbreviations and names the session flagged said as decided (Task 8's walk); `scripts/check_offline.py` finds no network use; and all six gates are green: `574 passed, 2 xfailed`, ruff clean, 71 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
+The owner hears real pages read without citation brackets, footnote numbers or spelled-out web addresses, with the numbers, abbreviations and names the session flagged said as decided (Task 8's walk); `scripts/check_offline.py` finds no network use; and all six gates are green: `580 passed, 2 xfailed`, ruff clean, 71 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
 ## Self-review
 
