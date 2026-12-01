@@ -7,6 +7,9 @@ misread ("5:00", "$5.2M", "CLAUDE_CONFIG_DIR"), so the word highlight can find e
 on the page from the map. The rules were chosen by ear on real articles.
 """
 
+import functools
+import importlib.resources
+import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -106,5 +109,219 @@ def _page_marks(draft: _Draft, sentence: Sentence) -> None:
             draft.replace(start, end, new)
 
 
-# The rules that change the text, in the order they run.
-_RULES: tuple[Callable[[_Draft], None], ...] = ()
+# --- Dropped ------------------------------------------------------------------------------------
+
+CITATION = r"\[(?:\d{1,3}[a-z]?(?:\s*[,–-]\s*\d{1,3}[a-z]?)*|citation needed|note \d+|[a-z])\]"
+
+
+def _citations(draft: _Draft) -> None:
+    """A bracketed citation the page doesn't mark: "[12]", "[3–5]", "[citation needed]",
+    "[a]". A bracketed year ("[2023]") isn't one."""
+    for match in reversed(list(re.finditer(CITATION, draft.text))):
+        draft.drop(match.start(), match.end())
+
+
+def _tilde(draft: _Draft) -> None:
+    """ "~25" is said as "25": "roughly" is a word the author didn't write. Between a word and a
+    number ("Cargo~3 min") it becomes a space."""
+    draft.sub(r"(?<!\w)~\s?(?=\d)", "")
+    draft.sub(r"(?<=\w)~(?=\d)", " ")
+
+
+# --- Addresses and names --------------------------------------------------------------------------
+
+URL = r"\b(?:https?://|www\.)[^\s<>()\"“”]+"
+TLD = r"(?:com|org|net|edu|gov|io|ai|dev|app|co|uk|us|ca|au|de|fr|me|rs|tv|fm|info|xyz)"
+DOMAIN = rf"(?<![@/\w.-])(?:[a-z0-9-]+\.)+{TLD}\b(?![\w/@-])"
+EMAIL = r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b"
+# Punctuation that ends a sentence or a clause after an address, not part of it.
+TRAILING = ".,;:!?)’”"
+
+
+def _web_addresses(draft: _Draft) -> None:
+    """A web address in full as people say one: without "https" or "www", with "dot" and
+    "slash" ("forge dot ed3d dot net slash snippets")."""
+
+    def say(match: re.Match[str]) -> str:
+        whole = match.group(0)
+        url = whole.rstrip(TRAILING)
+        bare = re.sub(r"^(?:https?://)?(?:www\.)?", "", url)
+        host, _, path = bare.partition("/")
+        parts = [_host(host)] + [part.replace(".", " dot ") for part in path.split("/") if part]
+        return " slash ".join(parts) + whole[len(url) :]
+
+    draft.sub(URL, say)
+
+
+def _sites_and_emails(draft: _Draft) -> None:
+    """A site's name or an email address with "dot" and "at", the run-together words of each
+    part split where the dictionary finds them ("skills you need dot com")."""
+
+    def email(match: re.Match[str]) -> str:
+        local, domain = match.group(0).split("@", 1)
+        return " dot ".join(local.split(".")) + " at " + _host(domain)
+
+    draft.sub(EMAIL, email)
+    draft.sub(DOMAIN, lambda match: _host(match.group(0)))
+
+
+def _host(host: str) -> str:
+    labels = host.lower().removeprefix("www.").split(".")
+    return " dot ".join(" ".join(_words(label)) for label in labels)
+
+
+# Not inside a path or a file name ("main/2026_notes", "parse_all.rs"), but before a full stop.
+NAME = r"(?<![\w/.-])\w+(?:_\w+)+(?![\w/-]|\.\w)"
+
+
+def _underscored_names(draft: _Draft) -> None:
+    """A name joined with underscores as words, an all-capitals part in lower case:
+    "CLAUDE_CONFIG_DIR" as "claude config dir"."""
+
+    def say(match: re.Match[str]) -> str:
+        parts = [part for part in match.group(0).split("_") if part]
+        if not parts:  # a blank to fill in ("I said ___.")
+            return match.group(0)
+        return " ".join(part.lower() if part.isupper() else part for part in parts)
+
+    draft.sub(NAME, say)
+
+
+# --- Splitting run-together words -----------------------------------------------------------------
+
+# Short words a split may use however short; other pieces of two letters or fewer aren't words.
+COMMON_SHORT = frozenset(
+    {
+        "a",
+        "i",
+        "an",
+        "as",
+        "at",
+        "be",
+        "by",
+        "do",
+        "go",
+        "he",
+        "if",
+        "in",
+        "is",
+        "it",
+        "me",
+        "my",
+        "no",
+        "of",
+        "on",
+        "or",
+        "so",
+        "to",
+        "up",
+        "us",
+        "we",
+        "you",
+        "the",
+        "and",
+        "for",
+        "not",
+        "are",
+        "was",
+        "can",
+        "but",
+        "our",
+        "new",
+        "all",
+        "one",
+        "two",
+        "ten",
+        "get",
+        "how",
+        "why",
+        "who",
+        "out",
+        "off",
+        "now",
+        "day",
+        "way",
+        "big",
+        "top",
+        "art",
+        "law",
+        "web",
+        "dev",
+        "pro",
+        "hub",
+        "ink",
+        "age",
+        "air",
+        "sun",
+        "sea",
+        "man",
+        "men",
+        "war",
+        "end",
+    }
+)
+# A run shorter than this is left whole: short names ("reddit", "github") are more often a name
+# than words run together.
+SPLIT_LENGTH = 8
+
+
+@functools.cache
+def _lexicon() -> tuple[frozenset[str], frozenset[str]]:
+    """Kokoro's own pronunciation dictionaries (misaki's): the words it is surest of, and the
+    rest."""
+    data = importlib.resources.files("misaki").joinpath("data")
+
+    def words(name: str) -> frozenset[str]:
+        entries = json.loads(data.joinpath(name).read_text(encoding="utf-8"))
+        return frozenset(word.lower() for word in entries if word.isalpha())
+
+    gold = words("us_gold.json")
+    return gold, words("us_silver.json") - gold
+
+
+def _words(run: str) -> list[str]:
+    """The words a run of letters is made of ("skillsyouneed" as "skills you need"), or the run
+    whole when it is short, is a word itself, or doesn't split into words cheaply."""
+    text = run.lower()
+    gold, silver = _lexicon()
+    if len(text) < SPLIT_LENGTH or not text.isalpha() or text in gold:
+        return [run]
+
+    def cost(piece: str) -> float | None:
+        if piece not in gold and piece not in silver:
+            return None
+        if len(piece) <= 2 and piece not in COMMON_SHORT:
+            return None
+        extra = 2 if len(piece) == 3 and piece not in COMMON_SHORT else 0
+        return (1.0 if piece in gold else 2.5) + extra
+
+    @functools.cache
+    def best(i: int) -> tuple[float, tuple[str, ...]] | None:
+        if i == len(text):
+            return 0.0, ()
+        found: tuple[float, tuple[str, ...]] | None = None
+        for j in range(i + 1, len(text) + 1):
+            piece_cost = cost(text[i:j])
+            rest = best(j) if piece_cost is not None else None
+            if piece_cost is not None and rest is not None:
+                total = piece_cost + rest[0]
+                if found is None or total < found[0]:
+                    found = (total, (text[i:j], *rest[1]))
+        return found
+
+    found = best(0)
+    # A split whose pieces cost much more than a common word each was guessed, not found.
+    if found is None or len(found[1]) < 2 or found[0] > 1.6 * len(found[1]):
+        return [run]
+    return list(found[1])
+
+
+# The rules that change the text, in the order they run: a web address before the names inside
+# it.
+_RULES: tuple[Callable[[_Draft], None], ...] = (
+    _citations,
+    _tilde,
+    _web_addresses,
+    _sites_and_emails,
+    _underscored_names,
+)
