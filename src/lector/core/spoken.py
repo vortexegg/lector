@@ -316,12 +316,104 @@ def _words(run: str) -> list[str]:
     return list(found[1])
 
 
+# --- Numbers ----------------------------------------------------------------------------------
+
+TIME = r"(?<!:)\b(\d{1,2}):(\d\d)\b(?!:)(\s?[AaPp]\.?[Mm]\b\.?)?"
+
+
+def _times(draft: _Draft) -> None:
+    """ "5:00" as "5 o'clock", "9:05" as "9 oh 5", "3:35" as "3 35", "9:00 AM" as "9 AM"."""
+
+    def say(match: re.Match[str]) -> str:
+        hour = match.group(1).lstrip("0") or "12"
+        minute, meridiem = match.group(2), match.group(3) or ""
+        if minute == "00":
+            return f"{hour}{meridiem}" if meridiem else f"{hour} o'clock"
+        if minute.startswith("0"):
+            return f"{hour} oh {minute[1]}{meridiem}"
+        return f"{hour} {minute}{meridiem}"
+
+    draft.sub(TIME, say)
+
+
+SCALE = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion"}
+SCALED = r"(?<![\w.-])([$£€]?)(\d[\d.,]*)(?:\s?[–-]\s?(\d[\d.,]*))?\s?(bn|[kKmMbB])\b(?!-)"
+
+
+def _scales(draft: _Draft) -> None:
+    """K, M and B after a number as thousand, million and billion ("$5.2M", "870m shares",
+    "$16-40M"), and "/yr" as "a year". A screen resolution keeps its letter ("4K")."""
+
+    def say(match: re.Match[str]) -> str:
+        sign, number, upper, letter = match.groups()
+        if not sign and not upper and letter == "K" and re.fullmatch(r"\d", number):
+            return match.group(0)
+        span = f"{number} to {upper}" if upper else number
+        return f"{sign}{span} {SCALE[letter.lower()]}"
+
+    draft.sub(SCALED, say)
+    draft.sub(r"/yr\b", " a year")
+
+
+RANGE = r"(?<![\w.-])(\d+)\s?[–-]\s?(\d+)(?![\w-])"
+
+
+def _ranges(draft: _Draft) -> None:
+    """ "1-3" and "15–18" as "1 to 3" and "15 to 18". A date ("2026-11-12") isn't a range."""
+    draft.sub(RANGE, r"\1 to \2")
+
+
+SIGNS = {
+    ">=": "greater than or equal to",
+    "<=": "less than or equal to",
+    "≥": "greater than or equal to",
+    "≤": "less than or equal to",
+    ">": "greater than",
+    "<": "less than",
+}
+SIGN = r"(?<![\w<>=-])(>=|<=|≥|≤|>|<)\s?(?=[$£€]?\d)"
+# Words just before a sign that already say it ("more than >5 minutes").
+ALREADY_SAID = r"(?:(?:more|greater|fewer|less) than|at (?:least|most)|over|under|above|below)\s*$"
+
+
+def _comparisons(draft: _Draft) -> None:
+    """A comparison sign before a number in words, or dropped where the words before it
+    already say it. Kokoro says nothing for > and <."""
+
+    def say(match: re.Match[str]) -> str:
+        if re.search(ALREADY_SAID, draft.text[: match.start()]):
+            return ""
+        return SIGNS[match.group(1)] + " "
+
+    draft.sub(SIGN, say)
+
+
+MULTIPLIER = r"\b(\d+(?:\.\d+)?)\s?[×x](?=\W|$)"
+
+
+def _multipliers(draft: _Draft) -> None:
+    """An x or × after a number as "times" ("12x faster", "5826298 x 5826899"), "time" after 1."""
+    draft.sub(MULTIPLIER, lambda m: f"{m.group(1)} {'time' if m.group(1) == '1' else 'times'}")
+
+
+def _number_signs(draft: _Draft) -> None:
+    """ "#1" as "number 1"."""
+    draft.sub(r"(?<!\w)#(?=\d)", "number ")
+
+
 # The rules that change the text, in the order they run: a web address before the names inside
-# it.
+# it, a scale before a range ("$16-40M"), and a range before a comparison or a multiplier reads
+# its numbers.
 _RULES: tuple[Callable[[_Draft], None], ...] = (
     _citations,
     _tilde,
     _web_addresses,
     _sites_and_emails,
     _underscored_names,
+    _times,
+    _scales,
+    _ranges,
+    _comparisons,
+    _multipliers,
+    _number_signs,
 )

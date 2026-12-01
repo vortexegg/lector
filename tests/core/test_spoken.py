@@ -209,3 +209,112 @@ def test_a_site_or_email_is_said_with_dot_and_at_and_its_words_apart(text: str, 
 )
 def test_a_name_joined_with_underscores_is_said_as_words(text: str, said: str) -> None:
     assert say(text) == said
+
+
+# Numbers
+
+
+def test_what_a_rule_says_instead_stands_for_what_it_replaced() -> None:
+    sentence = Sentence("Meet at 5:00 today.", 0)
+    result = spoken(sentence)
+    assert result.text == "Meet at 5 o'clock today."
+    # The "5" both share keeps its own span; the rest stands for ":00".
+    assert result.source[8] == (8, 9)
+    assert set(result.source[9:17]) == {(9, 12)}
+    assert result.source[-6:] == tuple((i, i + 1) for i in range(13, 19))
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Jul 13, 2023 9:00 AM", "Jul 13, 2023 9 AM"),
+        ("October 16, 2024 at 6:05 a.m.", "October 16, 2024 at 6 oh 5 a.m."),
+        ("It starts at 5:00, then stops.", "It starts at 5 o'clock, then stops."),
+        ("Nov 12, 2026 at 3:35 PM EST", "Nov 12, 2026 at 3 35 PM EST"),
+        ("05:51", "5 51"),
+        # A clock time to the second isn't a time of day said this way.
+        ("Logged 12:30:45 exactly.", "Logged 12:30:45 exactly."),
+    ],
+)
+def test_a_time_is_said_as_people_say_one(text: str, said: str) -> None:
+    assert say(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        (
+            "A post-tax income of $100k/yr in 1969.",
+            "A post-tax income of $100 thousand a year in 1969.",
+        ),
+        ('"$5.2M/yr", via a link', '"$5.2 million a year", via a link'),
+        ("From $16-40M down to less.", "From $16 to 40 million down to less."),
+        ("He owns more than 870m shares.", "He owns more than 870 million shares."),
+        ("wiping $180bn (£135bn) off", "wiping $180 billion (£135 billion) off"),
+        ("This post is 30k words long.", "This post is 30 thousand words long."),
+        ("Qwen 3.8 27B on my laptop", "Qwen 3.8 27 billion on my laptop"),
+        # A resolution keeps its letter, and a model's name isn't a number.
+        ("Around 20 minutes of 4K video.", "Around 20 minutes of 4K video."),
+        ('"qwen/qwen3.5-397b-a17b"', '"qwen/qwen3.5-397b-a17b"'),
+    ],
+)
+def test_k_m_and_b_are_said_as_thousand_million_and_billion(text: str, said: str) -> None:
+    assert say(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Showing 1-50 of 51", "Showing 1 to 50 of 51"),
+        ("It took about 6-9 months.", "It took about 6 to 9 months."),
+        ("From 15–18 October.", "From 15 to 18 October."),
+        ("(c) 2011-2026", "(c) 2011 to 2026"),
+        # A date isn't a range.
+        ("Measured 2026-11-12.", "Measured 2026-11-12."),
+    ],
+)
+def test_a_range_is_said_with_to(text: str, said: str) -> None:
+    assert say(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("n = 24, p < 0.001).", "n = 24, p less than 0.001)."),
+        ("Disk capacity (>= 2GB) and", "Disk capacity (greater than or equal to 2GB) and"),
+        ("With <= 20 employees.", "With less than or equal to 20 employees."),
+        ("Customers ≥ $100K revenue", "Customers greater than or equal to $100 thousand revenue"),
+        ("A >10% chance of it.", "A greater than 10% chance of it."),
+        (">11,900", "greater than 11,900"),
+        # The words before it already say it.
+        ("For more than >5 minutes at once.", "For more than 5 minutes at once."),
+        # Not before a number: code.
+        ("if (x < y) return", "if (x < y) return"),
+    ],
+)
+def test_a_comparison_sign_is_said_in_words(text: str, said: str) -> None:
+    assert say(text) == said
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("It was 18x faster.", "It was 18 times faster."),
+        ("Slower: 1.12× the time on x64.", "Slower: 1.12 times the time on x64."),
+        ("About 2.1x the cost.", "About 2.1 times the cost."),
+        ("Yield: 3 to 4 servings 1x", "Yield: 3 to 4 servings 1 time"),
+        ('"5826298 x 5826899 x 582697 in"', '"5826298 times 5826899 times 582697 in"'),
+        ("16.5 × 16 cm on the monitor.", "16.5 times 16 cm on the monitor."),
+        (">12x", "greater than 12 times"),
+        # Not a multiplier: hexadecimal, and an x before a number.
+        ("The value 0x1F on x64.", "The value 0x1F on x64."),
+    ],
+)
+def test_a_multiplier_is_said_as_times(text: str, said: str) -> None:
+    assert say(text) == said
+
+
+def test_a_number_sign_before_a_number_is_said_as_number() -> None:
+    assert say("A case that result #10 is fine, #hashtag.") == (
+        "A case that result number 10 is fine, #hashtag."
+    )
