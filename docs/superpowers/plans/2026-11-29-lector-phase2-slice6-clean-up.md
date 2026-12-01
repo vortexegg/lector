@@ -1902,19 +1902,19 @@ Expected: `572 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already 
 
 ## Task 8: Close out the slice
 
-- [ ] **Step 1: A warm reading makes no network connections** (owner; it reads the front Safari tab aloud). With any article in front: `uv run scripts/check_offline.py`. Expected: the reading runs and ends with `No network use.` (the dictionary split reads files only).
+- [x] **Step 1: A warm reading makes no network connections** (owner; it reads the front Safari tab aloud). With any article in front: `uv run scripts/check_offline.py`. Expected: the reading runs and ends with `No network use.` (the dictionary split reads files only).
 
-- [ ] **Step 2: The smoke script in real Safari** (owner, only if the owner says so at that moment: it opens and closes its own window). `uv run scripts/smoke_safari.py`. Expected: `ok: init found the 18 sentences WebKit finds` (so Safari's marks and breaks match WebKit's on the fixture), then the rest as before, and `Smoke test passed.`
+- [x] **Step 2: The smoke script in real Safari** (owner, only if the owner says so at that moment: it opens and closes its own window). `uv run scripts/smoke_safari.py`. Expected: `ok: init found the 18 sentences WebKit finds` (so Safari's marks and breaks match WebKit's on the fixture), then the rest as before, and `Smoke test passed.`
 
-- [ ] **Step 3: The owner's listening walk** (owner; the agent lists every step in the chat, as below). Each is `uv run lector read` with the page in the front Safari tab, listened to for a minute or two, Ctrl-C to stop:
+- [x] **Step 3: The owner's listening walk** (owner; the agent lists every step in the chat, as below). Each is `uv run lector read` with the page in the front Safari tab, listened to for a minute or two, Ctrl-C to stop:
   1. [Isabelle Stengers on Wikipedia](https://en.wikipedia.org/wiki/Isabelle_Stengers): no citation numbers heard; the highlight covers "…Bruxelles.[3]" as one sentence, the citation with it. *Judge:* do the citations go unheard?
   2. [The Openrouter gist](https://gist.github.com/scarnecchia/5a6c932e10a6bd071d4bcd120e1b3952): "Forked from: forge dot ed3d dot net slash…", "claude config dir", the code read with its names as words. *Judge:* as round 4?
   3. [Nvidia's chief resigns](https://www.theguardian.com/technology/2026/nov/12/nvidia-ceo-jensen-huang-resigns): "more than $180 billion (£135 billion)", "870 million shares". *Judge:* do the amounts read right?
   4. [Anthropic's IPO page](https://ipo.anthropic.com/us/): the stat tiles, "greater than twelve times", a pause between a figure and its label. *Judge:* as round 3?
   5. ~~The case for a bubble at life's start (Quanta)~~: dropped. Its "(opens a new tab)" notes are text no one sees and are no longer spoken (Task 10).
-- [ ] **Step 4: Review the slice's diffs end to end** (agent), and sweep the spec, this plan and the prototype README for anything deferred without a home.
-- [ ] **Step 5: Amend the spec** (agent): §4.1 *What Kokoro hears* (the contract's `marks` and `breaks`, the `Sentence` fields, `lector.core.spoken`); §4.2 invariant 3 (still holds: `t` is the page's text); §7 (the footnote sentence-break question settled, decision 6); §9's clean-up entry (the map's representation, UTF-16 at the contract, the word split, code). Note decision 7's refinements in §5.2.
-- [ ] **Step 6: Write the slice index's Result note and tick this plan's boxes** (agent); update the roadmap if the walk teaches something.
+- [x] **Step 4: Review the slice's diffs end to end** (agent), and sweep the spec, this plan and the prototype README for anything deferred without a home.
+- [x] **Step 5: Amend the spec** (agent): §4.1 *What Kokoro hears* (the contract's `marks` and `breaks`, the `Sentence` fields, `lector.core.spoken`); §4.2 invariant 3 (still holds: `t` is the page's text); §7 (the footnote sentence-break question settled, decision 6); §9's clean-up entry (the map's representation, UTF-16 at the contract, the word split, code). Note decision 7's refinements in §5.2.
+- [x] **Step 6: Write the slice index's Result note and tick this plan's boxes** (agent); update the roadmap if the walk teaches something.
 - [ ] **Step 7: Merge (owner)**: `git checkout main && git merge phase2-slice6-clean-up`
 
 ## Task 9: Trillions, from the owner's walk

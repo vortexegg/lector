@@ -55,7 +55,8 @@ Everything it writes is under the gitignored `data/clean-up/`: `sentences.json`,
 | `words.py` | Splits a run of letters into words with misaki's own dictionaries (gold costs less than silver, short pieces more), leaving a run it isn't sure of whole |
 | `apply.py` | Every settled rule applied together, in order |
 | `render2.py`, `render3.py`, `render4.py` | Rounds 2 to 4 (round 4 is code): each sentence heard with the text around it, several versions each, the settled rules applied to every version in round 3 |
-| `serve.py`, `index.html` | The listening page, all three rounds |
+| `metadata.py` | Loads the 80 public pages live and records what is read with nothing on the page to highlight beside the page's JSON-LD and meta tags (a capture strips them): the survey behind the roadmap's header failures. Makes ordinary requests to public pages; `data/clean-up/metadata.json` |
+| `serve.py`, `index.html` | The listening page, all four rounds |
 
 ## Prototype versus real
 

@@ -2,7 +2,7 @@
 
 Guidance for anyone (human or agent) collaborating on this project. Read alongside [README.md](README.md) and [docs/roadmap.md](docs/roadmap.md). `CLAUDE.md` is a symlink to this file, so every harness reads the same rules.
 
-Last reviewed: 2026-11-22
+Last reviewed: 2026-12-01
 
 ## Project at a glance
 
@@ -130,3 +130,8 @@ Default to the latest stable version of any language, framework or tool unless t
 - **Tests import `scripts/` through `pythonpath = ["scripts"]` (pytest) and `extraPaths = ["scripts"]` (basedpyright).** `uv run` rebuilds `scripts/capture.js` whenever `page/*.ts` changed, so don't run it while a capture runs from the same tree.
 - **Without a description, Readability's excerpt is the page's first paragraph.** The standfirst rule reads a block that matches the excerpt, so on a page with no `<meta name="description">` and a first paragraph under 400 characters, that paragraph is read as the standfirst and a byline or date from the metadata comes after it. The page-script fixtures that test the header carry a description for this reason.
 - **`scripts/smoke_safari.py` reads the contract example by sentence index, and no gate runs it.** It ticks fixed indices of `tests/contract/init-answer.json` and expects a placed sentence at each, so a change to the example (a sentence added before them, or an unplaced one) breaks it silently until the owner runs it in Safari. Recheck its indices whenever the example changes.
+- **A capture has no scripts, so no replay can show what a page's scripts or JSON-LD say.** Readability reads a page's JSON-LD for a byline and a date, and the header finder reads them without a highlight when the page doesn't show its own. On Wikipedia that is "Contributors to Wikimedia projects" and the article's 2007 creation date, heard only in the owner's Safari. A check that needs a page's metadata loads the page live (`prototypes/clean-up/metadata.py` does, for the public set).
+- **WebKit's `Intl.Segmenter` ends a sentence inside a citation that follows a full stop.** "chemistry.[2] She" splits after the "[" ("chemistry.[" and "2] She"), leaving a sentence of only "3]" at a paragraph's end (42 times on 7 pages); "In 1993.[5][a] Next one." and "(DM).1,2 Veterinarians" aren't cut. `page/sentences.ts` gives the rest of the brackets to the sentence before.
+- **A replay of one corpus page can time out under load.** Playwright's `goto` waits 30 s for a replay's load event, and three full runs in one session each lost one page (a different one each time, with the machine's load near 8) that passed when run again alone. Run the one test again before reading anything into it.
+- **The public set has never been judged by the owner.** Verdicts exist for the owner's 48 bookmarks only; public pages pass the replay invariants and nothing else, and the owner's first listening walk on nine of them found the header finder failing on most. Don't offer a public page as evidence that header or skip behaviour is right until the owner has judged it.
+- **A walk names a live page by what the page shows today, or says it is a capture.** A capture's URL isn't the page it holds: the walk's IPO page had changed and the owner couldn't find the stat tiles it was meant to hear. Name a capture by its review-view link, and a live page only after checking it still holds what the step needs.
