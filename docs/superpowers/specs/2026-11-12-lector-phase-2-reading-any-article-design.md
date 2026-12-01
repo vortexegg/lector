@@ -241,7 +241,7 @@ Under `uv run pytest`, as in the first phase; nothing touches the owner's Safari
 ## 8. Exit criteria
 
 1. Every article in the owner's corpus reads as the owner judged right in the design session (its `verdict.json`), or its failure is named and homed in the roadmap; the corpus tests pass.
-2. The public set and the fixtures pass, with the DOM-unchanged and range invariants holding on all of them.
+2. The public set and the fixtures pass, with the DOM-unchanged and range invariants holding on all of them, and each public page the owner judged in the header and page-structure slice (6b) reads as judged.
 3. In the owner's Safari, a page with nothing to read gets a one-line message, and a code-heavy article reads as the design session decided.
 4. Clean-up holds on real corpus sentences in the owner's listening: no citation brackets, footnote numbers or spelled-out URLs are heard.
 5. Each misbehaving-page case in §5.3 is walked on a real page: a re-render, a single-page-app navigation, an overlay and a dialog.
