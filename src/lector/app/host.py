@@ -25,6 +25,7 @@ from lector.app.reader import Ended, Page, Reader
 from lector.core.engine import Engine, Synth
 from lector.core.player import Player, output
 from lector.core.session import Reading, ReadingSettings, Sentence
+from lector.core.spoken import spoken
 
 TICK_S = 0.040
 
@@ -42,7 +43,8 @@ def read(
     error the reading didn't expect is raised once the page, the audio output and the
     engine are closed. `after_tick` is given the reading after every tick."""
     player = Player()
-    with Engine(synth, [s.text for s in sentences]) as engine, open_output(player):
+    # Kokoro is given each sentence as it is spoken; the page keeps highlighting its own text.
+    with Engine(synth, [spoken(s).text for s in sentences]) as engine, open_output(player):
         reader = Reader(page, engine, player, tuple(sentences), settings, after_tick)
         ended = run(reader)
         if ended.reason != "gone":

@@ -1,5 +1,6 @@
 """Speak text through the engine and the player to the default output device, as a
-listening check.
+listening check. Each sentence is spoken as a reading speaks it, after clean-up, and the
+spoken text is printed under the sentence when it differs.
 
     uv run scripts/listen.py
     uv run scripts/listen.py "Your own text. More of it." --voice af_bella
@@ -14,7 +15,8 @@ import time
 
 from lector.core.engine import Engine, KokoroSynth
 from lector.core.player import Player, output
-from lector.core.session import READ_AHEAD, Rendition, Synthesize
+from lector.core.session import READ_AHEAD, Rendition, Sentence, Synthesize
+from lector.core.spoken import spoken
 
 SAMPLE = (
     "Lector reads the article in front of you, one sentence at a time."
@@ -36,6 +38,7 @@ def main() -> None:
     parser.add_argument("--speed", type=float, default=1.0)
     args = parser.parse_args()
     sentences = re.split(r"(?<=[.!?])\s+", args.text.strip())
+    said = [spoken(Sentence(text, 0)).text for text in sentences]
 
     started = time.perf_counter()
     synth = KokoroSynth(args.voice)
@@ -45,7 +48,7 @@ def main() -> None:
         return Rendition(index, args.voice, args.speed)
 
     player = Player()
-    with Engine(synth, sentences) as engine, output(player):
+    with Engine(synth, said) as engine, output(player):
         for i, text in enumerate(sentences):
             last = min(i + READ_AHEAD, len(sentences) - 1)
             ahead = tuple(rendition(j) for j in range(i + 1, last + 1))
@@ -56,6 +59,8 @@ def main() -> None:
             waited = time.perf_counter() - asked
             print(f"{i + 1}/{len(sentences)}  after {waited:.2f} s, {speech.duration_s:.1f} s:")
             print(f"    {text}")
+            if said[i] != text:
+                print(f"    said: {said[i]}")
             player.play(rendition(i), speech)
             while player.finished is None:
                 time.sleep(0.01)

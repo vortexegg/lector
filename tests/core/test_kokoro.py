@@ -10,6 +10,8 @@ import numpy as np
 import pytest
 
 from lector.core.engine import KokoroNotDownloaded, KokoroSynth, Speech
+from lector.core.session import Sentence
+from lector.core.spoken import spoken
 
 # Over Kokoro's 510-phoneme limit, so it arrives in two chunks.
 LONG = (
@@ -106,6 +108,28 @@ def test_text_with_nothing_to_say_gives_no_audio(kokoro: KokoroSynth) -> None:
 def test_tokens_kokoro_left_untimed_are_dropped(kokoro: KokoroSynth) -> None:
     # Kokoro gives this closing bracket no timing.
     assert [t.text for t in speak(kokoro, "[3]").tokens] == ["[3"]
+
+
+def test_a_sentence_is_spoken_as_clean_up_says(kokoro: KokoroSynth) -> None:
+    text = spoken(Sentence("It raised $5.2M at 5:00, e.g. from CLAUDE_CONFIG_DIR.[3]", 0)).text
+    words = [t.text for t in speak(kokoro, text).tokens]
+    assert words == [
+        "It",
+        "raised",
+        "5.2",
+        "million",
+        "at",
+        "5",
+        "o'clock",
+        ",",
+        "for",
+        "example",
+        "from",
+        "claude",
+        "config",
+        "dir",
+        ".",
+    ]
 
 
 def test_a_voice_that_isnt_downloaded_says_how_to_get_it(kokoro: KokoroSynth) -> None:

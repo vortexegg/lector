@@ -70,6 +70,19 @@ def test_a_reading_runs_on_the_run_loop_to_its_end_and_leaves_the_page() -> None
     assert log == ["destroy", "output closed"]
 
 
+def test_kokoro_is_given_each_sentence_as_it_is_spoken() -> None:
+    """The contract example's footnote marker isn't spoken, and its two boxes meet at a pause."""
+    log: list[str] = []
+    synth = FakeSynth()
+    read(FakePage(log), synth, ARTICLE, SETTINGS, open_output=fake_output(log))
+    said = [text for text, _, _ in synth.calls]
+    assert said[-2:] == [
+        "The first harvest filled a single crate. The second filled nine.",
+        "40, trees still bear fruit.",
+    ]
+    assert said[:-2] == [sentence.text for sentence in ARTICLE[:-2]]
+
+
 def test_ctrl_c_ends_the_reading_and_closes_everything() -> None:
     log: list[str] = []
     page = FakePage(log)
