@@ -253,6 +253,8 @@ def test_a_time_is_said_as_people_say_one(text: str, said: str) -> None:
         ("wiping $180bn (£135bn) off", "wiping $180 billion (£135 billion) off"),
         ("This post is 30k words long.", "This post is 30 thousand words long."),
         ("Qwen 3.8 27B on my laptop", "Qwen 3.8 27 billion on my laptop"),
+        ("valuing the company at $4tn.", "valuing the company at $4 trillion."),
+        ("a market cap of $5tn at one point", "a market cap of $5 trillion at one point"),
         # A resolution keeps its letter, and a model's name isn't a number.
         ("Around 20 minutes of 4K video.", "Around 20 minutes of 4K video."),
         ('"qwen/qwen3.5-397b-a17b"', '"qwen/qwen3.5-397b-a17b"'),

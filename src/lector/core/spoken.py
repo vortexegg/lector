@@ -336,13 +336,14 @@ def _times(draft: _Draft) -> None:
     draft.sub(TIME, say)
 
 
-SCALE = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion"}
-SCALED = r"(?<![\w.-])([$£€]?)(\d[\d.,]*)(?:\s?[–-]\s?(\d[\d.,]*))?\s?(bn|[kKmMbB])\b(?!-)"
+SCALE = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion", "tn": "trillion"}
+SCALED = r"(?<![\w.-])([$£€]?)(\d[\d.,]*)(?:\s?[–-]\s?(\d[\d.,]*))?\s?(bn|tn|[kKmMbB])\b(?!-)"
 
 
 def _scales(draft: _Draft) -> None:
-    """K, M and B after a number as thousand, million and billion ("$5.2M", "870m shares",
-    "$16-40M"), and "/yr" as "a year". A screen resolution keeps its letter ("4K")."""
+    """K, M, B and tn after a number as thousand, million, billion and trillion ("$5.2M",
+    "870m shares", "$16-40M", "$4tn"), and "/yr" as "a year". A screen resolution keeps its
+    letter ("4K")."""
 
     def say(match: re.Match[str]) -> str:
         sign, number, upper, letter = match.groups()
