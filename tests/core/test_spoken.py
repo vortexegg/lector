@@ -135,6 +135,31 @@ def test_a_tilde_before_a_number_is_not_spoken(text: str, said: str) -> None:
     assert say(text) == said
 
 
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        (
+            "said Bruce Damer (opens a new tab), a Santa Cruz biochemist",
+            "said Bruce Damer, a Santa Cruz biochemist",
+        ),
+        ("Listen on Spotify (opens a new tab) or TuneIn.", "Listen on Spotify or TuneIn."),
+        (
+            "Damer views their “hot spring hypothesis (opens a new tab)” as an extension.",
+            "Damer views their “hot spring hypothesis” as an extension.",
+        ),
+        (
+            "A 2010 analysis suggested (Opens in a new window) that it fails.",
+            "A 2010 analysis suggested that it fails.",
+        ),
+        ("Read the report (opens in new tab).", "Read the report."),
+        # Not a note in brackets: a link's own title is read.
+        ("https://tmsnrt.rs/38VTUvK, opens new tab", "tmsnrt dot rs slash 38VTUvK, opens new tab"),
+    ],
+)
+def test_a_new_tab_note_is_not_spoken(text: str, said: str) -> None:
+    assert say(text) == said
+
+
 # Addresses and names
 
 

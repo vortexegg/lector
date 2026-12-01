@@ -121,6 +121,17 @@ def _citations(draft: _Draft) -> None:
         draft.drop(match.start(), match.end())
 
 
+# A link's note for screen readers: pages hold it in text nobody sees, so it isn't spoken.
+NEW_TAB = r"(?i:\(opens (?:in )?(?:a )?new (?:tab|window)\))"
+
+
+def _new_tab_notes(draft: _Draft) -> None:
+    """A link's "(opens a new tab)" note, which a page keeps for screen readers and nobody
+    sees, left out."""
+    for match in reversed(list(re.finditer(NEW_TAB, draft.text))):
+        draft.drop(match.start(), match.end())
+
+
 def _tilde(draft: _Draft) -> None:
     """ "~25" is said as "25": "roughly" is a word the author didn't write. Between a word and a
     number ("Cargo~3 min") it becomes a space."""
@@ -500,6 +511,7 @@ def _roman_value(numeral: str) -> int:
 # its numbers.
 _RULES: tuple[Callable[[_Draft], None], ...] = (
     _citations,
+    _new_tab_notes,
     _tilde,
     _web_addresses,
     _sites_and_emails,
