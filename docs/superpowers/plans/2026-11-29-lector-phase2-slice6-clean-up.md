@@ -1725,7 +1725,7 @@ Expected: `15058 sentences in 1.4 s; differ: 18` (the time varies), each one of 
 
 The reading gives the engine each sentence's spoken text, and the page goes on highlighting the page text. `scripts/listen.py`, the listening check, speaks each sentence the same way and prints the spoken text under it when it differs, so the owner can hear any sentence as a reading would say it.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `tests/app/test_host.py`:
 
@@ -1803,12 +1803,12 @@ index e128ac1..5a167a4 100644
          kokoro.synthesize("Hello.", "af_nonexistent", 1.0)
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_host.py tests/core/test_kokoro.py -q`
 Expected: FAIL, `1 failed, 14 passed`: Kokoro is given `'The first harvest filled a single crate.1 The second filled nine.'`, the page text. The real-Kokoro test passes red, since it calls `spoken` itself: it pins that Kokoro reads the spoken words offline. If the weights aren't downloaded, its module skips.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `src/lector/app/host.py` (two regions: one whole-file Write):
 
@@ -1890,7 +1890,7 @@ index 0a09a51..dd6c3f4 100644
                  time.sleep(0.01)
 ```
 
-- [ ] **Step 4: Run the tests, then the gates**
+- [x] **Step 4: Run the tests, then the gates**
 
 Run: `uv run pytest tests/app/test_host.py tests/core/test_kokoro.py -q`
 Expected: `15 passed`.
@@ -1898,7 +1898,7 @@ Expected: `15 passed`.
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `572 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 17 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)**: `Give Kokoro each sentence as it is spoken, in a reading and in the listening script`
+- [x] **Step 5: Commit (owner)**: `Give Kokoro each sentence as it is spoken, in a reading and in the listening script`
 
 ## Task 8: Close out the slice
 
