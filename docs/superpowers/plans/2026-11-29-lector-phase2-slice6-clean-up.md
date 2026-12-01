@@ -603,7 +603,7 @@ Expected: `469 passed, 2 xfailed`; ruff `All checks passed!`; `69 files already 
 
 `lector.core.spoken` makes what Kokoro is given: the page text with the footnote markers left out and a pause where two boxes meet, and for each spoken character the span of page text it stands for. The rules that work on the text alone come in Tasks 4 to 6, each added to `_RULES`; here the list is empty.
 
-- [ ] **Step 1: Write the failing tests** in `tests/core/test_spoken.py` (new)
+- [x] **Step 1: Write the failing tests** in `tests/core/test_spoken.py` (new)
 
 ```python
 """What Kokoro is given for a sentence, and the map from it back to the page text. The cases
@@ -707,12 +707,12 @@ def test_no_pause_goes_inside_or_beside_a_dropped_marker() -> None:
     assert say("Revenue1Growth", marks=((7, 8),), breaks=(7, 8)) == "RevenueGrowth"
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core/test_spoken.py -q`
 Expected: FAIL, `1 error`: `ModuleNotFoundError: No module named 'lector.core.spoken'`.
 
-- [ ] **Step 3: Implement** in `src/lector/core/spoken.py` (new)
+- [x] **Step 3: Implement** in `src/lector/core/spoken.py` (new)
 
 ```python
 """What Kokoro is given for a sentence: its page text, read as people say it, and for each
@@ -827,7 +827,7 @@ def _page_marks(draft: _Draft, sentence: Sentence) -> None:
 _RULES: tuple[Callable[[_Draft], None], ...] = ()
 ```
 
-- [ ] **Step 4: Run the tests, then the gates**
+- [x] **Step 4: Run the tests, then the gates**
 
 Run: `uv run pytest tests/core/test_spoken.py tests/test_import_boundary.py -q`
 Expected: `17 passed` (the import-boundary test imports every module under `lector.core`, the new one included).
@@ -835,7 +835,7 @@ Expected: `17 passed` (the import-boundary test imports every module under `lect
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `485 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 17 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)**: `Make each sentence's spoken text, without its footnote markers and with a pause where two boxes meet, mapped to the page text`
+- [x] **Step 5: Commit (owner)**: `Make each sentence's spoken text, without its footnote markers and with a pause where two boxes meet, mapped to the page text`
 
 ## Task 4: Citations, the tilde, web addresses, site names, emails and underscored names
 
