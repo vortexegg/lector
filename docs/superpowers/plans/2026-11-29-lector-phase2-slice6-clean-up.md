@@ -1917,9 +1917,72 @@ Expected: `572 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already 
 - [ ] **Step 6: Write the slice index's Result note and tick this plan's boxes** (agent); update the roadmap if the walk teaches something.
 - [ ] **Step 7: Merge (owner)**: `git checkout main && git merge phase2-slice6-clean-up`
 
+## Task 9: Trillions, from the owner's walk
+
+The owner's listening walk (Task 8, Step 3) heard "$4tn" read as "four tee enn" on [public-00](http://127.0.0.1:8765/#public-00), the Nvidia story. K, M and B are said as thousand, million and billion, and "tn" is the same kind of abbreviation, so it joins the rule (owner, 2026-12-01: "Yes let's add this to the rule"). The corpus has it twice, on public-00 ("$4tn" and "$5tn"), and nowhere else. Found in scratch: the corpus comparison of Task 6, Step 5 now differs on 20 sentences, not 18, the two more being these (the prototype the owner heard didn't know "tn"); Task 8's expected "differ: 18" is superseded by "differ: 20".
+
+- [ ] **Step 1: Write the failing tests**, in `tests/core/test_spoken.py` (one region)
+
+```diff
+diff --git a/tests/core/test_spoken.py b/tests/core/test_spoken.py
+--- a/tests/core/test_spoken.py
++++ b/tests/core/test_spoken.py
+@@ -253,6 +253,8 @@ def test_a_time_is_said_as_people_say_one(text: str, said: str) -> None:
+         ("wiping $180bn (£135bn) off", "wiping $180 billion (£135 billion) off"),
+         ("This post is 30k words long.", "This post is 30 thousand words long."),
+         ("Qwen 3.8 27B on my laptop", "Qwen 3.8 27 billion on my laptop"),
++        ("valuing the company at $4tn.", "valuing the company at $4 trillion."),
++        ("a market cap of $5tn at one point", "a market cap of $5 trillion at one point"),
+         # A resolution keeps its letter, and a model's name isn't a number.
+         ("Around 20 minutes of 4K video.", "Around 20 minutes of 4K video."),
+         ('"qwen/qwen3.5-397b-a17b"', '"qwen/qwen3.5-397b-a17b"'),
+```
+
+- [ ] **Step 2: Run them and watch them fail**
+
+Run: `uv run pytest tests/core/test_spoken.py -q`
+Expected: FAIL, `2 failed, 101 passed`: Kokoro would be given "$4tn" and "$5tn" as they are.
+
+- [ ] **Step 3: Implement** in `src/lector/core/spoken.py` (one region: the table, the pattern and the docstring)
+
+```diff
+diff --git a/src/lector/core/spoken.py b/src/lector/core/spoken.py
+--- a/src/lector/core/spoken.py
++++ b/src/lector/core/spoken.py
+@@ -336,13 +336,14 @@ def _times(draft: _Draft) -> None:
+     draft.sub(TIME, say)
+ 
+ 
+-SCALE = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion"}
+-SCALED = r"(?<![\w.-])([$£€]?)(\d[\d.,]*)(?:\s?[–-]\s?(\d[\d.,]*))?\s?(bn|[kKmMbB])\b(?!-)"
++SCALE = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion", "tn": "trillion"}
++SCALED = r"(?<![\w.-])([$£€]?)(\d[\d.,]*)(?:\s?[–-]\s?(\d[\d.,]*))?\s?(bn|tn|[kKmMbB])\b(?!-)"
+ 
+ 
+ def _scales(draft: _Draft) -> None:
+-    """K, M and B after a number as thousand, million and billion ("$5.2M", "870m shares",
+-    "$16-40M"), and "/yr" as "a year". A screen resolution keeps its letter ("4K")."""
++    """K, M, B and tn after a number as thousand, million, billion and trillion ("$5.2M",
++    "870m shares", "$16-40M", "$4tn"), and "/yr" as "a year". A screen resolution keeps its
++    letter ("4K")."""
+ 
+     def say(match: re.Match[str]) -> str:
+         sign, number, upper, letter = match.groups()
+```
+
+- [ ] **Step 4: Run the tests, then the gates**
+
+Run: `uv run pytest tests/core/test_spoken.py tests/test_import_boundary.py -q`
+Expected: `104 passed`.
+
+Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
+Expected: `574 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 17 files … No fixes applied.`
+
+- [ ] **Step 5: Commit (owner)**: `Say tn after a number as trillion`
+
 ## Done when
 
-The owner hears real pages read without citation brackets, footnote numbers or spelled-out web addresses, with the numbers, abbreviations and names the session flagged said as decided (Task 8's walk); `scripts/check_offline.py` finds no network use; and all six gates are green: `572 passed, 2 xfailed`, ruff clean, 71 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
+The owner hears real pages read without citation brackets, footnote numbers or spelled-out web addresses, with the numbers, abbreviations and names the session flagged said as decided (Task 8's walk); `scripts/check_offline.py` finds no network use; and all six gates are green: `574 passed, 2 xfailed`, ruff clean, 71 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
 ## Self-review
 
