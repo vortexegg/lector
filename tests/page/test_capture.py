@@ -105,7 +105,7 @@ def test_a_style_sheet_can_show_what_the_pages_own_rule_hides(page: Page) -> Non
 
 
 @pytest.mark.parametrize(
-    "name", ["article.html", "no-article.html", "styled.html", "overridden.html"]
+    "name", ["article.html", "no-article.html", "styled.html", "overridden.html", "overlaid.html"]
 )
 def test_a_captured_fixture_replays_as_it_read_live(page: Page, name: str) -> None:
     opened = read_opened(page, name)
@@ -143,6 +143,33 @@ def test_a_capture_leaves_out_scripts_and_event_handler_attributes(page: Page) -
     assert "<script" not in html
     assert "onclick" not in html
     assert "Tell a friend" in html
+
+
+def test_a_capture_keeps_the_pages_json_ld_and_no_other_script(page: Page) -> None:
+    open_fixture(page, "overlaid.html")
+    html = capture(page)["html"]
+    assert html.count("<script") == 1
+    assert '<script type="application/ld+json">' in html
+    assert "fixtureScriptRan" not in html
+
+
+def test_a_replay_has_the_json_ld_and_the_boxes_fixed_or_sticky_on_the_page(page: Page) -> None:
+    """Readability reads a page's JSON-LD for its title, author and date, and a box fixed over
+    the page is placed by its position, which the page's style sheets set."""
+    open_fixture(page, "overlaid.html")
+    replayed = page.context.new_page()
+    replay(replayed, f"{SITE}/overlaid.html", capture(page)["html"])
+    author = replayed.evaluate(
+        """() => JSON.parse(
+            document.querySelector("script[type='application/ld+json']").textContent
+        ).author.name"""
+    )
+    assert author == "Mara Quill"
+    positions = replayed.evaluate(
+        """() => [".masthead", ".appeal", "article"].map(
+            (selector) => getComputedStyle(document.querySelector(selector)).position)"""
+    )
+    assert positions == ["sticky", "fixed", "static"]
 
 
 def test_capturing_leaves_the_page_as_it_was(page: Page) -> None:

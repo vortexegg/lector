@@ -1,16 +1,20 @@
 // Captures the page as HTML that replays offline with the same text showing. The page's own
 // style sheets and scripts won't load in a replay, so the copy records each element's computed
-// display and visibility as attributes, re-applied by style rules, and leaves out scripts and
-// event-handler attributes. It reads the live page and changes nothing in it. The build calls
-// `capture()` and makes its answer, as JSON, the script's completion value.
+// display, visibility and fixed or sticky position as attributes, re-applied by style rules, and
+// leaves out scripts and event-handler attributes. It keeps the page's JSON-LD, which is data
+// that Readability reads, not code. It reads the live page and changes nothing in it. The build
+// calls `capture()` and makes its answer, as JSON, the script's completion value.
 
 const HIDDEN = "data-lector-hidden";
 const SHOWN = "data-lector-shown";
 const DISPLAY = "data-lector-display";
+const POSITION = "data-lector-position";
 const RULES =
   `[${HIDDEN}=display] { display: none !important; }` +
   ` [${HIDDEN}=visibility] { visibility: hidden !important; }` +
-  ` [${SHOWN}] { visibility: visible !important; }`;
+  ` [${SHOWN}] { visibility: visible !important; }` +
+  ` [${POSITION}=fixed] { position: fixed !important; }` +
+  ` [${POSITION}=sticky] { position: sticky !important; }`;
 
 /** The page as HTML, and where that HTML, read back, first differs from the page (null when
  * it doesn't). A script can arrange elements in ways HTML can't express, such as a box
@@ -39,8 +43,14 @@ export function capture(): { html: string; differsAt: string | null } {
     }
     if (style.visibility === "hidden") copies[index].setAttribute(HIDDEN, "visibility");
     else if (style.visibility === "visible") copies[index].setAttribute(SHOWN, "");
+    // A box fixed over the page, or stuck to an edge as it scrolls, such as a pop-up.
+    if (style.position === "fixed" || style.position === "sticky") {
+      copies[index].setAttribute(POSITION, style.position);
+    }
   });
-  for (const script of copy.querySelectorAll("script")) script.remove();
+  for (const script of copy.querySelectorAll("script:not([type='application/ld+json'])")) {
+    script.remove();
+  }
   // Event handlers such as `onerror` would run the page's code in a replay.
   for (const element of copy.querySelectorAll("*")) {
     for (const name of element.getAttributeNames()) {
