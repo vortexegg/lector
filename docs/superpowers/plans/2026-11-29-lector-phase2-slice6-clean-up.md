@@ -841,7 +841,7 @@ Expected: `485 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already 
 
 What is dropped (a bracketed citation the page doesn't mark, a tilde before a number) and what is said as people say it (a web address in full with "dot" and "slash", a site name or email with "dot" and "at" and its words split, an underscored name as words). The word split reads misaki's dictionaries, so the module gains three imports at its top as well as its rules at its end.
 
-- [ ] **Step 1: Write the failing tests**, appended to `tests/core/test_spoken.py`
+- [x] **Step 1: Write the failing tests**, appended to `tests/core/test_spoken.py`
 
 ```diff
 diff --git a/tests/core/test_spoken.py b/tests/core/test_spoken.py
@@ -966,12 +966,12 @@ index c33389e..e8dce37 100644
 +    assert say(text) == said
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core/test_spoken.py -q`
 Expected: FAIL, `25 failed, 21 passed`: every new case but the five that already read as written (a bracketed year, a tilde before a path, an underscored name in a path, a file name, and a blank of underscores).
 
-- [ ] **Step 3: Implement** in `src/lector/core/spoken.py` (two regions: one whole-file Write)
+- [x] **Step 3: Implement** in `src/lector/core/spoken.py` (two regions: one whole-file Write)
 
 ```diff
 diff --git a/src/lector/core/spoken.py b/src/lector/core/spoken.py
@@ -1212,7 +1212,7 @@ index 9a7bb41..4c87aa4 100644
 +)
 ```
 
-- [ ] **Step 4: Run the tests, then the gates**
+- [x] **Step 4: Run the tests, then the gates**
 
 Run: `uv run pytest tests/core/test_spoken.py tests/test_import_boundary.py -q`
 Expected: `47 passed`.
@@ -1220,7 +1220,7 @@ Expected: `47 passed`.
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `515 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 17 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)**: `Drop citation brackets and a tilde before a number, and say web addresses, sites, emails and underscored names as people do`
+- [x] **Step 5: Commit (owner)**: `Drop citation brackets and a tilde before a number, and say web addresses, sites, emails and underscored names as people do`
 
 ## Task 5: Numbers
 
