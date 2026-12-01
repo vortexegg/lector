@@ -1921,7 +1921,7 @@ Expected: `572 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already 
 
 The owner's listening walk (Task 8, Step 3) heard "$4tn" read as "four tee enn" on [public-00](http://127.0.0.1:8765/#public-00), the Nvidia story. K, M and B are said as thousand, million and billion, and "tn" is the same kind of abbreviation, so it joins the rule (owner, 2026-12-01: "Yes let's add this to the rule"). The corpus has it twice, on public-00 ("$4tn" and "$5tn"), and nowhere else. Found in scratch: the corpus comparison of Task 6, Step 5 now differs on 20 sentences, not 18, the two more being these (the prototype the owner heard didn't know "tn"); Task 8's expected "differ: 18" is superseded by "differ: 20".
 
-- [ ] **Step 1: Write the failing tests**, in `tests/core/test_spoken.py` (one region)
+- [x] **Step 1: Write the failing tests**, in `tests/core/test_spoken.py` (one region)
 
 ```diff
 diff --git a/tests/core/test_spoken.py b/tests/core/test_spoken.py
@@ -1938,12 +1938,12 @@ diff --git a/tests/core/test_spoken.py b/tests/core/test_spoken.py
          ('"qwen/qwen3.5-397b-a17b"', '"qwen/qwen3.5-397b-a17b"'),
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core/test_spoken.py -q`
 Expected: FAIL, `2 failed, 101 passed`: Kokoro would be given "$4tn" and "$5tn" as they are.
 
-- [ ] **Step 3: Implement** in `src/lector/core/spoken.py` (one region: the table, the pattern and the docstring)
+- [x] **Step 3: Implement** in `src/lector/core/spoken.py` (one region: the table, the pattern and the docstring)
 
 ```diff
 diff --git a/src/lector/core/spoken.py b/src/lector/core/spoken.py
@@ -1970,7 +1970,7 @@ diff --git a/src/lector/core/spoken.py b/src/lector/core/spoken.py
          sign, number, upper, letter = match.groups()
 ```
 
-- [ ] **Step 4: Run the tests, then the gates**
+- [x] **Step 4: Run the tests, then the gates**
 
 Run: `uv run pytest tests/core/test_spoken.py tests/test_import_boundary.py -q`
 Expected: `104 passed`.
@@ -1978,13 +1978,13 @@ Expected: `104 passed`.
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `574 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 17 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)**: `Say tn after a number as trillion`
+- [x] **Step 5: Commit (owner)**: `Say tn after a number as trillion`
 
 ## Task 10: A link's "(opens a new tab)" isn't spoken, from the owner's walk
 
 Quanta's links carry "(opens a new tab)" in a span for screen readers that no one sees (`class="screen-reader-text"`), and Lector read it aloud after each linked name. The owner ruled that it isn't read, though the macOS screen reader does read it (owner, 2026-12-01: "A, now, and pin B for a roadmap item"). The rule is the phrase only: a note in brackets, "(opens a new tab)", "(opens in a new window)" and the like, is left out of what Kokoro is given. The page text and the highlight don't change. A link's own title without brackets ("opens new tab" after a short link on brickle-804) is read as written. The general fix, skipping visually hidden text in the page script, is pinned in the roadmap's extraction gaps (B): class names alone aren't safe (17 captures hold text in a box named `screen-reader` or `visually-hidden`, and some of it is a visible "By" or "Published On …"), so it needs a measurement on live pages. Found in scratch: the corpus comparison of Task 6, Step 5 now differs on 24 sentences, not 20: the 4 more are Quanta's (public-26 and 27), where the prototype the owner heard still said the phrase; Task 8's expected count is superseded by "differ: 24". Task 8's Quanta walk step (Step 3, item 5) is dropped: with the phrase left out there is nothing to hear there, and the test pins it.
 
-- [ ] **Step 1: Write the failing tests**, in `tests/core/test_spoken.py` (one region)
+- [x] **Step 1: Write the failing tests**, in `tests/core/test_spoken.py` (one region)
 
 ```diff
 diff --git a/tests/core/test_spoken.py b/tests/core/test_spoken.py
@@ -2024,12 +2024,12 @@ diff --git a/tests/core/test_spoken.py b/tests/core/test_spoken.py
  
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core/test_spoken.py -q`
 Expected: FAIL, `5 failed, 104 passed`: the five notes are spoken as they stand; the sixth case, a link's own title, already reads as written.
 
-- [ ] **Step 3: Implement** in `src/lector/core/spoken.py` (two regions: the rule, and its place in `_RULES`: one whole-file Write)
+- [x] **Step 3: Implement** in `src/lector/core/spoken.py` (two regions: the rule, and its place in `_RULES`: one whole-file Write)
 
 ```diff
 diff --git a/src/lector/core/spoken.py b/src/lector/core/spoken.py
@@ -2063,7 +2063,7 @@ diff --git a/src/lector/core/spoken.py b/src/lector/core/spoken.py
      _sites_and_emails,
 ```
 
-- [ ] **Step 4: Run the tests, then the gates**
+- [x] **Step 4: Run the tests, then the gates**
 
 Run: `uv run pytest tests/core/test_spoken.py tests/test_import_boundary.py -q`
 Expected: `110 passed`.
@@ -2071,7 +2071,7 @@ Expected: `110 passed`.
 Run: `uv run pytest -q` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: `580 passed, 2 xfailed`; ruff `All checks passed!`; `71 files already formatted`; basedpyright `0 errors, 0 warnings, 0 notes`; tsc clean; Biome `Checked 17 files … No fixes applied.`
 
-- [ ] **Step 5: Commit (owner)**: `Leave a link's "(opens a new tab)" note out of what Kokoro is given`
+- [x] **Step 5: Commit (owner)**: `Leave a link's "(opens a new tab)" note out of what Kokoro is given`
 
 ## Done when
 
