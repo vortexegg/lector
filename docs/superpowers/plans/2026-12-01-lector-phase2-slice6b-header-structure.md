@@ -547,9 +547,9 @@ Expected: 10 passed; then 587 passed and 2 expected failures, ruff clean, 72 fil
 
 ## Step 1: Retake the public set (agent)
 
-- [ ] Move the current public captures aside, as slice 3's retake did: `mkdir data/corpus-before-jsonld && mv data/corpus/public-* data/corpus-before-jsonld/` (per-command approval).
-- [ ] Run `uv run scripts/capture_public.py` (about 80 ordinary requests to the public pages, no cookies). Record how many were taken and failed, and which pages now hold JSON-LD and fixed or sticky boxes.
-- [ ] Run the gates: the replay invariants on the new captures. A page that has changed or gone since 2026-11-18 is reported, not chased; a failure is named before anything else happens.
+- [x] Move the current public captures aside, as slice 3's retake did: `mkdir data/corpus-before-jsonld && mv data/corpus/public-* data/corpus-before-jsonld/` (per-command approval).
+- [x] Run `uv run scripts/capture_public.py` (about 80 ordinary requests to the public pages, no cookies). Record how many were taken and failed, and which pages now hold JSON-LD and fixed or sticky boxes.
+- [x] Run the gates: the replay invariants on the new captures. A page that has changed or gone since 2026-11-18 is reported, not chased; a failure is named before anything else happens.
 
 ## Step 2: The Safari capture of the pop-up page (owner)
 
