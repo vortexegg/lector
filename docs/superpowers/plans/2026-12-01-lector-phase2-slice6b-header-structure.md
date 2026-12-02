@@ -60,7 +60,7 @@ Specifically checked, rather than assumed:
 
 A replay is meant to be the page the owner's Safari read. Without the page's JSON-LD, Readability finds a different title and byline than it did live, so the header finder starts from different hints; without positions, a pop-up fixed over the page is just another box in the flow, and no rule about it could be tested. This task keeps both.
 
-- [ ] **Step 1: Write the fixture** `tests/page/fixtures/overlaid.html` (new)
+- [x] **Step 1: Write the fixture** `tests/page/fixtures/overlaid.html` (new)
 
 ```html
 <!doctype html>
@@ -94,7 +94,7 @@ A replay is meant to be the page the owner's Safari read. Without the page's JSO
 </html>
 ```
 
-- [ ] **Step 2: Write the failing tests** in `tests/page/test_capture.py`
+- [x] **Step 2: Write the failing tests** in `tests/page/test_capture.py`
 
 ```diff
 diff --git a/tests/page/test_capture.py b/tests/page/test_capture.py
@@ -146,12 +146,12 @@ index 922c387..1be3536 100644
      before = page.evaluate(SNAPSHOT)
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest -q tests/page/test_capture.py`
 Expected: FAIL, 3 failed and 16 passed: `overlaid.html` replays without its two unplaced sentences (`At index 2 diff: … != {'t': 'Mara Quill', 'p': 2, 'unplaced': True}`), the capture holds no `<script` (`assert 0 == 1`), and the replay has no JSON-LD (`TypeError: null is not an object`).
 
-- [ ] **Step 4: Implement** in `page/capture.ts`
+- [x] **Step 4: Implement** in `page/capture.ts`
 
 ```diff
 diff --git a/page/capture.ts b/page/capture.ts
@@ -201,12 +201,12 @@ index d5b4b2e..e746eff 100644
      for (const name of element.getAttributeNames()) {
 ```
 
-- [ ] **Step 5: Run the gates**
+- [x] **Step 5: Run the gates**
 
 Run: `uv run pytest -q tests/page/test_capture.py`, then all six gates.
 Expected: 19 passed; then 583 passed and 2 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
-- [ ] **Step 6: Commit (owner)** — `Keep a page's JSON-LD and its fixed and sticky boxes in a capture`
+- [x] **Step 6: Commit (owner)** — `Keep a page's JSON-LD and its fixed and sticky boxes in a capture`
 
 ## Task 2: Captures stop recording what the page script read, and refuse a blank tab
 
