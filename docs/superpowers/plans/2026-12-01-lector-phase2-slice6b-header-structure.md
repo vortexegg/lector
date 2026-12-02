@@ -212,7 +212,7 @@ Expected: 19 passed; then 583 passed and 2 expected failures, ruff clean, 72 fil
 
 `sentences.json` recorded what the first phase's extractor read on the live page; slice 4 replaced that extractor, and nothing has read the file since. A capture no longer runs the page script at all. A tab that never left `about:blank` is now a failure rather than a saved blank page (one of slice 3's retakes saved one twice).
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_corpus.py`
+- [x] **Step 1: Write the failing tests** in `tests/test_corpus.py`
 
 ```diff
 diff --git a/tests/test_corpus.py b/tests/test_corpus.py
@@ -294,12 +294,12 @@ index 2ddef39..00349e3 100644
  def test_a_page_captured_before_is_kept(browser: Browser, tmp_path: Path, quick: None) -> None:
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest -q tests/test_corpus.py`
 Expected: FAIL at collection, `TypeError: Capture.__init__() missing 1 required positional argument: 'sentences'`. (In scratch, with the change below applied but the blank-tab check left out, the blank-tab test failed on its own as it should: the blank page was captured, and the fake tab's answer couldn't be parsed, `Expecting value: line 1 column 1 (char 0)`.)
 
-- [ ] **Step 3: Implement** in `scripts/corpus.py` (several regions: one whole-file Write)
+- [x] **Step 3: Implement** in `scripts/corpus.py` (several regions: one whole-file Write)
 
 ```diff
 --- a/scripts/corpus.py
@@ -408,12 +408,12 @@ Expected: FAIL at collection, `TypeError: Capture.__init__() missing 1 required 
  
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest -q tests/test_corpus.py`, then all six gates.
 Expected: 13 passed; then 585 passed and 2 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
-- [ ] **Step 5: Commit (owner)** — `Stop recording sentences.json in a capture, and refuse a tab still blank`
+- [x] **Step 5: Commit (owner)** — `Stop recording sentences.json in a capture, and refuse a tab still blank`
 
 ## Task 3: Capture one page in the owner's Safari by its address
 
