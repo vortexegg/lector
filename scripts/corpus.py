@@ -1,9 +1,10 @@
 """The extraction corpus: pages captured from Safari or WebKit and replayed offline in WebKit.
 
 Each capture is a directory `data/corpus/<id>/` holding `page.html` (the page as the capture
-code copied it), `sentences.json` (what the page script's `init` read on the live page) and
-`meta.json` (where the page came from, and when). `data/` is gitignored: captures hold other
-people's text, and the owner's hold their own browsing.
+code copied it) and `meta.json` (where the page came from, and when). Captures taken before
+2026-12-01 also hold `sentences.json`, what the page script then read on the live page, which
+nothing reads. `data/` is gitignored: captures hold other people's text, and the owner's hold
+their own browsing.
 
 The capture scripts, the page tests and the extraction prototypes all use this module.
 """
@@ -14,11 +15,9 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Protocol
 
 from playwright.sync_api import Browser, BrowserContext, Page, Route
-
-from lector.safari import page_script
 
 CORPUS = Path(__file__).parents[1] / "data" / "corpus"
 # The capture code, bundled from page/capture.ts by `npm run build`.
@@ -66,8 +65,6 @@ class Capture:
     # paragraph, and a replay of such a page isn't the page that was read.
     differs_at: str | None
     html: str
-    # The sentences the page script's `init` answered on the live page.
-    sentences: list[Any]
 
 
 class TabGone(Exception):
@@ -115,11 +112,7 @@ def save(capture: Capture, root: Path = CORPUS) -> Path:
     directory = root / capture.id
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "page.html").write_text(capture.html, encoding="utf-8")
-    sentences = json.dumps(capture.sentences, indent=1, ensure_ascii=False)
-    (directory / "sentences.json").write_text(sentences + "\n", encoding="utf-8")
-    meta = {
-        key: value for key, value in asdict(capture).items() if key not in ("html", "sentences")
-    }
+    meta = {key: value for key, value in asdict(capture).items() if key != "html"}
     meta_text = json.dumps(meta, indent=1, ensure_ascii=False)
     (directory / "meta.json").write_text(meta_text + "\n", encoding="utf-8")
     return directory
@@ -127,11 +120,7 @@ def save(capture: Capture, root: Path = CORPUS) -> Path:
 
 def load(directory: Path) -> Capture:
     meta = json.loads((directory / "meta.json").read_text(encoding="utf-8"))
-    return Capture(
-        **meta,
-        html=(directory / "page.html").read_text(encoding="utf-8"),
-        sentences=json.loads((directory / "sentences.json").read_text(encoding="utf-8")),
-    )
+    return Capture(**meta, html=(directory / "page.html").read_text(encoding="utf-8"))
 
 
 def captures(root: Path = CORPUS) -> list[Path]:
@@ -242,26 +231,21 @@ def capture_all(targets: Iterable[Target], tab: Tab, source: str, root: Path = C
         if capture.differs_at is not None:
             notes.append(f"its HTML reads back differently from {capture.differs_at}")
         noted = "".join(f" ({note})" for note in notes)
-        print(f"{target.id}: {len(capture.sentences)} sentences{noted}", flush=True)
+        print(f"{target.id}: captured{noted}", flush=True)
     return outcome
 
 
 def capture_one(target: Target, tab: Tab, source: str) -> Capture:
-    """Loads the target in the tab, waits for it to settle, and captures it, with the
-    sentences the page script reads on it."""
+    """Loads the target in the tab, waits for it to settle, and captures it."""
     previous = _origin(tab)
     tab.load(target.url)
     settled = settle(tab, previous)
     url, title = json.loads(_ask(tab, "JSON.stringify([location.href, document.title])"))
+    if url == "about:blank":
+        raise RuntimeError("the page never loaded: the tab is still blank")
     if url.startswith("safari-resource:"):
         # Safari's own error page, shown when the page couldn't be loaded.
         raise RuntimeError(f"Safari couldn't load the page, and showed {url}")
-    if _ask(tab, page_script()) != "ok":
-        raise RuntimeError("the page script didn't load")
-    sentences = json.loads(
-        _ask(tab, "JSON.stringify(window.__lector.init({token: 'corpus'}).sentences)")
-    )
-    _ask(tab, "window.__lector.destroy(), 'ok'")
     captured = json.loads(_ask(tab, capture_script()))
     return Capture(
         id=target.id,
@@ -273,7 +257,6 @@ def capture_one(target: Target, tab: Tab, source: str) -> Capture:
         settled=settled,
         differs_at=captured["differsAt"],
         html=captured["html"],
-        sentences=sentences,
     )
 
 

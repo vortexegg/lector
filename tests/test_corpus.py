@@ -30,18 +30,20 @@ CAPTURE = Capture(
     settled=True,
     differs_at=None,
     html="<!DOCTYPE html><html><body><p>Words.</p></body></html>",
-    sentences=[{"t": "Words.", "p": 0}],
 )
 
 
 def test_a_saved_capture_loads_as_it_was(tmp_path: Path) -> None:
     directory = save(CAPTURE, tmp_path)
     assert directory == tmp_path / "public-07"
-    assert sorted(path.name for path in directory.iterdir()) == [
-        "meta.json",
-        "page.html",
-        "sentences.json",
-    ]
+    assert sorted(path.name for path in directory.iterdir()) == ["meta.json", "page.html"]
+    assert load(directory) == CAPTURE
+
+
+def test_a_capture_saved_with_what_was_read_live_loads_without_it(tmp_path: Path) -> None:
+    """Captures taken before the page script's reading stopped being kept still hold it."""
+    directory = save(CAPTURE, tmp_path)
+    (directory / "sentences.json").write_text('[{"t": "Words.", "p": 0}]\n')
     assert load(directory) == CAPTURE
 
 
@@ -149,15 +151,30 @@ def test_a_page_safari_could_not_load_is_a_failure_and_is_not_saved(
     assert captures(tmp_path) == []
 
 
+def test_a_tab_still_blank_is_a_failure_and_is_not_saved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(corpus, "LIMIT_S", 0.5)
+
+    class Blank(Probed):
+        def javascript(self, script: str) -> str | None:
+            if "location.href, document.title" in script:
+                return json.dumps(["about:blank", ""])
+            return super().javascript(script)
+
+    tab = Blank((1.0, "complete", "about:blank", 0))
+    outcome = capture_all([Target("a", "https://a.example/")], tab, "brickle", tmp_path)
+    assert outcome.failed == [("a", "the page never loaded: the tab is still blank")]
+    assert captures(tmp_path) == []
+
+
 @pytest.fixture
 def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     """A page counts as settled after a short quiet spell, so the tests run quickly."""
     monkeypatch.setattr(corpus, "QUIET_S", 0.3)
 
 
-def test_capturing_saves_each_page_with_what_it_read_live(
-    browser: Browser, tmp_path: Path, quick: None
-) -> None:
+def test_capturing_saves_each_page(browser: Browser, tmp_path: Path, quick: None) -> None:
     targets = [
         Target("fixture-article", (FIXTURES / "article.html").as_uri()),
         Target("fixture-styled", (FIXTURES / "styled.html").as_uri()),
@@ -170,11 +187,7 @@ def test_capturing_saves_each_page_with_what_it_read_live(
     assert article.url == article.requested == targets[0].url
     assert article.settled
     assert article.differs_at is None
-    assert article.sentences[0] == {"t": "The Quiet Orchard", "p": 0}
     assert "data-lector-shown" in article.html
-    # The page script was taken off the page before the capture.
-    assert tab.page is not None
-    assert tab.page.evaluate("typeof window.__lector") == "undefined"
 
 
 def test_a_page_captured_before_is_kept(browser: Browser, tmp_path: Path, quick: None) -> None:
