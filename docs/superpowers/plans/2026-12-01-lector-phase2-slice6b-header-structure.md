@@ -419,7 +419,7 @@ Expected: 13 passed; then 585 passed and 2 expected failures, ruff clean, 72 fil
 
 The pop-up showed only in the owner's Safari, so its capture has to come from there. `capture_corpus.py` gains `--url` and `--id`: one page, kept under the name given, with `source` "safari", and the brickle library isn't opened. A dry run names the page and touches nothing.
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_capture_corpus.py`
+- [x] **Step 1: Write the failing tests** in `tests/test_capture_corpus.py`
 
 ```diff
 diff --git a/tests/test_capture_corpus.py b/tests/test_capture_corpus.py
@@ -448,12 +448,12 @@ index 3642cf3..c5ddc5a 100644
  )
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest -q tests/test_capture_corpus.py -k one_page`
 Expected: FAIL, 2 failed: `error: unrecognized arguments: --url https://news.example/story --id safari-story` (`SystemExit: 2`), and the same for the second, whose message lacks "--url needs --id".
 
-- [ ] **Step 3: Implement** in `scripts/capture_corpus.py` (several regions: one whole-file Write)
+- [x] **Step 3: Implement** in `scripts/capture_corpus.py` (several regions: one whole-file Write)
 
 ```diff
 diff --git a/scripts/capture_corpus.py b/scripts/capture_corpus.py
@@ -517,7 +517,7 @@ index 185ca1c..bb24721 100644
          return 1
 ```
 
-- [ ] **Step 4: Name the new source** in `scripts/corpus.py`
+- [x] **Step 4: Name the new source** in `scripts/corpus.py`
 
 ```diff
 --- a/scripts/corpus.py
@@ -534,12 +534,12 @@ index 185ca1c..bb24721 100644
      # replay serves it.
 ```
 
-- [ ] **Step 5: Run the gates**
+- [x] **Step 5: Run the gates**
 
 Run: `uv run pytest -q tests/test_capture_corpus.py`, then all six gates.
 Expected: 10 passed; then 587 passed and 2 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
-- [ ] **Step 6: Commit (owner)** — `Let the Safari capture script take one page by its address`
+- [x] **Step 6: Commit (owner)** — `Let the Safari capture script take one page by its address`
 
 ---
 
