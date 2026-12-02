@@ -49,7 +49,8 @@ class Capture:
     """One captured page, as kept in `data/corpus/<id>/`."""
 
     id: str
-    # "brickle" for the owner's bookmarks, "public" for the public set.
+    # "brickle" for the owner's bookmarks, "public" for the public set, "safari" for a page
+    # the owner captured in their Safari by its address.
     source: str
     # The URL asked for, and where the page ended up after any redirect, which is where a
     # replay serves it.

@@ -3,6 +3,7 @@ corpus. Only the owner runs this: it reads the brickle library and drives their 
 
     uv run scripts/capture_corpus.py --dry-run    # list the sample; Safari isn't touched
     uv run scripts/capture_corpus.py              # capture it
+    uv run scripts/capture_corpus.py --url URL --id NAME   # capture one page, as data/corpus/NAME/
 
 The sample is 50 bookmarks, taken in turn from each year they were saved, at most two from
 any one site, drawn with a fixed seed so every run picks the same ones. Banished bookmarks
@@ -148,24 +149,36 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--count", type=int, default=COUNT)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--library", type=Path, default=BRICKLE)
+    parser.add_argument("--url", help="capture this one page instead of the sample")
+    parser.add_argument("--id", help="with --url, the name its capture is kept under")
     args = parser.parse_args(argv)
-    chosen = sample(bookmarks(args.library), args.count, seed=args.seed)
-    if args.dry_run:
-        for bookmark in chosen:
-            title = bookmark.title or bookmark.url
-            print(f"{bookmark.year}  brickle-{bookmark.item}  {site(bookmark.url)}  {title}")
-        print(f"{len(chosen)} in the sample; Safari wasn't touched.")
-        return 0
-    targets = [Target(f"brickle-{bookmark.item}", bookmark.url) for bookmark in chosen]
+    if args.url is not None:
+        # One page, as the owner's Safari shows it; the library isn't opened.
+        if args.id is None:
+            parser.error("--url needs --id, the name its capture is kept under")
+        if args.dry_run:
+            print(f"{args.id}  {args.url}\n1 page; Safari wasn't touched.")
+            return 0
+        targets, source = [Target(args.id, args.url)], "safari"
+    else:
+        chosen = sample(bookmarks(args.library), args.count, seed=args.seed)
+        if args.dry_run:
+            for bookmark in chosen:
+                title = bookmark.title or bookmark.url
+                print(f"{bookmark.year}  brickle-{bookmark.item}  {site(bookmark.url)}  {title}")
+            print(f"{len(chosen)} in the sample; Safari wasn't touched.")
+            return 0
+        targets = [Target(f"brickle-{bookmark.item}", bookmark.url) for bookmark in chosen]
+        source = "brickle"
     if {target.id for target in targets} <= {directory.name for directory in captures()}:
-        print("Every bookmark in the sample has been captured.")
+        print("Every page asked for has been captured: delete its directory to take it again.")
         return 0
     if run_applescript('return (application "Safari" is running) as text') != "true":
         print("Safari isn't running: open it, then run this again.", file=sys.stderr)
         return 1
     window = CaptureWindow.open()
     try:
-        outcome = capture_all(targets, window, "brickle")
+        outcome = capture_all(targets, window, source)
     except TabGone:
         print("The capture window was closed, so the run stopped. Run it again to carry on.")
         return 1

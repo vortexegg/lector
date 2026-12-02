@@ -112,6 +112,19 @@ def test_a_dry_run_lists_the_sample(tmp_path: Path, capsys: pytest.CaptureFixtur
     )
 
 
+def test_a_dry_run_of_one_page_names_it(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--url", "https://news.example/story", "--id", "safari-story", "--dry-run"]) == 0
+    assert capsys.readouterr().out == (
+        "safari-story  https://news.example/story\n1 page; Safari wasn't touched.\n"
+    )
+
+
+def test_one_page_needs_the_name_to_keep_it_under(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        main(["--url", "https://news.example/story", "--dry-run"])
+    assert "--url needs --id" in capsys.readouterr().err
+
+
 SET_URL = re.compile(
     r'tell application "Safari" to set URL of tab 1 of window id 7 to (".*")', re.S
 )
