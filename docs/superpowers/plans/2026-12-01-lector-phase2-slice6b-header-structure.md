@@ -591,19 +591,1475 @@ Expected: 10 passed; then 587 passed and 2 expected failures, ruff clean, 72 fil
 
 # Part 3 — The rules in the page script
 
-Written into this plan after Step 7 by the planning model, then verified in scratch like Part 1 (each task's tests red before its code, the corpus linked in, every **Expected:** observed) and presented for sign-off before Task 4 starts. The implementation model builds it. Its shape, from the session's outcome: a fixture for each structure found, each rule test-first; the verdict test over every page judged (the owner's and the public ones); the replay invariants on all captures; and, as its last task, the owner's walk of the nine pages in their Safari, every step in the chat turn.
+Written into this plan after Step 7 by the planning model, then verified in scratch like Part 1 (each task's tests red before its code, the corpus linked in, every **Expected:** observed) and presented for sign-off before Task 4 starts. The implementation model builds it.
+
+The session settled four rules (the spec's §5.1, *Header and page structure, as settled in slice 6b*): nothing is read from metadata; the author's name on the page is the byline; a short line above the headline is a section label whatever its markup; a box fixed to the window or stuck to an edge is a pop-up. It also kept three smaller changes made for public-11 and public-28 earlier in the session: Readability is asked again when a class name deleted the article, a piece is placed without a separator the page hides, and a figure that holds the headline is the page's header. Part 3 lands them in six tasks, each with its fixture, test-first, and ends with the owner's walk of the nine pages in Safari.
+
+The verdict test is the slice's measure. At `243206d` it fails on 29 of the 59 judged articles, because the owner's verdicts now say what the rules will do. Task 4 names those 29 as expected failures (strict, so a page a rule puts right fails the test until it leaves the list); each later task takes off the pages it puts right, and the last gives the 13 that stay their reasons. Every task ends with every gate green.
+
+## Decisions made before planning Part 3
+
+9. **The rules and their reach** (owner, 2026-12-04): all of the byline (R1), pop-up (R2) and section-label (R3) rules, with the costs measured on the 129 captures and shown with them: [brickle-4253](http://127.0.0.1:8765/#brickle-4253)'s "Fake Friends" isn't read, [public-68](http://127.0.0.1:8765/#public-68)'s sticky downloads list isn't read, [public-27](http://127.0.0.1:8765/#public-27)'s "Authors" label isn't read. The gaps the session didn't build are in the roadmap's *Known gaps in page extraction*, numbered, for a later review pass.
+10. **Nothing from metadata, and the `unplaced` field stays** (owner, 2026-12-04, choosing between keeping and removing it). The page script stops producing unplaced items; the contract's optional `unplaced: true` and its Python check stay as a seam with no producer, and its comment says so. The contract example drops its two unplaced sentences, from 18 to 16. `scripts/smoke_safari.py` ticks sentence 3, which is now "She counted forty trees that still bore fruit.", placed, so it needs no change (it isn't run by any gate; its check is the owner's walk).
+11. **Hidden text inside a sentence: the replay check compares what shows** (owner, 2026-12-04, choosing over highlighting a sentence in pieces or not reading such a line). An author line can hold text the page hides: Nature's affiliation superscripts, hidden once its script runs ([brickle-4332](http://127.0.0.1:8765/#brickle-4332)), and a screen-reader-only "ORCID: orcid.org/…" ([public-75](http://127.0.0.1:8765/#public-75)). A sentence's text leaves it out, its one highlight range runs over it, and hidden text isn't painted, so what the owner sees is right; the replay test's check that each range holds its sentence's text now counts only the text that shows, by the page script's own visibility test. The roadmap records it for the word highlight, whose offsets must skip such text.
+12. **Two verdicts saved by accident are restored** (owner, 2026-12-04). [brickle-6266](http://127.0.0.1:8765/#brickle-6266) and [brickle-11236](http://127.0.0.1:8765/#brickle-11236) were re-saved from the review view as articles; both are "not an article" again, which the verdict test doesn't check (done in `data/`, which isn't tracked; the earlier files are in the scratch directory).
+13. **The pages still read differently are named** (owner, 2026-12-04): each is a strict expected failure in the verdict test with its reason and its gap's number in the roadmap, as brickle-7134 already is.
+14. **Two verdicts' author lines hold what the page shows** (agent, a harness fault, 2026-12-04). The review view gave [brickle-4332](http://127.0.0.1:8765/#brickle-4332)'s and [public-75](http://127.0.0.1:8765/#public-75)'s author lines with the hidden text of decision 11 in them, so their verdicts quoted it; each now holds the line as it shows, with a note in the verdict. public-75's date, above its headline, now follows the authors, as the existing rule for a date above the headline reads it (it had followed the headline only because the authors were body text).
+15. **Two corrections to the session's code, found in scratch** (agent; each disclosed again at its task):
+    - *The standfirst's 60 words.* The session raised the standfirst on the line after the headline from 40 words to 60 for public-11's. In scratch that made `header-above.html`'s 45-word first paragraph a standfirst, so its byline and date, which sit above the headline, were read after the paragraph. A paragraph of more than 40 words that shares its parent with the body's next piece is now the body's opening, not a standfirst. Measured on the 129 captures in the prototype: no reading changes, public-11 keeps its standfirst. The prototype's `page/header.ts` has it too (uncommitted).
+    - *The order of a byline and a date above the headline.* The prototype's `readOrder` sorted them byline first; a simpler version in scratch dropped the sort, and the port keeps it, so that order is unchanged.
+
+## What was verified before Part 3 was written
+
+Two disposable copies of the repo at `243206d`, each with `data/` and `wheels/` linked in: one with the whole port applied at once, one built task by task from the plan's own edits (a script applies each task's edits in order; after Task 9 the three page files are byte-identical to the whole port's). The figures below are observed in the second, run in full after the last change to any task.
+
+- **At `243206d`:** 588 passed, 31 failed (all the verdict test), 2 expected failures; ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files. With decision 12's two verdicts restored, 29 of the verdict test fail.
+- **Each task's new or changed tests fail on the code before it, for the reason they name** (the **Expected:** lines quote the messages), and pass after it; then all six gates.
+- **The verdict test's list after each task** (pages put right, by task): Task 5, 11 (brickle-1286, brickle-4437, public-24, 25, 40, 41, 45, 58, 59, 67, 74: each read a title, byline or date from metadata); Task 6, 2 (brickle-4332, public-75); Task 7 adds brickle-4253 (decision 9); Task 8, 2 (public-20, public-32); Task 9, 1 (public-11). 13 public pages and brickle-4253 stay, each with its reason.
+- **The replay invariants hold on all 129 captures** after Task 6's change to the check, and the changed check fails on the byline fixture's hidden superscript with the check as it was.
+- **Each fixture reads wrongly before its task and rightly after**, replayed in WebKit with the page script at `243206d` and with the port: `byline.html` reads the metadata's "Mina Okafor" unplaced, then the line on the page; `initials.html` "MO By Mina Okafor", then "By Mina Okafor"; `authors.html` "Authors Mina Okafor Ada Park", then "Mina Okafor Ada Park"; `late-byline.html` the metadata's name unplaced, then the name on the page (and no name at all with Task 6's other changes but not its longer header); `label.html` "Too early" read, then not; `figure-header.html` no date, then "Published: November 12, 2026"; `long-dek.html` the standfirst unread, then read; `overlaid.html` the appeal read last, then not; `fixed-page.html` read whole both times; `wrapper.html` the teasers, then the article; `separator.html` the role unread, then read.
+- **Readability's own retry matters to the fixtures.** Readability tries again with its unlikely-candidate step off when its article is under 500 characters, so `late-byline.html`'s article and `wrapper.html`'s teaser are each over 500 characters; below that, the fixture reads rightly before the task too. `wrapper.html`'s teaser is a `<footer>`, as public-11's was: with Readability's clean-up off it would otherwise be read with the article.
+- **The rules' reach on the 129 captures**, measured in the prototype before the owner chose them (the session's feedback note): 20 pages change what they read, 5 move closer to their verdicts, 3 further (decision 9's costs), none of the eight lines a plain "the line holds the name" rule would have read wrongly (public-40, 41, 64, 68, brickle-2339, 3278, 9594, 3469) changes.
+
+## Global constraints for Part 3
+
+- **Files touched, and only these:** `page/header.ts`, `page/extract.ts`, `page/skip.ts`, `page/contract.d.ts`; `tests/page/test_page_script.py`, `tests/page/test_corpus_verdicts.py`, `tests/page/test_corpus_replay.py`, `tests/contract/init-answer.json`; new fixtures in `tests/page/fixtures/`: `byline.html`, `initials.html`, `authors.html`, `late-byline.html`, `label.html`, `figure-header.html`, `long-dek.html`, `fixed-page.html`, `wrapper.html`, `separator.html`. Then the agent's docs.
+- **Part 1's rules hold:** tests before code in each task; one file per approval; a file changed in more than one place is one whole-file write, checked with `cmp` against the scratch copy first, its hunks shown below as a diff (each step says when); every gate green at each task's end; the owner commits each task.
+- **`page/extract.ts` holds escapes** (`\u2013\u2014` in Task 9's separator pattern): a whole-file write is checked with `cmp` and the escapes restored if the write turned them into characters (AGENTS.md).
+- **`data/` already holds the verdicts these tasks are measured against** (decisions 12 and 14, made 2026-12-04). A fresh checkout skips the corpus tests.
+
+## Task 4: The verdict test names every page read differently
+
+The verdict test fails on 29 pages at `243206d`, all because the owner's verdicts already say what the rules will read. Naming them as strict expected failures makes the gates green again, and makes each later task show which pages it puts right: a page a rule reads as judged then fails the test until it leaves the list.
+
+- [ ] **Step 1: Run the verdict test and watch it fail**
+
+Run: `uv run pytest -q tests/page/test_corpus_verdicts.py`
+Expected: FAIL, 29 failed, 30 passed, 2 expected failures: brickle-1286, 4332, 4437, public-11, 16, 17, 20, 24, 25, 27, 28, 29, 30, 31, 32, 40, 41, 42, 45, 46, 47, 58, 59, 64, 67, 68, 70, 74, 75.
+
+- [ ] **Step 2: Name them** in `tests/page/test_corpus_verdicts.py`
+
+```diff
+diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
+--- a/tests/page/test_corpus_verdicts.py
++++ b/tests/page/test_corpus_verdicts.py
+@@ -13,11 +13,47 @@ from corpus import captures, load, replay
+ from playwright.sync_api import Page
+ from test_page_script import init, inject, texts
+ 
++# Read differently from their verdicts until the header and page-structure rules land: each rule
++# takes the pages it puts right off the list below.
++PENDING = "waits for the header and page-structure rules"
++
+ # Pages read differently from their verdicts, on purpose. The owner kept brickle-7134's verdict
+ # as saved, unsure what is right for a book on the Internet Archive, and brickle-9594, an
+ # Amazon book page, reads its ratings and product details as well, which the roadmap's
+ # extraction gaps pin for later.
+-KNOWN = {"brickle-7134": "kept as saved", "brickle-9594": "a store page, pinned in the roadmap"}
++KNOWN = {
++    "brickle-7134": "kept as saved",
++    "brickle-9594": "a store page, pinned in the roadmap",
++    "brickle-1286": PENDING,
++    "brickle-4332": PENDING,
++    "brickle-4437": PENDING,
++    "public-11": PENDING,
++    "public-16": PENDING,
++    "public-17": PENDING,
++    "public-20": PENDING,
++    "public-24": PENDING,
++    "public-25": PENDING,
++    "public-27": PENDING,
++    "public-28": PENDING,
++    "public-29": PENDING,
++    "public-30": PENDING,
++    "public-31": PENDING,
++    "public-32": PENDING,
++    "public-40": PENDING,
++    "public-41": PENDING,
++    "public-42": PENDING,
++    "public-45": PENDING,
++    "public-46": PENDING,
++    "public-47": PENDING,
++    "public-58": PENDING,
++    "public-59": PENDING,
++    "public-64": PENDING,
++    "public-67": PENDING,
++    "public-68": PENDING,
++    "public-70": PENDING,
++    "public-74": PENDING,
++    "public-75": PENDING,
++}
+ 
+ 
+ def verdict(directory: Path) -> Any:
+```
+
+- [ ] **Step 3: Run the gates**
+
+Run: `uv run pytest -q tests/page/test_corpus_verdicts.py`, then all six gates.
+Expected: 30 passed and 31 expected failures (the 29 and the two kept from before); then 588 passed and 31 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
+
+- [ ] **Step 4: Commit (owner)** — `Name the pages the verdict test reads differently until the header rules land`
+
+## Task 5: Nothing is read from metadata
+
+A headline, byline or date that only the page's metadata holds was read with nothing highlighted, after the header. The owner's direction is that it is never read (decision 10): the metadata only says what to look for. `findHeader` stops collecting unplaced items and `readOrder` stops placing them; a byline or date above the headline is still read after the header, byline first. Five fixture tests read a title the page shows only in its `<title>` (Paul Graham's essays have it only as an image) and lose it, and the contract example loses its byline and date.
+
+- [ ] **Step 1: Change the tests** in `tests/page/test_page_script.py`
+
+One whole-file write; its 6 hunks:
+
+```diff
+diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
+--- a/tests/page/test_page_script.py
++++ b/tests/page/test_page_script.py
+@@ -131,7 +131,7 @@ def test_init_on_the_article_gives_its_contract_example(page: Page) -> None:
+     assert page.evaluate("window.__lector.token") == TOKEN
+ 
+ 
+-@pytest.mark.parametrize(("fixture", "count"), [("article.html", 18), ("no-article.html", 7)])
++@pytest.mark.parametrize(("fixture", "count"), [("article.html", 16), ("no-article.html", 7)])
+ def test_init_answers_meet_the_python_contract(page: Page, fixture: str, count: int) -> None:
+     open_fixture(page, fixture)
+     inject(page)
+@@ -157,7 +157,6 @@ def test_text_split_by_line_breaks_is_read_as_paragraphs(page: Page) -> None:
+     open_fixture(page, "essay.html")
+     inject(page)
+     assert paragraphs(init(page)) == [
+-        "How to Plant a Tree",
+         "November 2026",
+         "The best time to plant a tree was twenty years ago. The second best time is now, and"
+         " most people who say so have never planted one themselves.",
+@@ -187,7 +186,6 @@ def test_each_piece_is_placed_in_order_not_at_its_first_match(page: Page) -> Non
+     open_fixture(page, "repeated.html")
+     inject(page)
+     assert paragraphs(init(page)) == [
+-        "The Ferry",
+         "The ferry to the island runs twice a day in summer and once a day in winter, when the"
+         " crossing can take twice as long as the timetable says.",
+         "Most of the passengers are islanders coming back from the market on the mainland,"
+@@ -238,7 +236,7 @@ def test_a_paragraph_readability_cut_into_is_read_whole_from_the_page(page: Page
+     pronunciation out of an opening paragraph."""
+     open_fixture(page, "cut.html")
+     inject(page)
+-    assert paragraphs(init(page))[1] == (
++    assert paragraphs(init(page))[0] == (
+         "Ada Park (say AY-da) is a botanist who has spent thirty years bringing old orchards"
+         " back into fruit."
+     )
+@@ -279,7 +277,6 @@ def test_a_body_split_over_containers_is_read_whole(page: Page) -> None:
+     inject(page)
+     read = paragraphs(init(page))
+     assert [text[:30] for text in read] == [
+-        "The Long Crossing",
+         "The ferry to the island runs t",
+         "Most of the passengers are isl",
+         "The captain has run the crossi",
+@@ -382,27 +379,23 @@ def test_a_byline_and_date_above_the_headline_are_read_after_it(page: Page) -> N
+     ]
+ 
+ 
+-def test_a_title_the_page_does_not_show_is_read_first_with_nothing_highlighted(
+-    page: Page,
+-) -> None:
+-    """Paul Graham's essays show their title only as an image."""
++def test_a_title_the_page_does_not_show_is_not_read(page: Page) -> None:
++    """Paul Graham's essays show their title only as an image, so only the metadata has it."""
+     open_fixture(page, "essay.html")
+     inject(page)
+-    first = init(page)["sentences"][0]
+-    assert first == {"t": "How to Plant a Tree", "p": 0, "unplaced": True}
+-    tick(page, {"cur": 1})
+-    tick(page, {"cur": 0})
+-    assert highlighted(page) == []
++    assert init(page)["sentences"][0] == {"t": "November 2026", "p": 0}
+ 
+ 
+-def test_a_byline_and_date_only_in_the_metadata_are_read_after_the_headline(page: Page) -> None:
++def test_a_byline_and_date_only_in_the_metadata_are_not_read(page: Page) -> None:
++    """The fixture's meta tags name an author and a date that the page doesn't show."""
+     open_fixture(page, "article.html")
+     inject(page)
+     sentences = init(page)["sentences"]
+-    assert sentences[1:3] == [
+-        {"t": "Mina Okafor", "p": 1, "unplaced": True},
+-        {"t": "November 12, 2026", "p": 2, "unplaced": True},
++    assert sentences[:2] == [
++        {"t": "The Quiet Orchard", "p": 0},
++        {"t": "How an old orchard came back", "p": 1},
+     ]
++    assert not any(sentence.get("unplaced") for sentence in sentences)
+ 
+ 
+ def test_a_table_is_read_a_row_to_a_paragraph_and_a_cell_to_a_sentence(page: Page) -> None:
+```
+
+- [ ] **Step 2: Change the contract example** `tests/contract/init-answer.json`
+
+```diff
+diff --git a/tests/contract/init-answer.json b/tests/contract/init-answer.json
+--- a/tests/contract/init-answer.json
++++ b/tests/contract/init-answer.json
+@@ -1,22 +1,20 @@
+ {
+   "sentences": [
+     { "t": "The Quiet Orchard", "p": 0 },
+-    { "t": "Mina Okafor", "p": 1, "unplaced": true },
+-    { "t": "November 12, 2026", "p": 2, "unplaced": true },
+-    { "t": "How an old orchard came back", "p": 3 },
+-    { "t": "Dr. Ada Park walked the rows at dawn.", "p": 4 },
+-    { "t": "She counted forty trees that still bore fruit.", "p": 4 },
+-    { "t": "Mr. Lee had planted them in 1961, when the valley was still farmland.", "p": 5 },
+-    { "t": "Most of his neighbours sold up long ago.", "p": 5 },
+-    { "t": "The soil was tired, not dead.", "p": 6 },
+-    { "t": "Park said so in her first report.", "p": 6 },
+-    { "t": "What grows there now", "p": 7 },
+-    { "t": "Russets, which keep until spring.", "p": 8 },
+-    { "t": "Bramleys for cooking.", "p": 9 },
+-    { "t": "They need a long season!", "p": 9 },
+-    { "t": "Nobody plants an orchard for themselves.", "p": 10 },
+-    { "t": "Is that why it lasts?", "p": 11 },
+-    { "t": "The first harvest filled a single crate.1 The second filled nine.", "p": 12, "marks": [[40, 41]] },
+-    { "t": "40trees still bear fruit.", "p": 13, "breaks": [2] }
++    { "t": "How an old orchard came back", "p": 1 },
++    { "t": "Dr. Ada Park walked the rows at dawn.", "p": 2 },
++    { "t": "She counted forty trees that still bore fruit.", "p": 2 },
++    { "t": "Mr. Lee had planted them in 1961, when the valley was still farmland.", "p": 3 },
++    { "t": "Most of his neighbours sold up long ago.", "p": 3 },
++    { "t": "The soil was tired, not dead.", "p": 4 },
++    { "t": "Park said so in her first report.", "p": 4 },
++    { "t": "What grows there now", "p": 5 },
++    { "t": "Russets, which keep until spring.", "p": 6 },
++    { "t": "Bramleys for cooking.", "p": 7 },
++    { "t": "They need a long season!", "p": 7 },
++    { "t": "Nobody plants an orchard for themselves.", "p": 8 },
++    { "t": "Is that why it lasts?", "p": 9 },
++    { "t": "The first harvest filled a single crate.1 The second filled nine.", "p": 10, "marks": [[40, 41]] },
++    { "t": "40trees still bear fruit.", "p": 11, "breaks": [2] }
+   ]
+ }
+```
+
+- [ ] **Step 3: Run them and watch them fail**
+
+Run: `uv run pytest -q tests/page -k "contract_example or meet_the_python or line_breaks or first_match or cut_into or split_over or does_not_show or only_in_the_metadata or tick_highlights"`
+Expected: FAIL, 9 failed and 2 passed (`no-article.html`'s contract count, and the alt-keys test, which the selection also catches). The contract example (`… != {'sentences':…`, and `assert 18 == 16`); the four fixtures that lead with a title only their `<title>` holds (`'How to Plant a Tree'`, `'The Ferry'`, `'The Long Crossing'`, and `cut.html`'s `'Ada Park'` heading where its opening paragraph is now first); the two rewritten tests (`{'t': 'How to…placed': True} == {'t': 'November 2026', 'p': 0}`, and `… 'placed': True}] == [… 'How an old orchard came back', 'p': 1}]`); and the tick test, whose example sentence 3 is now "She counted forty trees…" (`['How an old …rd came back'] == ['She counted… bore fruit.']`).
+
+- [ ] **Step 4: Implement** in `page/header.ts`
+
+One whole-file write; its 3 hunks:
+
+```diff
+diff --git a/page/header.ts b/page/header.ts
+--- a/page/header.ts
++++ b/page/header.ts
+@@ -249,19 +249,13 @@ function bylineAndDate(
+   return out;
+ }
+ 
+-/** The header around the body's pieces: header pieces found on the page, and items the
+- * metadata names that the page doesn't show. A body piece found to be a header item takes its
+- * role, and one the header items hold most of is skipped as "header". */
+-export function findHeader(
+-  stream: Stream,
+-  lines: Line[],
+-  body: Piece[],
+-  meta: Meta,
+-): { header: Piece[]; unplaced: Item[] } {
++/** The header around the body's pieces, found on the page. The metadata only says what to look
++ * for: a headline, byline or date the page doesn't show isn't read. A body piece found to be a
++ * header item takes its role, and one the header items hold most of is skipped as "header". */
++export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: Meta): Piece[] {
+   const header: Piece[] = [];
+-  const unplaced: Item[] = [];
+   const kept = body.filter((p) => p.rule === undefined && !p.hidden);
+-  if (kept.length === 0) return { header, unplaced };
++  if (kept.length === 0) return header;
+   const textOf = (line: Line) => stream.text.slice(line.start, line.end);
+   const lineAsPiece = (line: Line, role: Role): Piece => ({
+     start: line.start,
+@@ -332,7 +326,6 @@ export function findHeader(
+     headline = bodyLine;
+   }
+   if (headline >= 0 && !headlineIsPiece) header.push(lineAsPiece(lines[headline], "headline"));
+-  if (headline < 0 && title !== "") unplaced.push({ role: "headline", text: collapse(title) });
+   // The section label: a short line just above the headline, in a link or a kicker's class.
+   if (headline > 0) {
+     const line = lines[headline - 1];
+@@ -483,52 +476,22 @@ export function findHeader(
+       }
+     }
+   }
+-  // Otherwise the metadata's byline and date are read with the header, without a highlight.
+-  if (!has("byline") && meta.byline != null && /\p{L}/u.test(meta.byline)) {
+-    unplaced.push({ role: "byline", text: collapse(meta.byline) });
+-  }
+-  if (!has("date") && meta.publishedTime != null) {
+-    const date = new Date(meta.publishedTime);
+-    if (!Number.isNaN(date.getTime())) {
+-      const text = date.toLocaleDateString("en-US", {
+-        year: "numeric",
+-        month: "long",
+-        day: "numeric",
+-        timeZone: "UTC",
+-      });
+-      unplaced.push({ role: "date", text });
+-    }
+-  }
+-  return { header, unplaced };
++  return header;
+ }
+ 
+ const ROLES: Role[] = ["section", "headline", "standfirst", "byline", "date", "body"];
+ 
+-/** Placed items in page order, with the others put where a listener expects them: a byline or
+- * date above the headline after it, an unplaced headline first, and an unplaced byline or date
+- * after the last header item. */
+-export function readOrder(placed: Item[], unplaced: Item[]): Item[] {
++/** Items in page order, except that a byline or date above the headline is read after the last
++ * header item, byline first, where a listener expects it. */
++export function readOrder(placed: Item[]): Item[] {
+   const out = [...placed].sort((a, b) => (a.at?.[0] ?? 0) - (b.at?.[0] ?? 0));
+   const headline = out.findIndex((item) => item.role === "headline");
+   const above = out
+     .slice(0, Math.max(0, headline))
+-    .filter((item) => item.role === "byline" || item.role === "date");
++    .filter((item) => item.role === "byline" || item.role === "date")
++    .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
+   for (const item of above) out.splice(out.indexOf(item), 1);
+-  const moved = [...above, ...unplaced].sort(
+-    (a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role),
+-  );
+-  for (const item of moved) {
+-    if (item.role === "section") out.unshift(item);
+-    else if (item.role === "headline") {
+-      const at = out.findIndex((it) => it.role !== "section");
+-      out.splice(at < 0 ? out.length : at, 0, item);
+-    } else {
+-      let at = 0;
+-      out.forEach((it, i) => {
+-        if (it.role !== "body") at = i + 1;
+-      });
+-      out.splice(at, 0, item);
+-    }
+-  }
++  const at = out.findLastIndex((item) => item.role !== "body") + 1;
++  out.splice(at, 0, ...above);
+   return out;
+ }
+```
+
+- [ ] **Step 5: Implement** in `page/extract.ts`
+
+One whole-file write; its 2 hunks:
+
+```diff
+diff --git a/page/extract.ts b/page/extract.ts
+--- a/page/extract.ts
++++ b/page/extract.ts
+@@ -171,7 +171,7 @@ export function extract(): Block[] {
+   const lives = body.map((piece) => stream.nodes[piece.start].parentElement ?? document.body);
+   skip(body, lives, commonAncestor(lives));
+   const lines = findLines(stream, visible);
+-  const { header, unplaced } = findHeader(stream, lines, body, article);
++  const header = findHeader(stream, lines, body, article);
+   const placed: Item[] = [];
+   for (const piece of [...body, ...header]) {
+     // A section label is found so it isn't taken for the headline, but it isn't read: it is
+@@ -181,7 +181,7 @@ export function extract(): Block[] {
+       placed.push({ role: piece.role, text: piece.text, at: [piece.start, piece.end] });
+     }
+   }
+-  return blocksOf(readOrder(placed, unplaced), lines, shown, stream);
++  return blocksOf(readOrder(placed), lines, shown, stream);
+ }
+ 
+ /** The element holding all of these, or null when there are none. */
+```
+
+- [ ] **Step 6: Say what an unplaced sentence is now** in `page/contract.d.ts`
+
+```diff
+diff --git a/page/contract.d.ts b/page/contract.d.ts
+--- a/page/contract.d.ts
++++ b/page/contract.d.ts
+@@ -27,8 +27,9 @@ interface InitAnswer {
+ }
+ 
+ /** A sentence's text exactly as on the page, with whitespace collapsed, and the index of the
+- * paragraph it's in. An unplaced sentence isn't on the page, such as a byline that is only in the
+- * page's metadata: it is read with nothing highlighted. A placed one says what only the page can
++ * paragraph it's in. An unplaced sentence isn't on the page: it is read with nothing highlighted.
++ * The page script answers none at present, since it reads nothing only the page's metadata holds,
++ * such as a byline the page doesn't show. A placed one says what only the page can
+  * tell about its text, as offsets in `t` in UTF-16 units, each present only when there are some:
+  * the [start, end) of each footnote marker, which isn't spoken, and where two of the page's
+  * boxes meet with nothing between them in its text, which is spoken as a pause. */
+```
+
+- [ ] **Step 7: Take the pages this puts right off the verdict test's list** in `tests/page/test_corpus_verdicts.py`
+
+```diff
+diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
+--- a/tests/page/test_corpus_verdicts.py
++++ b/tests/page/test_corpus_verdicts.py
+@@ -24,34 +24,23 @@ PENDING = "waits for the header and page-structure rules"
+ KNOWN = {
+     "brickle-7134": "kept as saved",
+     "brickle-9594": "a store page, pinned in the roadmap",
+-    "brickle-1286": PENDING,
+     "brickle-4332": PENDING,
+-    "brickle-4437": PENDING,
+     "public-11": PENDING,
+     "public-16": PENDING,
+     "public-17": PENDING,
+     "public-20": PENDING,
+-    "public-24": PENDING,
+-    "public-25": PENDING,
+     "public-27": PENDING,
+     "public-28": PENDING,
+     "public-29": PENDING,
+     "public-30": PENDING,
+     "public-31": PENDING,
+     "public-32": PENDING,
+-    "public-40": PENDING,
+-    "public-41": PENDING,
+     "public-42": PENDING,
+-    "public-45": PENDING,
+     "public-46": PENDING,
+     "public-47": PENDING,
+-    "public-58": PENDING,
+-    "public-59": PENDING,
+     "public-64": PENDING,
+-    "public-67": PENDING,
+     "public-68": PENDING,
+     "public-70": PENDING,
+-    "public-74": PENDING,
+     "public-75": PENDING,
+ }
+ 
+```
+
+- [ ] **Step 8: Run the gates**
+
+Run: all six gates.
+Expected: 599 passed and 20 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
+
+- [ ] **Step 9: Commit (owner)** — `Read nothing that only a page's metadata holds`
+
+## Task 6: The author's name on the page is the byline
+
+A line near the headline that holds a name from the metadata's byline, isn't sentence-like (no closing full stop, at most a quarter of its words in lower case besides name words such as "van" and "de") and isn't in a footer, aside, navigation, form, comment or the site's logo or title, is a byline as surely as a line that starts "By". Three changes go with it, each found on a page the rule alone left wrong: an avatar's initials (public-30, public-31) and a bare "Authors" label (public-27) are never a byline, since the first byline found wins; a second line that is a person's name in an author-named element is read as a second author (public-27); and when none of the body's first four pieces is prose, the header runs to the last of them, since public-70's author line sits between them. The replay check changes with it (decision 11), and its new fixture test is the case on its own.
+
+- [ ] **Step 1: Write the fixtures** (new)
+
+`tests/page/fixtures/byline.html`
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>The pear that crossed the sea</title>
+    <meta name="author" content="Mina Okafor">
+    <style>.affiliation { display: none; }</style>
+  </head>
+  <body>
+    <main>
+      <h1>The pear that crossed the sea</h1>
+      <div class="meta-line">Mina Okafor<span class="affiliation">1</span> · Orchards desk</div>
+      <article>
+        <p>The pear came over in a sailor's pocket, or so the family says, and it was planted
+          behind the harbour wall in the spring of 1902, where it still grows today.</p>
+        <p>Its fruit is small and hard and sweet, and nobody has managed to name the variety,
+          though three nurseries have tried and each gave a different answer.</p>
+      </article>
+    </main>
+  </body>
+</html>
+```
+
+`tests/page/fixtures/initials.html`
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Counting the pears</title>
+    <meta name="author" content="Mina Okafor">
+  </head>
+  <body>
+    <main>
+      <h1>Counting the pears</h1>
+      <div class="author-card">
+        <div class="author-initials">MO</div>
+        <div class="author-line">By Mina Okafor</div>
+      </div>
+      <article>
+        <p>Every autumn the volunteers count the pears on each tree before the first frost, and
+          every autumn the count is lower than the farmers' stories say it used to be.</p>
+        <p>This year the count went up for the first time in a decade, and nobody is quite sure
+          whether to thank the mild spring or the new bees.</p>
+      </article>
+    </main>
+  </body>
+</html>
+```
+
+`tests/page/fixtures/authors.html`
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Two keepers of the orchard</title>
+    <meta name="author" content="Mina Okafor">
+  </head>
+  <body>
+    <main>
+      <h1>Two keepers of the orchard</h1>
+      <div class="authors">
+        <div class="authors-label">Authors</div>
+        <h5 class="author-name">Mina Okafor</h5>
+        <h5 class="author-name">Ada Park</h5>
+      </div>
+      <article>
+        <p>The orchard has two keepers, who split the year between them: one takes the spring
+          and the pruning, the other the autumn and the picking.</p>
+        <p>They have never once agreed on when the picking should start, and the trees seem to
+          do just as well whichever of them wins.</p>
+      </article>
+    </main>
+  </body>
+</html>
+```
+
+`tests/page/fixtures/late-byline.html`. Readability drops the author box because its class says "extra", and the article is over the 500 characters below which Readability would try again without dropping it.
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>A new kind of ladder</title>
+    <meta name="author" content="Mina Okafor">
+  </head>
+  <body>
+    <main>
+      <h1>A new kind of ladder</h1>
+      <article>
+        <p>6 min read</p>
+        <p>Picking pears, safely.</p>
+        <div class="hero-extra">
+          <p>Mina Okafor</p>
+          <p>Orchards reporter</p>
+        </div>
+        <p>Share this story</p>
+        <p>Updated November 13, 2026</p>
+        <p>The ladder the keepers use for the tallest pear trees has three legs, not two, so that it
+          stands on its own on the slope, and nobody has fallen from it in twenty years.</p>
+        <p>The design is older than the orchard, and the keepers say it came from a farm in the next
+          valley, where the trees were taller still and the slopes even worse.</p>
+        <p>Each spring the keepers check the legs and the rungs, oil the hinge, and argue about
+          whether this is the year to build a new one, and each spring they decide it is not.</p>
+      </article>
+    </main>
+  </body>
+</html>
+```
+
+- [ ] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`
+
+```diff
+diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
+--- a/tests/page/test_page_script.py
++++ b/tests/page/test_page_script.py
+@@ -398,6 +398,43 @@ def test_a_byline_and_date_only_in_the_metadata_are_not_read(page: Page) -> None
+     assert not any(sentence.get("unplaced") for sentence in sentences)
+ 
+ 
++def test_a_line_naming_the_author_is_read_as_the_byline(page: Page) -> None:
++    """No class marks the line as a byline: the metadata's author says whose name to look for,
++    and the line on the page is what's read."""
++    open_fixture(page, "byline.html")
++    inject(page)
++    assert paragraphs(init(page))[:2] == [
++        "The pear that crossed the sea",
++        "Mina Okafor · Orchards desk",
++    ]
++
++
++def test_initials_are_not_read_as_the_byline(page: Page) -> None:
++    """An avatar's initials sit in the author box before the byline."""
++    open_fixture(page, "initials.html")
++    inject(page)
++    assert paragraphs(init(page))[:2] == ["Counting the pears", "By Mina Okafor"]
++
++
++def test_an_authors_label_is_not_read_and_the_names_after_it_are(page: Page) -> None:
++    open_fixture(page, "authors.html")
++    inject(page)
++    assert paragraphs(init(page))[:2] == ["Two keepers of the orchard", "Mina Okafor Ada Park"]
++
++
++def test_an_author_line_among_the_first_short_pieces_is_read(page: Page) -> None:
++    """Readability drops the author's box, and the article opens with four short pieces before
++    its first prose, so the header runs on past the first of them."""
++    open_fixture(page, "late-byline.html")
++    inject(page)
++    assert paragraphs(init(page))[:4] == [
++        "A new kind of ladder",
++        "6 min read",
++        "Picking pears, safely.",
++        "Mina Okafor",
++    ]
++
++
+ def test_a_table_is_read_a_row_to_a_paragraph_and_a_cell_to_a_sentence(page: Page) -> None:
+     open_fixture(page, "table.html")
+     inject(page)
+```
+
+- [ ] **Step 3: Change the replay check, and test it** in `tests/page/test_corpus_replay.py`
+
+One whole-file write; its 2 hunks:
+
+```diff
+diff --git a/tests/page/test_corpus_replay.py b/tests/page/test_corpus_replay.py
+--- a/tests/page/test_corpus_replay.py
++++ b/tests/page/test_corpus_replay.py
+@@ -8,25 +8,46 @@ from pathlib import Path
+ import pytest
+ from corpus import captures, load, replay
+ from playwright.sync_api import Page
+-from test_page_script import init, inject
++from test_page_script import init, inject, open_fixture
+ 
+ CAPTURED = captures()
+ 
+-# The text each sentence's highlight shows, whitespace collapsed, leaving out what never shows
+-# however a range runs: scripts, styles, noscript and templates. Wikipedia keeps a <style>
+-# inside its article.
++# The text each sentence's highlight shows, whitespace collapsed: the text in its range that the
++# page shows, by the test the page script uses (`checkVisibility`, looking through
++# `display: contents`). Text the page hides is never painted however a range runs over it: a
++# <style> Wikipedia keeps inside its article, a superscript a page's script hides, a
++# screen-reader-only label inside a byline.
+ SHOWN = """count => {
++    const shows = (element) => {
++        let at = element;
++        while (at !== null && getComputedStyle(at).display === "contents") at = at.parentElement;
++        return at !== null && at.checkVisibility({ visibilityProperty: true });
++    };
++    const textOf = (range) => {
++        const root = range.commonAncestorContainer;
++        const nodes = [];
++        if (root.nodeType === Node.TEXT_NODE) nodes.push(root);
++        else {
++            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
++            for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
++                if (range.intersectsNode(node)) nodes.push(node);
++            }
++        }
++        return nodes
++            .filter((node) => shows(node.parentElement))
++            .map((node) => {
++                const start = node === range.startContainer ? range.startOffset : 0;
++                const end = node === range.endContainer ? range.endOffset : node.length;
++                return node.data.slice(start, end);
++            })
++            .join("");
++    };
+     const highlight = CSS.highlights.get("lector-sentence");
+     const shown = [];
+     for (let cur = 0; cur < count; cur++) {
+         window.__lector.tick({ cur });
+-        shown.push([...highlight].map((range) => {
+-            const copy = range.cloneContents();
+-            for (const silent of copy.querySelectorAll("script, style, noscript, template")) {
+-                silent.remove();
+-            }
+-            return copy.textContent.replace(/\\s+/g, " ").trim();
+-        }).join(" "));
++        const texts = [...highlight].map((range) => textOf(range).replace(/\\s+/g, " ").trim());
++        shown.push(texts.join(" "));
+     }
+     return shown;
+ }"""
+@@ -46,3 +67,13 @@ def test_reading_a_capture_leaves_it_as_it_was_and_highlights_each_sentence(
+     shown = page.evaluate(SHOWN, len(sentences))
+     assert page.evaluate("document.documentElement.outerHTML") == before
+     assert [(t, s) for t, s in zip(expected, shown, strict=True) if t != s] == []
++
++
++def test_a_highlight_shows_its_sentence_when_the_page_hides_text_inside_it(page: Page) -> None:
++    """The author line holds a superscript the page hides, which the sentence leaves out and
++    its range runs over."""
++    open_fixture(page, "byline.html")
++    inject(page)
++    sentences = init(page)["sentences"]
++    assert sentences[1]["t"] == "Mina Okafor · Orchards desk"
++    assert page.evaluate(SHOWN, len(sentences)) == [sentence["t"] for sentence in sentences]
+```
+
+- [ ] **Step 4: Run them and watch them fail**
+
+Run: `uv run pytest -q tests/page -k "naming_the_author or initials or authors_label or first_short_pieces or hides_text_inside"`
+Expected: FAIL, 5 failed. `byline.html` reads its body after the headline, the metadata's name later and unplaced (`'The pear cam… grows today.' == 'Mina Okafor · Orchards desk'`, in both tests); `initials.html` reads "MO By Mina Okafor"; `authors.html` reads "Authors Mina Okafor Ada Park"; `late-byline.html` reads "Share this story" where the name should be.
+
+- [ ] **Step 5: Implement** in `page/header.ts`
+
+One whole-file write; its 4 hunks:
+
+```diff
+diff --git a/page/header.ts b/page/header.ts
+--- a/page/header.ts
++++ b/page/header.ts
+@@ -144,17 +144,56 @@ function near(element: Element): Element[] {
+ 
+ const namedAuthor = (element: Element) => BYLINE.test(names(element)) || element.matches(AUTHOR);
+ 
++const NAME_JOINERS = new Set(["and", "de", "la", "van", "der", "von", "den", "del", "of", "the"]);
++// Two or three capitals: an avatar's initials, which name no one aloud.
++const INITIALS = /^\p{Lu}{1,3}$/u;
++// Two to four capitalised words: a person's name.
++const NAME = /^\p{Lu}[\p{L}'’.-]*(\s+\p{Lu}[\p{L}'’.-]*){1,3}$/u;
++// A label that opens an author list, not a name.
++const AUTHOR_LABEL = /^(authors?|written by|contributors?|posted by|reporters?)$/i;
++
++// Where a name is no byline: a page's footer, a comment, a form, the site's own logo or title.
++const NOT_A_BYLINE =
++  "footer, aside, nav, form, a[href='/'], [class*=comment i], [id*=comment i], [class*=logo i], [class*=site-title i], [class*=sitename i], [class*=brand i]";
++
++/** The names in the byline Readability found, lower case: a list of authors is taken apart. */
++function authorNames(byline: string | null): string[] {
++  if (byline === null) return [];
++  return byline
++    .split(/\s*(?:,|;|&|\band\b|\|)\s*/i)
++    .map((name) => collapse(name.replace(/^by:?\s+/i, "")).toLowerCase())
++    .filter((name) => name.length >= 4 && /\p{L}/u.test(name));
++}
++
++/** A short line that holds an author's name and doesn't end like a sentence, away from the
++ * places a name is no byline. The metadata's name only says what to look for: the line is
++ * what's read. */
++function namesAuthor(unit: Line, text: string, byline: string | null): boolean {
++  if (/[.!?]["”’)]?$/.test(text) || unit.element.closest(NOT_A_BYLINE) !== null) return false;
++  // Names, initials, numbers and joining words: a sentence about the author has more lower-case
++  // words.
++  const plain = text
++    .split(/\s+/)
++    .filter((word) => /^\p{Ll}/u.test(word) && !NAME_JOINERS.has(word));
++  if (plain.length > 0.25 * text.split(/\s+/).length) return false;
++  const lower = text.toLowerCase();
++  return authorNames(byline).some((name) => lower.includes(name));
++}
++
+ /** How surely a line near the headline is a byline: 2 when it starts "By", or it or its parent
+- * is named as an author, or it is mostly the byline Readability found; 1 when only an element
+- * further out is (a byline box holding share buttons as well); 0 when nothing says so. */
++ * is named as an author, or it is mostly the byline Readability found, or it holds the author's
++ * name (see namesAuthor); 1 when only an element further out is named as an author (a byline box
++ * holding share buttons as well); 0 when nothing says so. */
+ function bylineStrength(stream: Stream, unit: Line, byline: string | null): number {
+   const text = stream.text.slice(unit.start, unit.end);
+   if (text.length > BYLINE_CHARACTERS || CONTROL_TEXT.test(text)) return 0;
++  if (INITIALS.test(text.trim()) || AUTHOR_LABEL.test(text.trim())) return 0;
+   const own = [unit.element, unit.element.parentElement].filter((e) => e !== null);
+   if (
+     /^by(\s|:|$)/i.test(text) ||
+     own.some(namedAuthor) ||
+     unit.element.querySelector(AUTHOR) !== null ||
++    namesAuthor(unit, text, byline) ||
+     (byline !== null &&
+       byline.length < 80 &&
+       text.includes(byline) &&
+@@ -348,7 +387,11 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
+   // among header pieces it kept (a byline between its standfirst and its date) are looked at
+   // too.
+   const prose = kept.slice(firstBody, firstBody + 4).find((piece) => words(piece.text) >= 20);
+-  const headerEnd = prose === undefined ? bodyLine : Math.max(bodyLine, lineAt(prose.start));
++  const looked = kept.slice(firstBody, firstBody + 4);
++  const headerEnd =
++    prose !== undefined
++      ? Math.max(bodyLine, lineAt(prose.start))
++      : Math.max(bodyLine, looked.length === 0 ? 0 : lineAt(looked[looked.length - 1].start) + 1);
+   const units: Line[] = [];
+   const from = headline >= 0 ? headline + 1 : Math.max(0, bodyLine - 15);
+   for (let i = from; i < headerEnd && i < from + 15; i++) {
+@@ -382,6 +425,11 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
+   const minStrength = units.some((unit) => bylineStrength(stream, unit, meta.byline ?? null) === 2)
+     ? 2
+     : 1;
++  // A later line that is itself an author's name, beside one already found: a second author.
++  const coAuthor = (unit: Line) =>
++    !header.some((p) => p.start < unit.end && p.end > unit.start) &&
++    NAME.test(stream.text.slice(unit.start, unit.end).trim()) &&
++    [unit.element, unit.element.parentElement].some((e) => e !== null && namedAuthor(e));
+   const consider = (unit: Line, piece: Piece | null, afterHeadline: boolean, first: boolean) => {
+     const text = stream.text.slice(unit.start, unit.end);
+     // A piece the header items found already hold is read as them.
+@@ -397,7 +445,7 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
+     }
+     // One byline and one date: the first found wins.
+     const found = bylineAndDate(stream, unit, meta.byline ?? null, minStrength, shown).filter(
+-      (p) => !has(p.role),
++      (p) => !has(p.role) || (p.role === "byline" && coAuthor(unit)),
+     );
+     // A body piece is taken as header only when the header items are most of it, so a
+     // paragraph that mentions a date stays a paragraph.
+```
+
+- [ ] **Step 6: Take the pages this puts right off the verdict test's list** in `tests/page/test_corpus_verdicts.py`
+
+One whole-file write; its 2 hunks:
+
+```diff
+diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
+--- a/tests/page/test_corpus_verdicts.py
++++ b/tests/page/test_corpus_verdicts.py
+@@ -24,7 +24,6 @@ PENDING = "waits for the header and page-structure rules"
+ KNOWN = {
+     "brickle-7134": "kept as saved",
+     "brickle-9594": "a store page, pinned in the roadmap",
+-    "brickle-4332": PENDING,
+     "public-11": PENDING,
+     "public-16": PENDING,
+     "public-17": PENDING,
+@@ -41,7 +40,6 @@ KNOWN = {
+     "public-64": PENDING,
+     "public-68": PENDING,
+     "public-70": PENDING,
+-    "public-75": PENDING,
+ }
+ 
+ 
+```
+
+- [ ] **Step 7: Run the gates**
+
+Run: all six gates.
+Expected: 606 passed and 18 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
+
+- [ ] **Step 8: Commit (owner)** — `Read the author's name on the page as the byline, not initials or an Authors label`
+
+## Task 7: A section label without a link, a header in a figure, a standfirst up to 60 words
+
+Three header rules from the session. A short line right above the headline (five words and 40 characters at most, no closing stop, no date, not in a menu) is the section label whether or not it is in a link or a kicker's class (public-16's "Too slow", public-20's "How to Do It"); it costs brickle-4253's "Fake Friends", which joins the verdict test's list (decision 9). A figure that holds the headline is the page's header, not an image's frame, so its date is read (public-28, public-29). And the sentence on the line after the headline is a standfirst up to 60 words rather than 40 (public-11's), except a paragraph over 40 words beside the body's next piece, which is the body's opening (decision 15; `header-above.html` already pins that).
+
+- [ ] **Step 1: Write the fixtures** (new)
+
+`tests/page/fixtures/label.html`. The label is inside the article, so Readability keeps it, as public-16's was.
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>The frost came early</title>
+  </head>
+  <body>
+    <main>
+      <article>
+        <p class="story-top">Too early</p>
+        <h1>The frost came early</h1>
+        <p>The first frost came three weeks before anyone expected it, and the late pears were
+          still on the trees, hard and green and nowhere near ready to pick.</p>
+        <p>The volunteers wrapped what they could in fleece, and by the morning half of the crop
+          had been saved, which the old keeper said was better than most years.</p>
+      </article>
+    </main>
+  </body>
+</html>
+```
+
+`tests/page/fixtures/figure-header.html`
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>A wall of pears</title>
+  </head>
+  <body>
+    <main>
+      <figure class="hero">
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">
+        <figcaption>The pear wall in October.</figcaption>
+        <h1>A wall of pears</h1>
+        <p class="hero-meta">Published: November 12, 2026</p>
+      </figure>
+      <article>
+        <p>The pears along the wall were planted by monks, or so the story goes, though nobody has
+          found a record of it, and the trees themselves are younger than the wall.</p>
+        <p>What is certain is that they fruit every year, wall or no wall, and that the village has
+          argued about who owns them for as long as anyone can remember.</p>
+      </article>
+    </main>
+  </body>
+</html>
+```
+
+`tests/page/fixtures/long-dek.html`
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>What the orchard keepers want next</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>What the orchard keepers want next</h1>
+        <p>After three hard winters, a new hedge, a borrowed tractor and a summer of arguments
+          about bees, the volunteers who brought the valley's old orchard back into fruit sat down
+          to say what they hope the next ten years will bring, and which of the old trees they
+          fear will not see them.</p>
+      </header>
+      <article>
+        <p>The first keeper wants a cider press, and says so every time anyone asks her about the
+          future, whatever the question was, and she has already found the shed to put it in.</p>
+        <p>The second wants nothing new at all, only for the trees to be left alone for a year so
+          that they can recover from all the attention they have had.</p>
+      </article>
+    </main>
+  </body>
+</html>
+```
+
+- [ ] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`
+
+```diff
+diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
+--- a/tests/page/test_page_script.py
++++ b/tests/page/test_page_script.py
+@@ -435,6 +435,27 @@ def test_an_author_line_among_the_first_short_pieces_is_read(page: Page) -> None
+     ]
+ 
+ 
++def test_a_short_line_above_the_headline_is_a_section_label(page: Page) -> None:
++    """Neither a link nor a class says so: a short line right above the headline that isn't a
++    sentence or a date is the site's filing."""
++    open_fixture(page, "label.html")
++    inject(page)
++    assert paragraphs(init(page))[0] == "The frost came early"
++
++
++def test_a_figure_that_holds_the_headline_is_the_header(page: Page) -> None:
++    """The hero image, the headline and the date share one figure."""
++    open_fixture(page, "figure-header.html")
++    inject(page)
++    assert paragraphs(init(page))[:2] == ["A wall of pears", "Published: November 12, 2026"]
++
++
++def test_a_standfirst_of_up_to_60_words_after_the_headline_is_read(page: Page) -> None:
++    open_fixture(page, "long-dek.html")
++    inject(page)
++    assert paragraphs(init(page))[1].startswith("After three hard winters, a new hedge")
++
++
+ def test_a_table_is_read_a_row_to_a_paragraph_and_a_cell_to_a_sentence(page: Page) -> None:
+     open_fixture(page, "table.html")
+     inject(page)
+```
+
+- [ ] **Step 3: Run them and watch them fail**
+
+Run: `uv run pytest -q tests/page -k "section_label or figure_that_holds or standfirst_of_up_to"`
+Expected: FAIL, 3 failed: `'Too early' == 'The frost came early'`; `figure-header.html` reads its body where the date should be; `long-dek.html`'s standfirst isn't read (`assert False`).
+
+- [ ] **Step 4: Implement** in `page/header.ts`
+
+One whole-file write; its 5 hunks:
+
+```diff
+diff --git a/page/header.ts b/page/header.ts
+--- a/page/header.ts
++++ b/page/header.ts
+@@ -26,7 +26,6 @@ type Visible = (element: Element | null) => boolean;
+ // The shown text between two stream offsets, a space between lines.
+ type ShownText = (start: number, end: number) => string;
+ 
+-const KICKER = /kicker|eyebrow|section|categor|rubric|label|topic|overline|flag|(^|[-_ ])tag/i;
+ // "dek" not followed by a letter: "article-dek", and "ContentHeaderDek" as well.
+ const STANDFIRST =
+   /dek(?![a-z])|standfirst|subtitle|subhead|summary|description|excerpt|lede|intro|strap/i;
+@@ -365,7 +364,7 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
+     headline = bodyLine;
+   }
+   if (headline >= 0 && !headlineIsPiece) header.push(lineAsPiece(lines[headline], "headline"));
+-  // The section label: a short line just above the headline, in a link or a kicker's class.
++  // The section label: a short line just above the headline that isn't a sentence or a date.
+   if (headline > 0) {
+     const line = lines[headline - 1];
+     const text = textOf(line);
+@@ -374,8 +373,7 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
+       text.length <= 40 &&
+       !/[.!?]$/.test(text) &&
+       !DATE.test(text) &&
+-      !inMenu(line.element) &&
+-      (line.element.closest("a") !== null || near(line.element).some((e) => KICKER.test(names(e))))
++      !inMenu(line.element)
+     ) {
+       header.push(lineAsPiece(line, "section"));
+     }
+@@ -396,7 +394,10 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
+   const from = headline >= 0 ? headline + 1 : Math.max(0, bodyLine - 15);
+   for (let i = from; i < headerEnd && i < from + 15; i++) {
+     const line = lines[i];
+-    if (line.element.closest("figure, figcaption, nav") !== null) continue;
++    if (line.element.closest("figcaption, nav") !== null) continue;
++    // A figure that holds the headline is the page's header, not an image's frame.
++    const figure = line.element.closest("figure");
++    if (figure !== null && !(headline >= 0 && figure.contains(lines[headline].element))) continue;
+     // A line a kept piece holds whole is looked at as that piece.
+     if (i >= bodyLine && kept.some((p) => p.start <= line.start && p.end >= line.end)) continue;
+     units.push(line);
+@@ -463,7 +464,14 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
+       return;
+     }
+     // A short sentence on the line right after the headline is a standfirst too.
+-    const dek = first && words(text) >= 3 && words(text) <= 40 && /[.!?]["”’)]?$/.test(text);
++    // Not a long paragraph beside the body's next one: that is the body's opening.
++    const next = kept.find((p) => p.start >= unit.end && p !== piece);
++    const opensBody =
++      next !== undefined &&
++      unit.element.parentElement?.contains(stream.nodes[next.start]) === true &&
++      words(text) > 40;
++    const dek =
++      first && !opensBody && words(text) >= 3 && words(text) <= 60 && /[.!?]["”’)]?$/.test(text);
+     if (
+       !standfirst &&
+       text.length <= 400 &&
+```
+
+- [ ] **Step 5: Add the cost to the verdict test's list** in `tests/page/test_corpus_verdicts.py`
+
+```diff
+diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
+--- a/tests/page/test_corpus_verdicts.py
++++ b/tests/page/test_corpus_verdicts.py
+@@ -24,6 +24,7 @@ PENDING = "waits for the header and page-structure rules"
+ KNOWN = {
+     "brickle-7134": "kept as saved",
+     "brickle-9594": "a store page, pinned in the roadmap",
++    "brickle-4253": "the section label 'Fake Friends' isn't read (an accepted cost)",
+     "public-11": PENDING,
+     "public-16": PENDING,
+     "public-17": PENDING,
+```
+
+- [ ] **Step 6: Run the gates**
+
+Run: all six gates.
+Expected: 608 passed and 19 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
+
+- [ ] **Step 7: Commit (owner)** — `Find a section label without a link, a header in a figure, and a longer standfirst`
+
+## Task 8: A box fixed to the window or stuck to an edge isn't read
+
+A new skip rule, **pop-up**: text in a box whose position is fixed or sticky is skipped. It looks only at the elements below the one holding the body, as every skip rule does, so an article inside such a box (a reader view's layer, public-36 and public-37's) is still read. It puts right public-20 (Slate's sign-up box) and public-32 (a push-notification prompt and a video player's "4"), and costs public-68's sticky downloads list (decision 9). `overlaid.html`, from Task 1, has the fixed appeal it needs.
+
+- [ ] **Step 1: Write the fixture** `tests/page/fixtures/fixed-page.html` (new)
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>The night ferry</title>
+    <style>
+      .reader { position: fixed; inset: 0; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <div class="reader">
+      <article>
+        <h1>The night ferry</h1>
+        <p>The night ferry leaves at eleven and reaches the island a little after one, and on a
+          clear night the whole crossing is lit by the lighthouse at the harbour mouth.</p>
+        <p>Most of the passengers sleep. The few who stay on deck are the ones who have made the
+          crossing a hundred times and still come up to watch the light swing round.</p>
+      </article>
+    </div>
+  </body>
+</html>
+```
+
+- [ ] **Step 2: Write the tests** in `tests/page/test_page_script.py`
+
+```diff
+diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
+--- a/tests/page/test_page_script.py
++++ b/tests/page/test_page_script.py
+@@ -327,6 +327,27 @@ def test_a_page_the_skip_rules_empty_answers_no_sentences(page: Page) -> None:
+     assert init(page)["sentences"] == []
+ 
+ 
++def test_a_box_fixed_to_the_window_is_not_read(page: Page) -> None:
++    open_fixture(page, "overlaid.html")
++    inject(page)
++    read = paragraphs(init(page))
++    assert read[-1] == (
++        "The log is now in the town museum, open at the page for the night of the great storm."
++    )
++    assert not any("give what you can" in text for text in read)
++
++
++def test_an_article_inside_a_fixed_layer_is_read(page: Page) -> None:
++    """The layer holds the whole article, as a reader view's does."""
++    open_fixture(page, "fixed-page.html")
++    inject(page)
++    assert [text[:24] for text in paragraphs(init(page))] == [
++        "The night ferry",
++        "The night ferry leaves a",
++        "Most of the passengers s",
++    ]
++
++
+ def test_sections_after_the_article_are_skipped(page: Page) -> None:
+     """References, a journal's back matter, links to see, names and addresses of the authors,
+     comments and a reference list aren't read. Acknowledgements, prose after the links, and an
+```
+
+- [ ] **Step 3: Run them and watch the first fail**
+
+Run: `uv run pytest -q tests/page -k "fixed_to_the_window or inside_a_fixed_layer"`
+Expected: FAIL, 1 failed and 1 passed: the appeal is read last (`'Keep the har… this winter.' == 'The log is n… great storm.'`). The second passes before and after: it pins that the rule stops at the element holding the body.
+
+- [ ] **Step 4: Implement** in `page/skip.ts`
+
+```diff
+diff --git a/page/skip.ts b/page/skip.ts
+--- a/page/skip.ts
++++ b/page/skip.ts
+@@ -98,6 +98,16 @@ function rules(): Rule[] {
+             CALL_TO_ACTION_TEXT.test(collapse(a.textContent ?? "")),
+           )),
+     },
++    // A pop-up, a sticky banner or a player: a box fixed to the window or stuck to an edge. The
++    // chain stops below the element holding the body, so a body in such a box is still read.
++    {
++      name: "pop-up",
++      skips: (c) =>
++        c.chain.some((e) => {
++          const position = getComputedStyle(e).position;
++          return position === "fixed" || position === "sticky";
++        }),
++    },
+     { name: "share", skips: (c) => named(c, SHARE) },
+     { name: "contents", skips: (c) => c.chain.some(inContents) },
+     {
+```
+
+- [ ] **Step 5: Take the pages this puts right off the verdict test's list** in `tests/page/test_corpus_verdicts.py`
+
+```diff
+diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
+--- a/tests/page/test_corpus_verdicts.py
++++ b/tests/page/test_corpus_verdicts.py
+@@ -28,13 +28,11 @@ KNOWN = {
+     "public-11": PENDING,
+     "public-16": PENDING,
+     "public-17": PENDING,
+-    "public-20": PENDING,
+     "public-27": PENDING,
+     "public-28": PENDING,
+     "public-29": PENDING,
+     "public-30": PENDING,
+     "public-31": PENDING,
+-    "public-32": PENDING,
+     "public-42": PENDING,
+     "public-46": PENDING,
+     "public-47": PENDING,
+```
+
+- [ ] **Step 6: Run the gates**
+
+Run: all six gates.
+Expected: 612 passed and 17 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
+
+- [ ] **Step 7: Commit (owner)** — `Skip text in a box fixed to the window or stuck to an edge`
+
+## Task 9: Readability asked again when a class name deleted the article, and a hidden separator
+
+public-11 (the New Yorker) read almost nothing: Readability deletes an element whose class says "header", "footer", "menu" and the like, and a utility class on the wrapper of the whole article said "header", so it read the footer. When reading without that step keeps at least twice the words and 200 more, the article is read again with all three of Readability's clean-up steps off, since the same class-name scoring also cut its short lines (an interviewee's name). Readability keeps its steps as private flags, so the page script switches them off on the reader before `parse()`. On the same page, a role line whose leading comma is in a hidden span (", Former Secretary of Transportation") wasn't found in the text the page shows; it is now placed without the separator. With this the verdict test's list is down to the pages that stay, which get their reasons (decision 13).
+
+- [ ] **Step 1: Write the fixtures** (new)
+
+`tests/page/fixtures/wrapper.html`. Its teaser is over 500 characters, so Readability's own retry doesn't rescue the article, and it is a `<footer>`, as public-11's was, which the boilerplate rule skips once the article is found.
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Ten years of the orchard</title>
+  </head>
+  <body>
+    <div class="page-header-padding">
+      <h1>Ten years of the orchard</h1>
+      <p>Ten years ago the orchard on the hill was a tangle of brambles and broken branches, and
+        the trust that bought it was told by more than one farmer that it would never bear a
+        decent crop again, however much money and time anyone was willing to spend on it.</p>
+      <p>The volunteers started with the brambles, which took a whole winter to clear, and then
+        with the dead wood, which took most of the next one, and only in the third year did they
+        dare to prune the living trees, a few branches at a time, watching each one for a season.</p>
+      <p>The first harvest filled a single crate. The second filled nine, and by the fifth the
+        trust was selling apples at the village market and giving away what it could not sell to
+        the school, the shop and anyone who knocked on the gate with a bag.</p>
+      <p>Not every tree came back. Eleven of the old trees died in the dry summer of the sixth
+        year, and the volunteers argued for months about whether to replant with the old varieties
+        or with something hardier, before settling on half of each.</p>
+      <p>The new trees will not fruit properly for another decade, which the youngest volunteers
+        say is fine, since they intend to be there to pick them, and which the oldest say is also
+        fine, since they will have earned the rest by then.</p>
+      <p>Asked what the next ten years should bring, the keepers gave three answers: a cider
+        press, a proper shed for the ladders, and fewer meetings about bees, which nobody expects
+        to get, least of all the keeper who calls the meetings.</p>
+    </div>
+    <footer class="more-stories">
+      <p>More from the valley: the mill that grinds again after forty years, the school that grew
+        its own lunch for a whole term, the footpath that the parish council wanted closed and the
+        walkers who would not let it go, the choir that sings in the old quarry every midsummer,
+        and the bakery that still uses the wood-fired oven its founder built by hand in 1931, with
+        bricks from the chapel that burned down the winter before.</p>
+      <p>Also this week: the parish's oldest bell-ringer retires after sixty years in the tower,
+        the river trust counts more otters than it has in a generation, and a reader writes in
+        about the hedge her grandfather laid by the lane in 1948, still standing.</p>
+    </footer>
+  </body>
+</html>
+```
+
+`tests/page/fixtures/separator.html`
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Who keeps the orchard</title>
+    <style>.separator { display: none; }</style>
+  </head>
+  <body>
+    <main>
+      <article>
+        <h1>Who keeps the orchard</h1>
+        <p>We asked the people who look after the valley's old orchard what the work is really like,
+          and what they would change about it if they could change one thing.</p>
+        <div class="identity">
+          <p class="name">Ada Park</p>
+          <p class="role"><span class="separator">, </span>Keeper of the orchard</p>
+        </div>
+        <p>The pruning, mostly. People imagine the picking is the hard part, but the picking is a
+          party; the pruning is three cold months on a ladder making decisions you only find out
+          about a year later, and nobody brings cake to the pruning.</p>
+        <p>If I could change one thing, it would be the ladder, which is older than I am and
+          weighs about as much.</p>
+      </article>
+    </main>
+  </body>
+</html>
+```
+
+- [ ] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`
+
+```diff
+diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
+--- a/tests/page/test_page_script.py
++++ b/tests/page/test_page_script.py
+@@ -257,6 +257,22 @@ def test_a_cut_piece_is_not_read_across_a_piece_the_page_hides(page: Page) -> No
+     assert not any(text.startswith("Park, A.") for text in paragraphs(init(page)))
+ 
+ 
++def test_an_article_in_a_wrapper_readability_deletes_is_read(page: Page) -> None:
++    """The wrapper's class says "header", so Readability deletes it and reads the teasers."""
++    open_fixture(page, "wrapper.html")
++    inject(page)
++    read = paragraphs(init(page))
++    assert read[1].startswith("Ten years ago the orchard on the hill")
++    assert not any(text.startswith("More from the valley") for text in read)
++
++
++def test_a_line_opening_with_a_separator_the_page_hides_is_read(page: Page) -> None:
++    """The comma between the name and the role is in a span the page hides."""
++    open_fixture(page, "separator.html")
++    inject(page)
++    assert paragraphs(init(page))[2:4] == ["Ada Park", "Keeper of the orchard"]
++
++
+ def test_the_description_is_read_when_readability_chose_no_prose(page: Page) -> None:
+     """arXiv's abstract is in a blockquote, which Readability doesn't score, so it chose the
+     table of subjects and citations instead."""
+```
+
+- [ ] **Step 3: Run them and watch them fail**
+
+Run: `uv run pytest -q tests/page -k "wrapper_readability or separator_the_page_hides"`
+Expected: FAIL, 2 failed: the teasers are read (`assert not True`); the role line isn't read (`['Ada Park', …the pruning.'] == ['Ada Park', … the orchard']`).
+
+- [ ] **Step 4: Implement** in `page/extract.ts` (check the `\u2013\u2014` escapes with `cmp`)
+
+One whole-file write; its 3 hunks:
+
+```diff
+diff --git a/page/extract.ts b/page/extract.ts
+--- a/page/extract.ts
++++ b/page/extract.ts
+@@ -136,12 +136,33 @@ function shownSpan(shown: Shown, start: number, end: number): [number, number] {
+ }
+ 
+ /** Readability's article, read from a copy of the page whose elements are numbered with their
+- * place among the page's, or null when it finds none. */
++ * place among the page's, or null when it finds none. Readability deletes any element whose class
++ * or id says "header", "footer", "menu" and so on, which a utility-class name can say of a wrapper
++ * holding the whole article. When skipping that step keeps at least twice the words and 200 more,
++ * the article is read again with all of Readability's clean-up steps off, since the same
++ * class-name scoring that deleted the wrapper also cuts short lines (an interviewee's name)
++ * inside it. */
+ function readArticle() {
++  const first = parseArticle(0);
++  const words = (article: ReturnType<typeof parseArticle>) =>
++    article?.textContent?.split(/\s+/).filter(Boolean).length ?? 0;
++  const [kept, retried] = [words(first), words(parseArticle(STRIP_UNLIKELYS))];
++  return retried >= 2 * kept && retried - kept >= 200 ? parseArticle(CLEAN_UP) : first;
++}
++
++// Readability's flags, which it keeps privately: strip unlikely candidates, weigh class names,
++// clean conditionally.
++const STRIP_UNLIKELYS = 0x1;
++const CLEAN_UP = 0x7;
++
++/** Readability's article with the given flags switched off. */
++function parseArticle(off: number) {
+   const copy = document.cloneNode(true) as Document;
+   let n = 0;
+   for (const element of copy.getElementsByTagName("*")) element.setAttribute(ORIGIN, String(n++));
+-  return new Readability<Element>(copy, { serializer: (node) => node as Element }).parse();
++  const reader = new Readability<Element>(copy, { serializer: (node) => node as Element });
++  (reader as unknown as { _flags: number })._flags &= ~off;
++  return reader.parse();
+ }
+ 
+ /** What is read on the page, as blocks in reading order. */
+@@ -152,7 +173,7 @@ export function extract(): Block[] {
+   const stream = buildStream(document.body);
+   const visible = visibility();
+   const shown = visibleText(stream, visible);
+-  const found = runs(article.content);
++  const found = runs(article.content).map((run) => withoutHiddenSeparator(run, shown.text));
+   const pieces: (Piece | null)[] = align(
+     found.map((run) => run.text),
+     shown.text,
+@@ -264,6 +285,15 @@ function between(pieces: (Piece | null)[], i: number, length: number): [number,
+   return [after, before];
+ }
+ 
++/** A piece whose text starts with a separator the page hides (", Former Secretary" after a name,
++ * where the comma is a hidden span) isn't found in what the page shows, but is found without it.
++ * A piece found as it stands is left as it is. */
++function withoutHiddenSeparator(run: Run, shown: string): Run {
++  if (shown.includes(run.text)) return run;
++  const text = run.text.replace(/^[\s,;:|\u2013\u2014-]+/, "");
++  return text !== run.text && text !== "" && shown.includes(text) ? { ...run, text } : run;
++}
++
+ /** A piece not found in what the page shows is looked for in its hidden text, between its
+  * placed neighbours, since Readability judges visibility only by inline style and attributes.
+  * Found there, it holds its place, so the pieces either side of it can't be recovered across
+```
+
+- [ ] **Step 5: Give the pages that stay their reasons** in `tests/page/test_corpus_verdicts.py`
+
+One whole-file write; its 2 hunks:
+
+```diff
+diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
+--- a/tests/page/test_corpus_verdicts.py
++++ b/tests/page/test_corpus_verdicts.py
+@@ -13,10 +13,6 @@ from corpus import captures, load, replay
+ from playwright.sync_api import Page
+ from test_page_script import init, inject, texts
+ 
+-# Read differently from their verdicts until the header and page-structure rules land: each rule
+-# takes the pages it puts right off the list below.
+-PENDING = "waits for the header and page-structure rules"
+-
+ # Pages read differently from their verdicts, on purpose. The owner kept brickle-7134's verdict
+ # as saved, unsure what is right for a book on the Internet Archive, and brickle-9594, an
+ # Amazon book page, reads its ratings and product details as well, which the roadmap's
+@@ -24,21 +20,22 @@ PENDING = "waits for the header and page-structure rules"
+ KNOWN = {
+     "brickle-7134": "kept as saved",
+     "brickle-9594": "a store page, pinned in the roadmap",
++    # Gaps the roadmap's "Known gaps in page extraction" numbers, and costs it records as
++    # accepted.
+     "brickle-4253": "the section label 'Fake Friends' isn't read (an accepted cost)",
+-    "public-11": PENDING,
+-    "public-16": PENDING,
+-    "public-17": PENDING,
+-    "public-27": PENDING,
+-    "public-28": PENDING,
+-    "public-29": PENDING,
+-    "public-30": PENDING,
+-    "public-31": PENDING,
+-    "public-42": PENDING,
+-    "public-46": PENDING,
+-    "public-47": PENDING,
+-    "public-64": PENDING,
+-    "public-68": PENDING,
+-    "public-70": PENDING,
++    "public-16": "the author box after the article isn't read (gap 3)",
++    "public-17": "the author box after the article isn't read (gap 3)",
++    "public-27": "the 'Authors' label above the names isn't read (an accepted cost)",
++    "public-28": "the authors after the article and the hero's caption aren't read (gap 3)",
++    "public-29": "the authors after the article aren't read (gap 3)",
++    "public-30": "a short standfirst isn't read, a promo and a credit are (gaps 9 and 4)",
++    "public-31": "a promo and an image credit after the article are read (gap 4)",
++    "public-42": "the site's name is read as the headline, the closing date isn't (gaps 6, 4)",
++    "public-46": "Readability takes the sidebar for the post (gap 1)",
++    "public-47": "Readability takes the sidebar for the post (gap 1)",
++    "public-64": "the links to other sessions after the article are read (gap 2)",
++    "public-68": "a sticky box's details aren't read (an accepted cost), nor the headline (gap 8)",
++    "public-70": "a player's 'Listen to article' is read (gap 10)",
+ }
+ 
+ 
+```
+
+- [ ] **Step 6: Run the gates**
+
+Run: all six gates.
+Expected: 615 passed and 16 expected failures (brickle-7134, brickle-9594, brickle-4253 and 13 public pages), ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
+
+- [ ] **Step 7: Commit (owner)** — `Ask Readability again when a class name deleted the article, and place a line without a hidden separator`
+
+## Task 10: The owner's walk of the nine pages in Safari (owner, the agent listing each step in the chat)
+
+The slice's last check is by ear, in the owner's Safari, on the live pages of the walk that started the slice: public-16 (Ars Technica, T-Mobile), public-28 and public-29 (The Conversation), public-40 (Julia Evans), public-42 (Simon Willison), public-47 (kottke.org), public-70 (Google's Gemini 4 post), public-11 (The New Yorker) and public-00 (the Guardian); their addresses are in the roadmap's *Header and page-structure failures on live public pages*. Before the walk the agent checks that each live page still holds what its step listens for, names any that changed, and puts every step in the chat turn, numbered, with what the owner should hear and what they are judging: the opening (section label, headline, standfirst, byline, date, in that order, and nothing from metadata), and a skip through the body for anything that isn't the article. What is expected on each is what the verdict test checks on its capture, less the gaps the verdict test names (public-28 and public-29's authors after the article, public-42's site name and closing date, public-47's sidebar, public-70's "Listen to article"), and the Guardian's interstitial, which is the misbehaving-pages slice's. The `smoke_safari.py` check, which no gate runs, is the owner's to run in the same sitting (decision 10).
+
+- [ ] **Step 1:** the agent checks the live pages and lists the walk in the chat.
+- [ ] **Step 2:** the owner walks the nine pages and reports; a failure is fixed through the approval flow as an added task, or named and homed.
+- [ ] **Step 3:** the owner runs `uv run python scripts/smoke_safari.py`, with their own Safari windows closed first: the script opens and closes a window of its own, and closing one has closed the owner's other windows before (AGENTS.md).
 
 ## Close out the slice
 
 - [ ] Review the slice's diffs end to end; walk the index's 6b entry line by line against what landed, and re-home every remainder (agent).
 - [ ] Amend the spec where the slice deviated from its letter, and §7's two capture-script items as done (agent).
-- [ ] AGENTS.md: a stack note that captures keep JSON-LD and fixed and sticky positions (and the owner's 48 captures don't hold them); narrow the note that the public set has never been judged to the pages without a verdict (agent).
+- [ ] Amend the spec's §4.1 (*Unplaced sentences*, and step 4's "read without a highlight") and §5.1's headline, byline and date bullets to say nothing is read from metadata and the `unplaced` field has no producer (decision 10) (agent).
+- [ ] AGENTS.md: a stack note that captures keep JSON-LD and fixed and sticky positions (and the owner's 48 captures don't hold them); one that Readability tries again without its unlikely-candidate step when its article is under 500 characters, so a fixture for a rule about that step needs an article and a teaser over it; one that a sentence's range can run over text the page hides, which the replay check leaves out (decision 11); one that the review view's text for a line held hidden text, so a verdict saved before this slice may quote it; narrow the note that the public set has never been judged to the pages without a verdict (agent).
 - [ ] Write the slice index's Result note and tick this plan's boxes (agent).
 - [ ] Merge (owner): `git checkout main && git merge phase2-slice6b-header-structure`
 
 ## Done when
 
-The owner has judged the nine walk pages, `safari-guardian` and the flagged public pages, and the page script reads each as judged or its failure is named and homed; the owner's 48 verdicts still pass, except the three decision 5 changes, which are saved again; the nine walk pages are heard right in the owner's Safari; all six gates are green.
+The owner has judged the nine walk pages, `safari-guardian` and the flagged public pages, and the page script reads each as judged or its failure is named in the verdict test with its home in the roadmap; the owner's 48 verdicts still pass, except brickle-4253's "Fake Friends" (decision 9) and the two kept from before (brickle-7134, brickle-9594); the nine walk pages are heard right in the owner's Safari; all six gates are green.
 
 ## Self-review
 
