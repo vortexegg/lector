@@ -1,0 +1,7 @@
+{
+  "name": "lector-header-prototype",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p . && ../../node_modules/.bin/esbuild debug.ts --bundle --format=iife --target=es2024 --outfile=build/debug.js && ../../node_modules/.bin/esbuild review.ts --bundle --format=iife --target=es2024 --outfile=build/review.js && ../../node_modules/.bin/esbuild page/main.ts --bundle --format=iife --target=es2024 --footer:js=\"'ok';\" --outfile=build/page.js"
+  }
+}
