@@ -565,25 +565,25 @@ Expected: 10 passed; then 587 passed and 2 expected failures, ruff clean, 72 fil
 
 ## Step 4: First look (owner, with the agent)
 
-- [ ] The owner starts the server and opens the review view in Safari; the agent lists each step of the first look in the chat turn.
-- [ ] Fix whatever the harness gets wrong before judging anything.
+- [x] The owner starts the server and opens the review view in Safari; the agent lists each step of the first look in the chat turn.
+- [x] Fix whatever the harness gets wrong before judging anything.
 
 ## Step 5: Rules, walk pages first (owner and agent, iterating)
 
-- [ ] The nine walk pages and `safari-guardian` first, then the three verdicts decision 5 changes, then the flagged public pages. The owner says what's wrong in their own words; the agent turns it into a rule, reruns, and reports every page whose reading changed (with links, marked against verdicts), so a rule's reach is seen before it is kept. A ruling on one page that would change a rule everywhere is brought as the rule, with its reach and options (AGENTS.md).
-- [ ] Settle: finding a byline and date on the page; the header's order; what a site title is (so it isn't read as the headline); what a sidebar is. Pop-ups and overlays are pinned, not settled here (decision 4).
-- [ ] The owner's 48 verdicts guard every change: any of them a rule moves is shown before the rule is kept.
-- [ ] The owner batches notes as they like; the agent holds its reply until they say they're done.
+- [x] The nine walk pages and `safari-guardian` first, then the three verdicts decision 5 changes, then the flagged public pages. The owner says what's wrong in their own words; the agent turns it into a rule, reruns, and reports every page whose reading changed (with links, marked against verdicts), so a rule's reach is seen before it is kept. A ruling on one page that would change a rule everywhere is brought as the rule, with its reach and options (AGENTS.md).
+- [x] Settle: finding a byline and date on the page; the header's order; what a site title is (so it isn't read as the headline); what a sidebar is. Pop-ups and overlays are pinned, not settled here (decision 4).
+- [x] The owner's 48 verdicts guard every change: any of them a rule moves is shown before the rule is kept.
+- [x] The owner batches notes as they like; the agent holds its reply until they say they're done.
 
 ## Step 6: Verdicts (owner)
 
-- [ ] The nine walk pages and `safari-guardian`, then each flagged public page, get a `verdict.json`. The three owner verdicts decision 5 changes are saved again, with a note saying why.
-- [ ] Close on named exceptions (prototypes/README): when the remaining pages stop changing rules, the agent offers to wrap up, and each page left disagreeing is named with a reason and a home.
+- [x] The nine walk pages and `safari-guardian`, then each flagged public page, get a `verdict.json`. The three owner verdicts decision 5 changes are saved again, with a note saying why.
+- [x] Close on named exceptions (prototypes/README): when the remaining pages stop changing rules, the agent offers to wrap up, and each page left disagreeing is named with a reason and a home.
 
 ## Step 7: Close the session (agent, then owner)
 
-- [ ] The prototype's README: the slice it served, what it answered, how to run it, what Part 3 ports and what is throwaway.
-- [ ] Write the rules into the spec (§5.1) and the slice index; record anything decided not to handle, each with its home.
+- [x] The prototype's README: the slice it served, what it answered, how to run it, what Part 3 ports and what is throwaway.
+- [x] Write the rules into the spec (§5.1) and the slice index; record anything decided not to handle, each with its home.
 - [ ] Run the gates (nothing they cover has changed).
 - [ ] Commit (owner): the prototype, `Add the header design session's prototype: the page script's copy, the review view and the flags`.
 
