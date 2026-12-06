@@ -435,6 +435,27 @@ def test_an_author_line_among_the_first_short_pieces_is_read(page: Page) -> None
     ]
 
 
+def test_a_short_line_above_the_headline_is_a_section_label(page: Page) -> None:
+    """Neither a link nor a class says so: a short line right above the headline that isn't a
+    sentence or a date is the site's filing."""
+    open_fixture(page, "label.html")
+    inject(page)
+    assert paragraphs(init(page))[0] == "The frost came early"
+
+
+def test_a_figure_that_holds_the_headline_is_the_header(page: Page) -> None:
+    """The hero image, the headline and the date share one figure."""
+    open_fixture(page, "figure-header.html")
+    inject(page)
+    assert paragraphs(init(page))[:2] == ["A wall of pears", "Published: November 12, 2026"]
+
+
+def test_a_standfirst_of_up_to_60_words_after_the_headline_is_read(page: Page) -> None:
+    open_fixture(page, "long-dek.html")
+    inject(page)
+    assert paragraphs(init(page))[1].startswith("After three hard winters, a new hedge")
+
+
 def test_a_table_is_read_a_row_to_a_paragraph_and_a_cell_to_a_sentence(page: Page) -> None:
     open_fixture(page, "table.html")
     inject(page)

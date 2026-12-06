@@ -26,7 +26,6 @@ type Visible = (element: Element | null) => boolean;
 // The shown text between two stream offsets, a space between lines.
 type ShownText = (start: number, end: number) => string;
 
-const KICKER = /kicker|eyebrow|section|categor|rubric|label|topic|overline|flag|(^|[-_ ])tag/i;
 // "dek" not followed by a letter: "article-dek", and "ContentHeaderDek" as well.
 const STANDFIRST =
   /dek(?![a-z])|standfirst|subtitle|subhead|summary|description|excerpt|lede|intro|strap/i;
@@ -365,7 +364,7 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
     headline = bodyLine;
   }
   if (headline >= 0 && !headlineIsPiece) header.push(lineAsPiece(lines[headline], "headline"));
-  // The section label: a short line just above the headline, in a link or a kicker's class.
+  // The section label: a short line just above the headline that isn't a sentence or a date.
   if (headline > 0) {
     const line = lines[headline - 1];
     const text = textOf(line);
@@ -374,8 +373,7 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
       text.length <= 40 &&
       !/[.!?]$/.test(text) &&
       !DATE.test(text) &&
-      !inMenu(line.element) &&
-      (line.element.closest("a") !== null || near(line.element).some((e) => KICKER.test(names(e))))
+      !inMenu(line.element)
     ) {
       header.push(lineAsPiece(line, "section"));
     }
@@ -396,7 +394,10 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
   const from = headline >= 0 ? headline + 1 : Math.max(0, bodyLine - 15);
   for (let i = from; i < headerEnd && i < from + 15; i++) {
     const line = lines[i];
-    if (line.element.closest("figure, figcaption, nav") !== null) continue;
+    if (line.element.closest("figcaption, nav") !== null) continue;
+    // A figure that holds the headline is the page's header, not an image's frame.
+    const figure = line.element.closest("figure");
+    if (figure !== null && !(headline >= 0 && figure.contains(lines[headline].element))) continue;
     // A line a kept piece holds whole is looked at as that piece.
     if (i >= bodyLine && kept.some((p) => p.start <= line.start && p.end >= line.end)) continue;
     units.push(line);
@@ -463,7 +464,14 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
       return;
     }
     // A short sentence on the line right after the headline is a standfirst too.
-    const dek = first && words(text) >= 3 && words(text) <= 40 && /[.!?]["”’)]?$/.test(text);
+    // Not a long paragraph beside the body's next one: that is the body's opening.
+    const next = kept.find((p) => p.start >= unit.end && p !== piece);
+    const opensBody =
+      next !== undefined &&
+      unit.element.parentElement?.contains(stream.nodes[next.start]) === true &&
+      words(text) > 40;
+    const dek =
+      first && !opensBody && words(text) >= 3 && words(text) <= 60 && /[.!?]["”’)]?$/.test(text);
     if (
       !standfirst &&
       text.length <= 400 &&
