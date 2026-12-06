@@ -632,12 +632,12 @@ Two disposable copies of the repo at `243206d`, each with `data/` and `wheels/` 
 
 The verdict test fails on 29 pages at `243206d`, all because the owner's verdicts already say what the rules will read. Naming them as strict expected failures makes the gates green again, and makes each later task show which pages it puts right: a page a rule reads as judged then fails the test until it leaves the list.
 
-- [ ] **Step 1: Run the verdict test and watch it fail**
+- [x] **Step 1: Run the verdict test and watch it fail**
 
 Run: `uv run pytest -q tests/page/test_corpus_verdicts.py`
 Expected: FAIL, 29 failed, 30 passed, 2 expected failures: brickle-1286, 4332, 4437, public-11, 16, 17, 20, 24, 25, 27, 28, 29, 30, 31, 32, 40, 41, 42, 45, 46, 47, 58, 59, 64, 67, 68, 70, 74, 75.
 
-- [ ] **Step 2: Name them** in `tests/page/test_corpus_verdicts.py`
+- [x] **Step 2: Name them** in `tests/page/test_corpus_verdicts.py`
 
 ```diff
 diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
@@ -694,18 +694,18 @@ diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdict
  def verdict(directory: Path) -> Any:
 ```
 
-- [ ] **Step 3: Run the gates**
+- [x] **Step 3: Run the gates**
 
 Run: `uv run pytest -q tests/page/test_corpus_verdicts.py`, then all six gates.
 Expected: 30 passed and 31 expected failures (the 29 and the two kept from before); then 588 passed and 31 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
-- [ ] **Step 4: Commit (owner)** — `Name the pages the verdict test reads differently until the header rules land`
+- [x] **Step 4: Commit (owner)** — `Name the pages the verdict test reads differently until the header rules land`
 
 ## Task 5: Nothing is read from metadata
 
 A headline, byline or date that only the page's metadata holds was read with nothing highlighted, after the header. The owner's direction is that it is never read (decision 10): the metadata only says what to look for. `findHeader` stops collecting unplaced items and `readOrder` stops placing them; a byline or date above the headline is still read after the header, byline first. Five fixture tests read a title the page shows only in its `<title>` (Paul Graham's essays have it only as an image) and lose it, and the contract example loses its byline and date.
 
-- [ ] **Step 1: Change the tests** in `tests/page/test_page_script.py`
+- [x] **Step 1: Change the tests** in `tests/page/test_page_script.py`
 
 One whole-file write; its 6 hunks:
 
@@ -794,7 +794,7 @@ diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
  def test_a_table_is_read_a_row_to_a_paragraph_and_a_cell_to_a_sentence(page: Page) -> None:
 ```
 
-- [ ] **Step 2: Change the contract example** `tests/contract/init-answer.json`
+- [x] **Step 2: Change the contract example** `tests/contract/init-answer.json`
 
 ```diff
 diff --git a/tests/contract/init-answer.json b/tests/contract/init-answer.json
@@ -840,19 +840,29 @@ diff --git a/tests/contract/init-answer.json b/tests/contract/init-answer.json
  }
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest -q tests/page -k "contract_example or meet_the_python or line_breaks or first_match or cut_into or split_over or does_not_show or only_in_the_metadata or tick_highlights"`
 Expected: FAIL, 9 failed and 2 passed (`no-article.html`'s contract count, and the alt-keys test, which the selection also catches). The contract example (`… != {'sentences':…`, and `assert 18 == 16`); the four fixtures that lead with a title only their `<title>` holds (`'How to Plant a Tree'`, `'The Ferry'`, `'The Long Crossing'`, and `cut.html`'s `'Ada Park'` heading where its opening paragraph is now first); the two rewritten tests (`{'t': 'How to…placed': True} == {'t': 'November 2026', 'p': 0}`, and `… 'placed': True}] == [… 'How an old orchard came back', 'p': 1}]`); and the tick test, whose example sentence 3 is now "She counted forty trees…" (`['How an old …rd came back'] == ['She counted… bore fruit.']`).
 
-- [ ] **Step 4: Implement** in `page/header.ts`
+- [x] **Step 4: Implement** in `page/header.ts`
 
-One whole-file write; its 3 hunks:
+One whole-file write; its 4 hunks:
 
 ```diff
 diff --git a/page/header.ts b/page/header.ts
 --- a/page/header.ts
 +++ b/page/header.ts
+@@ -1,7 +1,7 @@
+ // The header finder: the headline, the standfirst, the byline and the date near the top of the
+ // article, found in the page's visible lines, and the section label just above the headline,
+-// found so it isn't taken for the headline. What the page's metadata names but the page doesn't
+-// show is read without a highlight.
++// found so it isn't taken for the headline. The page's metadata only says what to look for: what
++// the page doesn't show isn't read.
+ 
+ import { type Item, names, type Piece, type Role, similar, words } from "./pieces";
+ import { collapse, type Stream, spanOf } from "./stream";
 @@ -249,19 +249,13 @@ function bylineAndDate(
    return out;
  }
@@ -949,7 +959,7 @@ diff --git a/page/header.ts b/page/header.ts
  }
 ```
 
-- [ ] **Step 5: Implement** in `page/extract.ts`
+- [x] **Step 5: Implement** in `page/extract.ts`
 
 One whole-file write; its 2 hunks:
 
@@ -977,7 +987,7 @@ diff --git a/page/extract.ts b/page/extract.ts
  /** The element holding all of these, or null when there are none. */
 ```
 
-- [ ] **Step 6: Say what an unplaced sentence is now** in `page/contract.d.ts`
+- [x] **Step 6: Say what an unplaced sentence is now** in `page/contract.d.ts`
 
 ```diff
 diff --git a/page/contract.d.ts b/page/contract.d.ts
@@ -997,7 +1007,7 @@ diff --git a/page/contract.d.ts b/page/contract.d.ts
   * boxes meet with nothing between them in its text, which is spoken as a pause. */
 ```
 
-- [ ] **Step 7: Take the pages this puts right off the verdict test's list** in `tests/page/test_corpus_verdicts.py`
+- [x] **Step 7: Take the pages this puts right off the verdict test's list** in `tests/page/test_corpus_verdicts.py`
 
 ```diff
 diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
@@ -1040,12 +1050,12 @@ diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdict
  
 ```
 
-- [ ] **Step 8: Run the gates**
+- [x] **Step 8: Run the gates**
 
 Run: all six gates.
 Expected: 599 passed and 20 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
-- [ ] **Step 9: Commit (owner)** — `Read nothing that only a page's metadata holds`
+- [x] **Step 9: Commit (owner)** — `Read nothing that only a page's metadata holds`
 
 ## Task 6: The author's name on the page is the byline
 
