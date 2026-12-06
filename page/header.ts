@@ -144,17 +144,56 @@ function near(element: Element): Element[] {
 
 const namedAuthor = (element: Element) => BYLINE.test(names(element)) || element.matches(AUTHOR);
 
+const NAME_JOINERS = new Set(["and", "de", "la", "van", "der", "von", "den", "del", "of", "the"]);
+// Two or three capitals: an avatar's initials, which name no one aloud.
+const INITIALS = /^\p{Lu}{1,3}$/u;
+// Two to four capitalised words: a person's name.
+const NAME = /^\p{Lu}[\p{L}'’.-]*(\s+\p{Lu}[\p{L}'’.-]*){1,3}$/u;
+// A label that opens an author list, not a name.
+const AUTHOR_LABEL = /^(authors?|written by|contributors?|posted by|reporters?)$/i;
+
+// Where a name is no byline: a page's footer, a comment, a form, the site's own logo or title.
+const NOT_A_BYLINE =
+  "footer, aside, nav, form, a[href='/'], [class*=comment i], [id*=comment i], [class*=logo i], [class*=site-title i], [class*=sitename i], [class*=brand i]";
+
+/** The names in the byline Readability found, lower case: a list of authors is taken apart. */
+function authorNames(byline: string | null): string[] {
+  if (byline === null) return [];
+  return byline
+    .split(/\s*(?:,|;|&|\band\b|\|)\s*/i)
+    .map((name) => collapse(name.replace(/^by:?\s+/i, "")).toLowerCase())
+    .filter((name) => name.length >= 4 && /\p{L}/u.test(name));
+}
+
+/** A short line that holds an author's name and doesn't end like a sentence, away from the
+ * places a name is no byline. The metadata's name only says what to look for: the line is
+ * what's read. */
+function namesAuthor(unit: Line, text: string, byline: string | null): boolean {
+  if (/[.!?]["”’)]?$/.test(text) || unit.element.closest(NOT_A_BYLINE) !== null) return false;
+  // Names, initials, numbers and joining words: a sentence about the author has more lower-case
+  // words.
+  const plain = text
+    .split(/\s+/)
+    .filter((word) => /^\p{Ll}/u.test(word) && !NAME_JOINERS.has(word));
+  if (plain.length > 0.25 * text.split(/\s+/).length) return false;
+  const lower = text.toLowerCase();
+  return authorNames(byline).some((name) => lower.includes(name));
+}
+
 /** How surely a line near the headline is a byline: 2 when it starts "By", or it or its parent
- * is named as an author, or it is mostly the byline Readability found; 1 when only an element
- * further out is (a byline box holding share buttons as well); 0 when nothing says so. */
+ * is named as an author, or it is mostly the byline Readability found, or it holds the author's
+ * name (see namesAuthor); 1 when only an element further out is named as an author (a byline box
+ * holding share buttons as well); 0 when nothing says so. */
 function bylineStrength(stream: Stream, unit: Line, byline: string | null): number {
   const text = stream.text.slice(unit.start, unit.end);
   if (text.length > BYLINE_CHARACTERS || CONTROL_TEXT.test(text)) return 0;
+  if (INITIALS.test(text.trim()) || AUTHOR_LABEL.test(text.trim())) return 0;
   const own = [unit.element, unit.element.parentElement].filter((e) => e !== null);
   if (
     /^by(\s|:|$)/i.test(text) ||
     own.some(namedAuthor) ||
     unit.element.querySelector(AUTHOR) !== null ||
+    namesAuthor(unit, text, byline) ||
     (byline !== null &&
       byline.length < 80 &&
       text.includes(byline) &&
@@ -348,7 +387,11 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
   // among header pieces it kept (a byline between its standfirst and its date) are looked at
   // too.
   const prose = kept.slice(firstBody, firstBody + 4).find((piece) => words(piece.text) >= 20);
-  const headerEnd = prose === undefined ? bodyLine : Math.max(bodyLine, lineAt(prose.start));
+  const looked = kept.slice(firstBody, firstBody + 4);
+  const headerEnd =
+    prose !== undefined
+      ? Math.max(bodyLine, lineAt(prose.start))
+      : Math.max(bodyLine, looked.length === 0 ? 0 : lineAt(looked[looked.length - 1].start) + 1);
   const units: Line[] = [];
   const from = headline >= 0 ? headline + 1 : Math.max(0, bodyLine - 15);
   for (let i = from; i < headerEnd && i < from + 15; i++) {
@@ -382,6 +425,11 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
   const minStrength = units.some((unit) => bylineStrength(stream, unit, meta.byline ?? null) === 2)
     ? 2
     : 1;
+  // A later line that is itself an author's name, beside one already found: a second author.
+  const coAuthor = (unit: Line) =>
+    !header.some((p) => p.start < unit.end && p.end > unit.start) &&
+    NAME.test(stream.text.slice(unit.start, unit.end).trim()) &&
+    [unit.element, unit.element.parentElement].some((e) => e !== null && namedAuthor(e));
   const consider = (unit: Line, piece: Piece | null, afterHeadline: boolean, first: boolean) => {
     const text = stream.text.slice(unit.start, unit.end);
     // A piece the header items found already hold is read as them.
@@ -397,7 +445,7 @@ export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: M
     }
     // One byline and one date: the first found wins.
     const found = bylineAndDate(stream, unit, meta.byline ?? null, minStrength, shown).filter(
-      (p) => !has(p.role),
+      (p) => !has(p.role) || (p.role === "byline" && coAuthor(unit)),
     );
     // A body piece is taken as header only when the header items are most of it, so a
     // paragraph that mentions a date stays a paragraph.

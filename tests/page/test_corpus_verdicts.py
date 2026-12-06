@@ -24,7 +24,6 @@ PENDING = "waits for the header and page-structure rules"
 KNOWN = {
     "brickle-7134": "kept as saved",
     "brickle-9594": "a store page, pinned in the roadmap",
-    "brickle-4332": PENDING,
     "public-11": PENDING,
     "public-16": PENDING,
     "public-17": PENDING,
@@ -41,7 +40,6 @@ KNOWN = {
     "public-64": PENDING,
     "public-68": PENDING,
     "public-70": PENDING,
-    "public-75": PENDING,
 }
 
 

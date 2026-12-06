@@ -398,6 +398,43 @@ def test_a_byline_and_date_only_in_the_metadata_are_not_read(page: Page) -> None
     assert not any(sentence.get("unplaced") for sentence in sentences)
 
 
+def test_a_line_naming_the_author_is_read_as_the_byline(page: Page) -> None:
+    """No class marks the line as a byline: the metadata's author says whose name to look for,
+    and the line on the page is what's read."""
+    open_fixture(page, "byline.html")
+    inject(page)
+    assert paragraphs(init(page))[:2] == [
+        "The pear that crossed the sea",
+        "Mina Okafor · Orchards desk",
+    ]
+
+
+def test_initials_are_not_read_as_the_byline(page: Page) -> None:
+    """An avatar's initials sit in the author box before the byline."""
+    open_fixture(page, "initials.html")
+    inject(page)
+    assert paragraphs(init(page))[:2] == ["Counting the pears", "By Mina Okafor"]
+
+
+def test_an_authors_label_is_not_read_and_the_names_after_it_are(page: Page) -> None:
+    open_fixture(page, "authors.html")
+    inject(page)
+    assert paragraphs(init(page))[:2] == ["Two keepers of the orchard", "Mina Okafor Ada Park"]
+
+
+def test_an_author_line_among_the_first_short_pieces_is_read(page: Page) -> None:
+    """Readability drops the author's box, and the article opens with four short pieces before
+    its first prose, so the header runs on past the first of them."""
+    open_fixture(page, "late-byline.html")
+    inject(page)
+    assert paragraphs(init(page))[:4] == [
+        "A new kind of ladder",
+        "6 min read",
+        "Picking pears, safely.",
+        "Mina Okafor",
+    ]
+
+
 def test_a_table_is_read_a_row_to_a_paragraph_and_a_cell_to_a_sentence(page: Page) -> None:
     open_fixture(page, "table.html")
     inject(page)
