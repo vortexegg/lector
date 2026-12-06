@@ -1,7 +1,7 @@
 // The header finder: the headline, the standfirst, the byline and the date near the top of the
 // article, found in the page's visible lines, and the section label just above the headline,
-// found so it isn't taken for the headline. What the page's metadata names but the page doesn't
-// show is read without a highlight.
+// found so it isn't taken for the headline. The page's metadata only says what to look for: what
+// the page doesn't show isn't read.
 
 import { type Item, names, type Piece, type Role, similar, words } from "./pieces";
 import { collapse, type Stream, spanOf } from "./stream";
@@ -249,19 +249,13 @@ function bylineAndDate(
   return out;
 }
 
-/** The header around the body's pieces: header pieces found on the page, and items the
- * metadata names that the page doesn't show. A body piece found to be a header item takes its
- * role, and one the header items hold most of is skipped as "header". */
-export function findHeader(
-  stream: Stream,
-  lines: Line[],
-  body: Piece[],
-  meta: Meta,
-): { header: Piece[]; unplaced: Item[] } {
+/** The header around the body's pieces, found on the page. The metadata only says what to look
+ * for: a headline, byline or date the page doesn't show isn't read. A body piece found to be a
+ * header item takes its role, and one the header items hold most of is skipped as "header". */
+export function findHeader(stream: Stream, lines: Line[], body: Piece[], meta: Meta): Piece[] {
   const header: Piece[] = [];
-  const unplaced: Item[] = [];
   const kept = body.filter((p) => p.rule === undefined && !p.hidden);
-  if (kept.length === 0) return { header, unplaced };
+  if (kept.length === 0) return header;
   const textOf = (line: Line) => stream.text.slice(line.start, line.end);
   const lineAsPiece = (line: Line, role: Role): Piece => ({
     start: line.start,
@@ -332,7 +326,6 @@ export function findHeader(
     headline = bodyLine;
   }
   if (headline >= 0 && !headlineIsPiece) header.push(lineAsPiece(lines[headline], "headline"));
-  if (headline < 0 && title !== "") unplaced.push({ role: "headline", text: collapse(title) });
   // The section label: a short line just above the headline, in a link or a kicker's class.
   if (headline > 0) {
     const line = lines[headline - 1];
@@ -483,52 +476,22 @@ export function findHeader(
       }
     }
   }
-  // Otherwise the metadata's byline and date are read with the header, without a highlight.
-  if (!has("byline") && meta.byline != null && /\p{L}/u.test(meta.byline)) {
-    unplaced.push({ role: "byline", text: collapse(meta.byline) });
-  }
-  if (!has("date") && meta.publishedTime != null) {
-    const date = new Date(meta.publishedTime);
-    if (!Number.isNaN(date.getTime())) {
-      const text = date.toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        timeZone: "UTC",
-      });
-      unplaced.push({ role: "date", text });
-    }
-  }
-  return { header, unplaced };
+  return header;
 }
 
 const ROLES: Role[] = ["section", "headline", "standfirst", "byline", "date", "body"];
 
-/** Placed items in page order, with the others put where a listener expects them: a byline or
- * date above the headline after it, an unplaced headline first, and an unplaced byline or date
- * after the last header item. */
-export function readOrder(placed: Item[], unplaced: Item[]): Item[] {
+/** Items in page order, except that a byline or date above the headline is read after the last
+ * header item, byline first, where a listener expects it. */
+export function readOrder(placed: Item[]): Item[] {
   const out = [...placed].sort((a, b) => (a.at?.[0] ?? 0) - (b.at?.[0] ?? 0));
   const headline = out.findIndex((item) => item.role === "headline");
   const above = out
     .slice(0, Math.max(0, headline))
-    .filter((item) => item.role === "byline" || item.role === "date");
+    .filter((item) => item.role === "byline" || item.role === "date")
+    .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
   for (const item of above) out.splice(out.indexOf(item), 1);
-  const moved = [...above, ...unplaced].sort(
-    (a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role),
-  );
-  for (const item of moved) {
-    if (item.role === "section") out.unshift(item);
-    else if (item.role === "headline") {
-      const at = out.findIndex((it) => it.role !== "section");
-      out.splice(at < 0 ? out.length : at, 0, item);
-    } else {
-      let at = 0;
-      out.forEach((it, i) => {
-        if (it.role !== "body") at = i + 1;
-      });
-      out.splice(at, 0, item);
-    }
-  }
+  const at = out.findLastIndex((item) => item.role !== "body") + 1;
+  out.splice(at, 0, ...above);
   return out;
 }

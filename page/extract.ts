@@ -171,7 +171,7 @@ export function extract(): Block[] {
   const lives = body.map((piece) => stream.nodes[piece.start].parentElement ?? document.body);
   skip(body, lives, commonAncestor(lives));
   const lines = findLines(stream, visible);
-  const { header, unplaced } = findHeader(stream, lines, body, article);
+  const header = findHeader(stream, lines, body, article);
   const placed: Item[] = [];
   for (const piece of [...body, ...header]) {
     // A section label is found so it isn't taken for the headline, but it isn't read: it is
@@ -181,7 +181,7 @@ export function extract(): Block[] {
       placed.push({ role: piece.role, text: piece.text, at: [piece.start, piece.end] });
     }
   }
-  return blocksOf(readOrder(placed, unplaced), lines, shown, stream);
+  return blocksOf(readOrder(placed), lines, shown, stream);
 }
 
 /** The element holding all of these, or null when there are none. */
