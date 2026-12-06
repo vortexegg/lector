@@ -40,7 +40,7 @@ A page's score is the sum of its flags' weights, and the list is ranked by it (m
 
 ## Checks the harness passes
 
-- Before any rule changed, the copy read exactly as `../../page/` did on every capture (`--parity`). It now differs on exactly the pages the rules changed (26 of 129 changed what is read).
+- Before any rule changed, the copy read exactly as `../../page/` did on every capture (`--parity`). It now differs on exactly the pages the rules changed (20 of 129 changed what is read).
 - The review page rebuilds the offline run's text stream on every capture (`--verify`).
 - Every placed piece's range holds exactly the text it claims (0 mismatches).
 

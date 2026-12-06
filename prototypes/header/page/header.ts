@@ -469,7 +469,14 @@ export function findHeader(
       return;
     }
     // A short sentence on the line right after the headline is a standfirst too.
-    const dek = first && words(text) >= 3 && words(text) <= 60 && /[.!?]["”’)]?$/.test(text);
+    // Not a paragraph beside the body's next one: that is the body's opening.
+    const next = kept.find((p) => p.start >= unit.end && p !== piece);
+    const opensBody =
+      next !== undefined &&
+      unit.element.parentElement?.contains(stream.nodes[next.start]) === true &&
+      words(text) > 40;
+    const dek =
+      first && !opensBody && words(text) >= 3 && words(text) <= 60 && /[.!?]["”’)]?$/.test(text);
     if (
       !standfirst &&
       text.length <= 400 &&
