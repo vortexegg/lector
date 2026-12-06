@@ -327,6 +327,27 @@ def test_a_page_the_skip_rules_empty_answers_no_sentences(page: Page) -> None:
     assert init(page)["sentences"] == []
 
 
+def test_a_box_fixed_to_the_window_is_not_read(page: Page) -> None:
+    open_fixture(page, "overlaid.html")
+    inject(page)
+    read = paragraphs(init(page))
+    assert read[-1] == (
+        "The log is now in the town museum, open at the page for the night of the great storm."
+    )
+    assert not any("give what you can" in text for text in read)
+
+
+def test_an_article_inside_a_fixed_layer_is_read(page: Page) -> None:
+    """The layer holds the whole article, as a reader view's does."""
+    open_fixture(page, "fixed-page.html")
+    inject(page)
+    assert [text[:24] for text in paragraphs(init(page))] == [
+        "The night ferry",
+        "The night ferry leaves a",
+        "Most of the passengers s",
+    ]
+
+
 def test_sections_after_the_article_are_skipped(page: Page) -> None:
     """References, a journal's back matter, links to see, names and addresses of the authors,
     comments and a reference list aren't read. Acknowledgements, prose after the links, and an

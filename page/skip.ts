@@ -98,6 +98,16 @@ function rules(): Rule[] {
             CALL_TO_ACTION_TEXT.test(collapse(a.textContent ?? "")),
           )),
     },
+    // A pop-up, a sticky banner or a player: a box fixed to the window or stuck to an edge. The
+    // chain stops below the element holding the body, so a body in such a box is still read.
+    {
+      name: "pop-up",
+      skips: (c) =>
+        c.chain.some((e) => {
+          const position = getComputedStyle(e).position;
+          return position === "fixed" || position === "sticky";
+        }),
+    },
     { name: "share", skips: (c) => named(c, SHARE) },
     { name: "contents", skips: (c) => c.chain.some(inContents) },
     {
