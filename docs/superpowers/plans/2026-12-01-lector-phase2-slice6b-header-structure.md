@@ -584,8 +584,8 @@ Expected: 10 passed; then 587 passed and 2 expected failures, ruff clean, 72 fil
 
 - [x] The prototype's README: the slice it served, what it answered, how to run it, what Part 3 ports and what is throwaway.
 - [x] Write the rules into the spec (§5.1) and the slice index; record anything decided not to handle, each with its home.
-- [ ] Run the gates (nothing they cover has changed).
-- [ ] Commit (owner): the prototype, `Add the header design session's prototype: the page script's copy, the review view and the flags`.
+- [x] Run the gates (nothing they cover has changed).
+- [x] Commit (owner): the prototype, `Add the header design session's prototype: the page script's copy, the review view and the flags`.
 
 ---
 
