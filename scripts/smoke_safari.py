@@ -89,10 +89,12 @@ def check(window_id: int) -> None:
     ), rules
     print("ok: the highlight covers sentence 4, styled from the adopted style sheet")
 
-    # Sentence 2 is a byline read from the page's metadata, so there is nothing to highlight.
     assert tab.tick(TickState(1)) == "[]"
-    assert javascript("[...CSS.highlights.get('lector-sentence')].length") == "0"
-    print("ok: a sentence that isn't on the page highlights nothing")
+    moved = javascript(
+        "[...CSS.highlights.get('lector-sentence')].map((range) => range.toString()).join('|')"
+    )
+    assert moved == sentences[1].text, moved
+    print("ok: a tick moves the highlight to the next sentence it is given")
 
     timed = TimedTab(tab)
     started = time.perf_counter()
