@@ -2054,17 +2054,17 @@ Expected: 615 passed and 16 expected failures (brickle-7134, brickle-9594, brick
 
 The slice's last check is by ear, in the owner's Safari, on the live pages of the walk that started the slice: public-16 (Ars Technica, T-Mobile), public-28 and public-29 (The Conversation), public-40 (Julia Evans), public-42 (Simon Willison), public-47 (kottke.org), public-70 (Google's Gemini 4 post), public-11 (The New Yorker) and public-00 (the Guardian); their addresses are in the roadmap's *Header and page-structure failures on live public pages*. Before the walk the agent checks that each live page still holds what its step listens for, names any that changed, and puts every step in the chat turn, numbered, with what the owner should hear and what they are judging: the opening (section label, headline, standfirst, byline, date, in that order, and nothing from metadata), and a skip through the body for anything that isn't the article. What is expected on each is what the verdict test checks on its capture, less the gaps the verdict test names (public-28 and public-29's authors after the article, public-42's site name and closing date, public-47's sidebar, public-70's "Listen to article"), and the Guardian's interstitial, which is the misbehaving-pages slice's. The `smoke_safari.py` check, which no gate runs, is the owner's to run in the same sitting (decision 10).
 
-- [ ] **Step 1:** the agent checks the live pages and lists the walk in the chat.
-- [ ] **Step 2:** the owner walks the nine pages and reports; a failure is fixed through the approval flow as an added task, or named and homed.
-- [ ] **Step 3:** the owner runs `uv run python scripts/smoke_safari.py`, with their own Safari windows closed first: the script opens and closes a window of its own, and closing one has closed the owner's other windows before (AGENTS.md).
+- [x] **Step 1:** the agent checks the live pages and lists the walk in the chat.
+- [x] **Step 2:** the owner walks the nine pages and reports; a failure is fixed through the approval flow as an added task, or named and homed.
+- [x] **Step 3:** the owner runs `uv run python scripts/smoke_safari.py`, with their own Safari windows closed first: the script opens and closes a window of its own, and closing one has closed the owner's other windows before (AGENTS.md).
 
 ## Close out the slice
 
-- [ ] Review the slice's diffs end to end; walk the index's 6b entry line by line against what landed, and re-home every remainder (agent).
-- [ ] Amend the spec where the slice deviated from its letter, and §7's two capture-script items as done (agent).
-- [ ] Amend the spec's §4.1 (*Unplaced sentences*, and step 4's "read without a highlight") and §5.1's headline, byline and date bullets to say nothing is read from metadata and the `unplaced` field has no producer (decision 10) (agent).
-- [ ] AGENTS.md: a stack note that captures keep JSON-LD and fixed and sticky positions (and the owner's 48 captures don't hold them); one that Readability tries again without its unlikely-candidate step when its article is under 500 characters, so a fixture for a rule about that step needs an article and a teaser over it; one that a sentence's range can run over text the page hides, which the replay check leaves out (decision 11); one that the review view's text for a line held hidden text, so a verdict saved before this slice may quote it; narrow the note that the public set has never been judged to the pages without a verdict (agent).
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent).
+- [x] Review the slice's diffs end to end; walk the index's 6b entry line by line against what landed, and re-home every remainder (agent).
+- [x] Amend the spec where the slice deviated from its letter, and §7's two capture-script items as done (agent).
+- [x] Amend the spec's §4.1 (*Unplaced sentences*, and step 4's "read without a highlight") and §5.1's headline, byline and date bullets to say nothing is read from metadata and the `unplaced` field has no producer (decision 10) (agent).
+- [x] AGENTS.md: a stack note that captures keep JSON-LD and fixed and sticky positions (and the owner's 48 captures don't hold them); one that Readability tries again without its unlikely-candidate step when its article is under 500 characters, so a fixture for a rule about that step needs an article and a teaser over it; one that a sentence's range can run over text the page hides, which the replay check leaves out (decision 11); one that the review view's text for a line held hidden text, so a verdict saved before this slice may quote it; narrow the note that the public set has never been judged to the pages without a verdict (agent).
+- [x] Write the slice index's Result note and tick this plan's boxes (agent).
 - [ ] Merge (owner): `git checkout main && git merge phase2-slice6b-header-structure`
 
 ## Done when
