@@ -31,3 +31,16 @@ It opens one Safari window on `probe.html` and leaves it open, because scripts t
   - **A call that timed out still runs in the page once the dialog closes.** Both AppleScript calls and all six events ran, in the order sent, in the same millisecond, when the owner dismissed the alert; the call after it answered in 5 ms. A tick that times out is therefore not lost: its `tick()` runs later and hands its commands to no one.
   - **A "leave this page?" prompt holds calls the same way:** the prompt appeared, and three events timed out after 0.2 s each. The call sent after the owner chose to stay also timed out, so this step doesn't show when calls resume after that prompt.
   - For comparison, the smoke script measured a tick's answer at 3 to 7 ms at the median and 33 ms at most (the bridge and close-out slices).
+
+## Capturing the Guardian's interstitial when it shows
+
+**Question:** where the "support us" ask stands in the Guardian's article ([public-00](http://127.0.0.1:8765/#public-00), the Nvidia story) when it is in the page, and so whether a reading whose sentences are fixed at `init` can leave it out. The roadmap's *An interstitial inside the Guardian's article text* has what is known. The owner hasn't heard it read in the playback since the header slice, so the slice may drop the item if the capture shows nothing to fix.
+
+**Run it (the owner, in a terminal):**
+
+    uv run python prototypes/misbehaving/capture_when_seen.py
+
+It loads the page in a Safari window of its own, brought to the front, waits for the page to settle as `scripts/capture_corpus.py` does, then waits for the owner to press Enter in the terminal once the ask shows inside the article's text (or `n` to capture without it), and keeps the capture as `data/corpus/safari-guardian-seen/`. It calls the corpus script's own `capture_all` with only `settle` swapped for one that waits for the owner, and like that script it never closes its window.
+
+**Findings:** _to be filled in from the owner's run._
+
