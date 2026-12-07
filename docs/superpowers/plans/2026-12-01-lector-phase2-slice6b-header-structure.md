@@ -1061,7 +1061,7 @@ Expected: 599 passed and 20 expected failures, ruff clean, 72 files formatted, b
 
 A line near the headline that holds a name from the metadata's byline, isn't sentence-like (no closing full stop, at most a quarter of its words in lower case besides name words such as "van" and "de") and isn't in a footer, aside, navigation, form, comment or the site's logo or title, is a byline as surely as a line that starts "By". Three changes go with it, each found on a page the rule alone left wrong: an avatar's initials (public-30, public-31) and a bare "Authors" label (public-27) are never a byline, since the first byline found wins; a second line that is a person's name in an author-named element is read as a second author (public-27); and when none of the body's first four pieces is prose, the header runs to the last of them, since public-70's author line sits between them. The replay check changes with it (decision 11), and its new fixture test is the case on its own.
 
-- [ ] **Step 1: Write the fixtures** (new)
+- [x] **Step 1: Write the fixtures** (new)
 
 `tests/page/fixtures/byline.html`
 
@@ -1180,7 +1180,7 @@ A line near the headline that holds a name from the metadata's byline, isn't sen
 </html>
 ```
 
-- [ ] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`
+- [x] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`
 
 ```diff
 diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
@@ -1232,7 +1232,7 @@ diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
      inject(page)
 ```
 
-- [ ] **Step 3: Change the replay check, and test it** in `tests/page/test_corpus_replay.py`
+- [x] **Step 3: Change the replay check, and test it** in `tests/page/test_corpus_replay.py`
 
 One whole-file write; its 2 hunks:
 
@@ -1314,12 +1314,12 @@ diff --git a/tests/page/test_corpus_replay.py b/tests/page/test_corpus_replay.py
 +    assert page.evaluate(SHOWN, len(sentences)) == [sentence["t"] for sentence in sentences]
 ```
 
-- [ ] **Step 4: Run them and watch them fail**
+- [x] **Step 4: Run them and watch them fail**
 
 Run: `uv run pytest -q tests/page -k "naming_the_author or initials or authors_label or first_short_pieces or hides_text_inside"`
 Expected: FAIL, 5 failed. `byline.html` reads its body after the headline, the metadata's name later and unplaced (`'The pear cam… grows today.' == 'Mina Okafor · Orchards desk'`, in both tests); `initials.html` reads "MO By Mina Okafor"; `authors.html` reads "Authors Mina Okafor Ada Park"; `late-byline.html` reads "Share this story" where the name should be.
 
-- [ ] **Step 5: Implement** in `page/header.ts`
+- [x] **Step 5: Implement** in `page/header.ts`
 
 One whole-file write; its 4 hunks:
 
@@ -1422,7 +1422,7 @@ diff --git a/page/header.ts b/page/header.ts
      // paragraph that mentions a date stays a paragraph.
 ```
 
-- [ ] **Step 6: Take the pages this puts right off the verdict test's list** in `tests/page/test_corpus_verdicts.py`
+- [x] **Step 6: Take the pages this puts right off the verdict test's list** in `tests/page/test_corpus_verdicts.py`
 
 One whole-file write; its 2 hunks:
 
@@ -1448,18 +1448,18 @@ diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdict
  
 ```
 
-- [ ] **Step 7: Run the gates**
+- [x] **Step 7: Run the gates**
 
 Run: all six gates.
 Expected: 606 passed and 18 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
-- [ ] **Step 8: Commit (owner)** — `Read the author's name on the page as the byline, not initials or an Authors label`
+- [x] **Step 8: Commit (owner)** — `Read the author's name on the page as the byline, not initials or an Authors label`
 
 ## Task 7: A section label without a link, a header in a figure, a standfirst up to 60 words
 
 Three header rules from the session. A short line right above the headline (five words and 40 characters at most, no closing stop, no date, not in a menu) is the section label whether or not it is in a link or a kicker's class (public-16's "Too slow", public-20's "How to Do It"); it costs brickle-4253's "Fake Friends", which joins the verdict test's list (decision 9). A figure that holds the headline is the page's header, not an image's frame, so its date is read (public-28, public-29). And the sentence on the line after the headline is a standfirst up to 60 words rather than 40 (public-11's), except a paragraph over 40 words beside the body's next piece, which is the body's opening (decision 15; `header-above.html` already pins that).
 
-- [ ] **Step 1: Write the fixtures** (new)
+- [x] **Step 1: Write the fixtures** (new)
 
 `tests/page/fixtures/label.html`. The label is inside the article, so Readability keeps it, as public-16's was.
 
@@ -1542,7 +1542,7 @@ Three header rules from the session. A short line right above the headline (five
 </html>
 ```
 
-- [ ] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`
+- [x] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`
 
 ```diff
 diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
@@ -1578,12 +1578,12 @@ diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
      inject(page)
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest -q tests/page -k "section_label or figure_that_holds or standfirst_of_up_to"`
 Expected: FAIL, 3 failed: `'Too early' == 'The frost came early'`; `figure-header.html` reads its body where the date should be; `long-dek.html`'s standfirst isn't read (`assert False`).
 
-- [ ] **Step 4: Implement** in `page/header.ts`
+- [x] **Step 4: Implement** in `page/header.ts`
 
 One whole-file write; its 5 hunks:
 
@@ -1648,7 +1648,7 @@ diff --git a/page/header.ts b/page/header.ts
        text.length <= 400 &&
 ```
 
-- [ ] **Step 5: Add the cost to the verdict test's list** in `tests/page/test_corpus_verdicts.py`
+- [x] **Step 5: Add the cost to the verdict test's list** in `tests/page/test_corpus_verdicts.py`
 
 ```diff
 diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
@@ -1664,18 +1664,18 @@ diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdict
      "public-17": PENDING,
 ```
 
-- [ ] **Step 6: Run the gates**
+- [x] **Step 6: Run the gates**
 
 Run: all six gates.
 Expected: 608 passed and 19 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
-- [ ] **Step 7: Commit (owner)** — `Find a section label without a link, a header in a figure, and a longer standfirst`
+- [x] **Step 7: Commit (owner)** — `Find a section label without a link, a header in a figure, and a longer standfirst`
 
 ## Task 8: A box fixed to the window or stuck to an edge isn't read
 
 A new skip rule, **pop-up**: text in a box whose position is fixed or sticky is skipped. It looks only at the elements below the one holding the body, as every skip rule does, so an article inside such a box (a reader view's layer, public-36 and public-37's) is still read. It puts right public-20 (Slate's sign-up box) and public-32 (a push-notification prompt and a video player's "4"), and costs public-68's sticky downloads list (decision 9). `overlaid.html`, from Task 1, has the fixed appeal it needs.
 
-- [ ] **Step 1: Write the fixture** `tests/page/fixtures/fixed-page.html` (new)
+- [x] **Step 1: Write the fixture** `tests/page/fixtures/fixed-page.html` (new)
 
 ```html
 <!doctype html>
@@ -1701,7 +1701,7 @@ A new skip rule, **pop-up**: text in a box whose position is fixed or sticky is 
 </html>
 ```
 
-- [ ] **Step 2: Write the tests** in `tests/page/test_page_script.py`
+- [x] **Step 2: Write the tests** in `tests/page/test_page_script.py`
 
 ```diff
 diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
@@ -1737,12 +1737,12 @@ diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
      comments and a reference list aren't read. Acknowledgements, prose after the links, and an
 ```
 
-- [ ] **Step 3: Run them and watch the first fail**
+- [x] **Step 3: Run them and watch the first fail**
 
 Run: `uv run pytest -q tests/page -k "fixed_to_the_window or inside_a_fixed_layer"`
 Expected: FAIL, 1 failed and 1 passed: the appeal is read last (`'Keep the har… this winter.' == 'The log is n… great storm.'`). The second passes before and after: it pins that the rule stops at the element holding the body.
 
-- [ ] **Step 4: Implement** in `page/skip.ts`
+- [x] **Step 4: Implement** in `page/skip.ts`
 
 ```diff
 diff --git a/page/skip.ts b/page/skip.ts
@@ -1767,7 +1767,7 @@ diff --git a/page/skip.ts b/page/skip.ts
      {
 ```
 
-- [ ] **Step 5: Take the pages this puts right off the verdict test's list** in `tests/page/test_corpus_verdicts.py`
+- [x] **Step 5: Take the pages this puts right off the verdict test's list** in `tests/page/test_corpus_verdicts.py`
 
 ```diff
 diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdicts.py
@@ -1789,18 +1789,18 @@ diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdict
      "public-47": PENDING,
 ```
 
-- [ ] **Step 6: Run the gates**
+- [x] **Step 6: Run the gates**
 
 Run: all six gates.
 Expected: 612 passed and 17 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
-- [ ] **Step 7: Commit (owner)** — `Skip text in a box fixed to the window or stuck to an edge`
+- [x] **Step 7: Commit (owner)** — `Skip text in a box fixed to the window or stuck to an edge`
 
 ## Task 9: Readability asked again when a class name deleted the article, and a hidden separator
 
 public-11 (the New Yorker) read almost nothing: Readability deletes an element whose class says "header", "footer", "menu" and the like, and a utility class on the wrapper of the whole article said "header", so it read the footer. When reading without that step keeps at least twice the words and 200 more, the article is read again with all three of Readability's clean-up steps off, since the same class-name scoring also cut its short lines (an interviewee's name). Readability keeps its steps as private flags, so the page script switches them off on the reader before `parse()`. On the same page, a role line whose leading comma is in a hidden span (", Former Secretary of Transportation") wasn't found in the text the page shows; it is now placed without the separator. With this the verdict test's list is down to the pages that stay, which get their reasons (decision 13).
 
-- [ ] **Step 1: Write the fixtures** (new)
+- [x] **Step 1: Write the fixtures** (new)
 
 `tests/page/fixtures/wrapper.html`. Its teaser is over 500 characters, so Readability's own retry doesn't rescue the article, and it is a `<footer>`, as public-11's was, which the boilerplate rule skips once the article is found.
 
@@ -1878,7 +1878,7 @@ public-11 (the New Yorker) read almost nothing: Readability deletes an element w
 </html>
 ```
 
-- [ ] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`
+- [x] **Step 2: Write the failing tests** in `tests/page/test_page_script.py`
 
 ```diff
 diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
@@ -1909,12 +1909,12 @@ diff --git a/tests/page/test_page_script.py b/tests/page/test_page_script.py
      table of subjects and citations instead."""
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest -q tests/page -k "wrapper_readability or separator_the_page_hides"`
 Expected: FAIL, 2 failed: the teasers are read (`assert not True`); the role line isn't read (`['Ada Park', …the pruning.'] == ['Ada Park', … the orchard']`).
 
-- [ ] **Step 4: Implement** in `page/extract.ts` (check the `\u2013\u2014` escapes with `cmp`)
+- [x] **Step 4: Implement** in `page/extract.ts` (check the `\u2013\u2014` escapes with `cmp`)
 
 One whole-file write; its 3 hunks:
 
@@ -1985,7 +1985,7 @@ diff --git a/page/extract.ts b/page/extract.ts
   * Found there, it holds its place, so the pieces either side of it can't be recovered across
 ```
 
-- [ ] **Step 5: Give the pages that stay their reasons** in `tests/page/test_corpus_verdicts.py`
+- [x] **Step 5: Give the pages that stay their reasons** in `tests/page/test_corpus_verdicts.py`
 
 One whole-file write; its 2 hunks:
 
@@ -2043,12 +2043,12 @@ diff --git a/tests/page/test_corpus_verdicts.py b/tests/page/test_corpus_verdict
  
 ```
 
-- [ ] **Step 6: Run the gates**
+- [x] **Step 6: Run the gates**
 
 Run: all six gates.
 Expected: 615 passed and 16 expected failures (brickle-7134, brickle-9594, brickle-4253 and 13 public pages), ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
-- [ ] **Step 7: Commit (owner)** — `Ask Readability again when a class name deleted the article, and place a line without a hidden separator`
+- [x] **Step 7: Commit (owner)** — `Ask Readability again when a class name deleted the article, and place a line without a hidden separator`
 
 ## Task 10: The owner's walk of the nine pages in Safari (owner, the agent listing each step in the chat)
 
