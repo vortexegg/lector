@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lector dialog probe</title>
+<style>
+  body { font: 18px/1.5 -apple-system, sans-serif; max-width: 36em; margin: 3em auto; padding: 0 1em; }
+</style>
+</head>
+<body>
+<h1>Lector dialog probe</h1>
+<p>This window belongs to the dialog probe running in your terminal. Follow the terminal's steps; it will say when to press OK on a dialog. Close this window yourself when the probe says it has finished.</p>
+<script>
+  // Each call the probe makes records its name and when it ran, so a call that timed out
+  // in the terminal shows whether it still ran in the page later.
+  window.__probe = {
+    hits: [],
+    hit(name) {
+      this.hits.push([name, Date.now()]);
+      return `${name} ran`;
+    },
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+{
+  "safari_window_id": 463006,
+  "baseline_ms": {
+    "applescript_median": 3.0,
+    "event_median": 1.0,
+    "event_calls_seen_by_the_page": 10
+  },
+  "step1": {
+    "calls": [
+      {
+        "call": "applescript, timeout 1 s",
+        "sent_ms": 1796672308546,
+        "took_ms": 1026,
+        "answer": null,
+        "error": -1712,
+        "message": "Safari got an error: AppleEvent timed out."
+      },
+      {
+        "call": "applescript, timeout 0.25 s",
+        "sent_ms": 1796672309572,
+        "took_ms": 272,
+        "answer": null,
+        "error": -1712,
+        "message": "Safari got an error: AppleEvent timed out."
+      }
+    ],
+    "dismissed_by_ms": 1796672335947,
+    "hits": [
+      [
+        "step1 1s",
+        1796672333849
+      ],
+      [
+        "step1 0.25s",
+        1796672333849
+      ]
+    ]
+  },
+  "step2": {
+    "calls": [
+      {
+        "call": "event 1",
+        "sent_ms": 1796672337982,
+        "took_ms": 203,
+        "answer": null,
+        "error": -1712,
+        "message": "The operation couldn\u2019t be completed. (OSStatus error -1712.)"
+      },
+      {
+        "call": "event 2",
+        "sent_ms": 1796672338185,
+        "took_ms": 202,
+        "answer": null,
+        "error": -1712,
+        "message": "The operation couldn\u2019t be completed. (OSStatus error -1712.)"
+      },
+      {
+        "call": "event 3",
+        "sent_ms": 1796672338387,
+        "took_ms": 202,
+        "answer": null,
+        "error": -1712,
+        "message": "The operation couldn\u2019t be completed. (OSStatus error -1712.)"
+      },
+      {
+        "call": "event 4",
+        "sent_ms": 1796672338589,
+        "took_ms": 201,
+        "answer": null,
+        "error": -1712,
+        "message": "The operation couldn\u2019t be completed. (OSStatus error -1712.)"
+      },
+      {
+        "call": "event 5",
+        "sent_ms": 1796672338790,
+        "took_ms": 202,
+        "answer": null,
+        "error": -1712,
+        "message": "The operation couldn\u2019t be completed. (OSStatus error -1712.)"
+      },
+      {
+        "call": "event 6",
+        "sent_ms": 1796672338992,
+        "took_ms": 202,
+        "answer": null,
+        "error": -1712,
+        "message": "The operation couldn\u2019t be completed. (OSStatus error -1712.)"
+      }
+    ],
+    "after": {
+      "call": "event after the alert",
+      "sent_ms": 1796672345266,
+      "took_ms": 5,
+      "answer": "step2 after ran",
+      "error": null,
+      "message": null
+    },
+    "dismissed_by_ms": 1796672344765,
+    "hits": [
+      [
+        "step2 tick 1",
+        1796672343710
+      ],
+      [
+        "step2 tick 2",
+        1796672343710
+      ],
+      [
+        "step2 tick 3",
+        1796672343710
+      ],
+      [
+        "step2 tick 4",
+        1796672343711
+      ],
+      [
+        "step2 tick 5",
+        1796672343711
+      ],
+      [
+        "step2 tick 6",
+        1796672343711
+      ],
+      [
+        "step2 after",
+        1796672345269
+      ]
+    ]
+  },
+  "step3": {
+    "prompt_seen": true,
+    "calls": [
+      {
+        "call": "event 1",
+        "sent_ms": 1796672364989,
+        "took_ms": 202,
+        "answer": null,
+        "error": -1712,
+        "message": "The operation couldn\u2019t be completed. (OSStatus error -1712.)"
+      },
+      {
+        "call": "event 2",
+        "sent_ms": 1796672365191,
+        "took_ms": 202,
+        "answer": null,
+        "error": -1712,
+        "message": "The operation couldn\u2019t be completed. (OSStatus error -1712.)"
+      },
+      {
+        "call": "event 3",
+        "sent_ms": 1796672365393,
+        "took_ms": 201,
+        "answer": null,
+        "error": -1712,
+        "message": "The operation couldn\u2019t be completed. (OSStatus error -1712.)"
+      }
+    ],
+    "after": {
+      "call": "event after the prompt",
+      "sent_ms": 1796672373402,
+      "took_ms": 202,
+      "answer": null,
+      "error": -1712,
+      "message": "The operation couldn\u2019t be completed. (OSStatus error -1712.)"
+    },
+    "hits": []
+  }
+}
