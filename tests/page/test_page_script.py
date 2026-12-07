@@ -257,6 +257,22 @@ def test_a_cut_piece_is_not_read_across_a_piece_the_page_hides(page: Page) -> No
     assert not any(text.startswith("Park, A.") for text in paragraphs(init(page)))
 
 
+def test_an_article_in_a_wrapper_readability_deletes_is_read(page: Page) -> None:
+    """The wrapper's class says "header", so Readability deletes it and reads the teasers."""
+    open_fixture(page, "wrapper.html")
+    inject(page)
+    read = paragraphs(init(page))
+    assert read[1].startswith("Ten years ago the orchard on the hill")
+    assert not any(text.startswith("More from the valley") for text in read)
+
+
+def test_a_line_opening_with_a_separator_the_page_hides_is_read(page: Page) -> None:
+    """The comma between the name and the role is in a span the page hides."""
+    open_fixture(page, "separator.html")
+    inject(page)
+    assert paragraphs(init(page))[2:4] == ["Ada Park", "Keeper of the orchard"]
+
+
 def test_the_description_is_read_when_readability_chose_no_prose(page: Page) -> None:
     """arXiv's abstract is in a blockquote, which Readability doesn't score, so it chose the
     table of subjects and citations instead."""

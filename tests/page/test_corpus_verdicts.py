@@ -13,10 +13,6 @@ from corpus import captures, load, replay
 from playwright.sync_api import Page
 from test_page_script import init, inject, texts
 
-# Read differently from their verdicts until the header and page-structure rules land: each rule
-# takes the pages it puts right off the list below.
-PENDING = "waits for the header and page-structure rules"
-
 # Pages read differently from their verdicts, on purpose. The owner kept brickle-7134's verdict
 # as saved, unsure what is right for a book on the Internet Archive, and brickle-9594, an
 # Amazon book page, reads its ratings and product details as well, which the roadmap's
@@ -24,21 +20,22 @@ PENDING = "waits for the header and page-structure rules"
 KNOWN = {
     "brickle-7134": "kept as saved",
     "brickle-9594": "a store page, pinned in the roadmap",
+    # Gaps the roadmap's "Known gaps in page extraction" numbers, and costs it records as
+    # accepted.
     "brickle-4253": "the section label 'Fake Friends' isn't read (an accepted cost)",
-    "public-11": PENDING,
-    "public-16": PENDING,
-    "public-17": PENDING,
-    "public-27": PENDING,
-    "public-28": PENDING,
-    "public-29": PENDING,
-    "public-30": PENDING,
-    "public-31": PENDING,
-    "public-42": PENDING,
-    "public-46": PENDING,
-    "public-47": PENDING,
-    "public-64": PENDING,
-    "public-68": PENDING,
-    "public-70": PENDING,
+    "public-16": "the author box after the article isn't read (gap 3)",
+    "public-17": "the author box after the article isn't read (gap 3)",
+    "public-27": "the 'Authors' label above the names isn't read (an accepted cost)",
+    "public-28": "the authors after the article and the hero's caption aren't read (gap 3)",
+    "public-29": "the authors after the article aren't read (gap 3)",
+    "public-30": "a short standfirst isn't read, a promo and a credit are (gaps 9 and 4)",
+    "public-31": "a promo and an image credit after the article are read (gap 4)",
+    "public-42": "the site's name is read as the headline, the closing date isn't (gaps 6, 4)",
+    "public-46": "Readability takes the sidebar for the post (gap 1)",
+    "public-47": "Readability takes the sidebar for the post (gap 1)",
+    "public-64": "the links to other sessions after the article are read (gap 2)",
+    "public-68": "a sticky box's details aren't read (an accepted cost), nor the headline (gap 8)",
+    "public-70": "a player's 'Listen to article' is read (gap 10)",
 }
 
 

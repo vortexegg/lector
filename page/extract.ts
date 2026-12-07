@@ -136,12 +136,33 @@ function shownSpan(shown: Shown, start: number, end: number): [number, number] {
 }
 
 /** Readability's article, read from a copy of the page whose elements are numbered with their
- * place among the page's, or null when it finds none. */
+ * place among the page's, or null when it finds none. Readability deletes any element whose class
+ * or id says "header", "footer", "menu" and so on, which a utility-class name can say of a wrapper
+ * holding the whole article. When skipping that step keeps at least twice the words and 200 more,
+ * the article is read again with all of Readability's clean-up steps off, since the same
+ * class-name scoring that deleted the wrapper also cuts short lines (an interviewee's name)
+ * inside it. */
 function readArticle() {
+  const first = parseArticle(0);
+  const words = (article: ReturnType<typeof parseArticle>) =>
+    article?.textContent?.split(/\s+/).filter(Boolean).length ?? 0;
+  const [kept, retried] = [words(first), words(parseArticle(STRIP_UNLIKELYS))];
+  return retried >= 2 * kept && retried - kept >= 200 ? parseArticle(CLEAN_UP) : first;
+}
+
+// Readability's flags, which it keeps privately: strip unlikely candidates, weigh class names,
+// clean conditionally.
+const STRIP_UNLIKELYS = 0x1;
+const CLEAN_UP = 0x7;
+
+/** Readability's article with the given flags switched off. */
+function parseArticle(off: number) {
   const copy = document.cloneNode(true) as Document;
   let n = 0;
   for (const element of copy.getElementsByTagName("*")) element.setAttribute(ORIGIN, String(n++));
-  return new Readability<Element>(copy, { serializer: (node) => node as Element }).parse();
+  const reader = new Readability<Element>(copy, { serializer: (node) => node as Element });
+  (reader as unknown as { _flags: number })._flags &= ~off;
+  return reader.parse();
 }
 
 /** What is read on the page, as blocks in reading order. */
@@ -152,7 +173,7 @@ export function extract(): Block[] {
   const stream = buildStream(document.body);
   const visible = visibility();
   const shown = visibleText(stream, visible);
-  const found = runs(article.content);
+  const found = runs(article.content).map((run) => withoutHiddenSeparator(run, shown.text));
   const pieces: (Piece | null)[] = align(
     found.map((run) => run.text),
     shown.text,
@@ -262,6 +283,15 @@ function between(pieces: (Piece | null)[], i: number, length: number): [number, 
   const after = pieces.slice(0, i).findLast((piece) => piece !== null)?.end ?? 0;
   const before = pieces.slice(i + 1).find((piece) => piece !== null)?.start ?? length;
   return [after, before];
+}
+
+/** A piece whose text starts with a separator the page hides (", Former Secretary" after a name,
+ * where the comma is a hidden span) isn't found in what the page shows, but is found without it.
+ * A piece found as it stands is left as it is. */
+function withoutHiddenSeparator(run: Run, shown: string): Run {
+  if (shown.includes(run.text)) return run;
+  const text = run.text.replace(/^[\s,;:|\u2013\u2014-]+/, "");
+  return text !== run.text && text !== "" && shown.includes(text) ? { ...run, text } : run;
 }
 
 /** A piece not found in what the page shows is looked for in its hidden text, between its
