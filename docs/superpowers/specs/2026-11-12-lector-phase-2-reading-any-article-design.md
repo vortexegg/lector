@@ -207,7 +207,7 @@ The sentence on the page is what's highlighted; what Kokoro says can differ. The
 
 ### 5.4 Tabs and windows
 
-- A reading continues when its tab is dragged to another position or another window.
+- A reading continues when its tab is dragged to another position or another window, or a tab before it closes (seen ending the reading in the owner's Safari, 2026-12-09).
 - Whether `do JavaScript` reaches private windows and tabs inside tab groups is checked; where it doesn't, `lector read` says so in one line.
 
 ### 5.5 Interactive design sessions
