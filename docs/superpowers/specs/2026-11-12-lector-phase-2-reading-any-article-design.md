@@ -15,7 +15,7 @@ In scope:
 - **The corpus:** a capture script the owner runs over a sample of their brickle bookmarks, a second script for public pages, and offline replay of both captures in the page tests.
 - **An extraction design session:** a throwaway hybrid prototype, run on the corpus and a public sample, reviewed by the owner as whole articles, which settles the skip rules and the code-block question.
 - **What Kokoro hears:** text clean-up before synthesis, on the Python side, with a map from what is spoken back to the page text.
-- **Misbehaving pages:** pages that re-render, navigate without reloading, or raise a dialog during a reading.
+- **Misbehaving pages:** pages that re-render, navigate without reloading, or raise a dialog during a reading. **Moved out of this phase** (owner, 2026-12-09) to the roadmap's *Misbehaving pages, picked up when one is reported*: none had been seen on a real page. §5.3 keeps the behaviour intended for then.
 - **Tabs:** a reading that survives its tab being dragged, and a checked answer for private windows and tab groups.
 
 ## 2. Guiding principles
@@ -84,7 +84,7 @@ No database and no settings file in this phase (saved settings are the on-page c
 
 **What Kokoro hears** (the clean-up slice, built): `lector.core.spoken.spoken(sentence)` turns a sentence into `Spoken(text, source)`, the text Kokoro is given and, for each of its characters, the `[start, end)` of the page text it stands for: its own character, the whole of what a rule replaced (less what the two share at either end), or an empty span where a pause was put in. The contract's `t` stays exactly as on the page (invariant 3); `host.read` gives the engine `spoken(s).text`, and the engine's cache stays keyed by `Rendition`. Each rule is a pattern and a replacement on a draft that keeps every character's span, run in a fixed order (§5.2). The on-page controls phase's word highlight maps Kokoro's token offsets through `source`, then converts the character offsets back to UTF-16 for the page. A domain's run-together words are split with Kokoro's own pronunciation dictionaries (misaki's gold and silver lists), so there is no new dependency.
 
-**A busy page** (the misbehaving-pages slice). When the page can't answer because a dialog is up, the bridge stops waiting after a short timeout and the tick goes on without the page's commands that time; the player, the engine and the session keep moving, and the highlight catches up when the page answers again. The reader's `Page` protocol gains a way to say "busy" alongside `GONE`; the timeout and the exact shape are that slice's.
+**A busy page** (moved to the roadmap with the misbehaving pages, 2026-12-09; not built this phase). When the page can't answer because a dialog is up, the bridge stops waiting after a short timeout and the tick goes on without the page's commands that time; the player, the engine and the session keep moving, and the highlight catches up when the page answers again. The reader's `Page` protocol gains a way to say "busy" alongside `GONE`; the timeout and the exact shape are that slice's.
 
 **Tab identity** (the tabs slice). When the tab the bridge addresses has gone, or holds another reading's token, the bridge looks for its token in the other tabs of the window, then in every window, and if it finds it, addresses that tab from then on. Only when no tab holds the token has the page gone.
 
@@ -198,6 +198,8 @@ The sentence on the page is what's highlighted; what Kokoro says can differ. The
 
 ### 5.3 Pages that misbehave during a reading
 
+*Moved out of this phase (owner, 2026-12-09), to be built when the owner reports a real page that does one of these; the roadmap's* Misbehaving pages, picked up when one is reported *holds what is known. This is the behaviour intended for then. Today a dialog holds the reading's tick until it is dismissed (the dialog probe, `prototypes/misbehaving/`).*
+
 - **The page re-renders** (a framework hydrating, images loading): sentences stay as they were at `init`; if the current sentence's nodes have been replaced, the page script finds the same text again and redraws the highlight. Text that appears later, such as an infinite scroll's next article, isn't added.
 - **The page navigates without reloading** (a single-page app): the reading ends as "the page went away", as a normal navigation does. A change of only the URL's fragment doesn't count.
 - **An overlay covers the text** (a paywall pop-up, a newsletter modal): the reading continues; the highlight may be hidden beneath it.
@@ -221,13 +223,14 @@ Under `uv run pytest`, as in the first phase; nothing touches the owner's Safari
 - **Page script, corpus:** each capture under `data/corpus/` replays offline and is checked against its `verdict.json`, plus invariants 1 and 4 above; skipped when `data/corpus/` is absent. The public set runs the same way.
 - **Alignment:** every Readability block found in the live text, in order, and every range's text equal to its block's text, on fixtures and the corpus.
 - **Clean-up:** pure unit tests of each rule and of the map back to page text, including that every spoken character maps to a page character inside the sentence.
-- **Busy page and tab identity:** the reader against a fake page that answers busy, then answers again; the bridge against a fake `NSAppleScript` whose tabs move between indexes and windows.
-- **Real Safari, on request, not a gate:** the smoke script extended to a fixture that exercises the new extractor, a tab moved mid-reading, a single-page-app navigation and a dialog, all in the agent's own window.
+- **Tab identity:** the bridge against a fake `NSAppleScript` whose tabs move between indexes and windows. (The busy page's test, the reader against a fake page that answers busy and then answers again, moved to the roadmap with the misbehaving pages.)
+- **Real Safari, on request, not a gate:** the smoke script extended to a fixture that exercises the new extractor and a tab moved mid-reading, all in the agent's own window. (Its single-page-app navigation and dialog moved to the roadmap with the misbehaving pages.)
 
 ## 7. Explicitly deferred, by name — and decided against
 
 - **To the on-page controls phase** (new): the popover with Stop reading, progress, transport, the speed slider and the voice menu (which owns the voice list `--voice` lacks); the word highlight, using this phase's clean-up map and the output-latency correction of `position_s`; follow along; ⌥-click to jump; starting at the selection; saved settings and where "when changes apply" lives; the debug panel, or a `--debug` flag in its place; amending the first phase's invariant 7 so the popover's one host element is allowed; whether read-ahead around a jump target is worth building.
 - **To the menu bar phase:** unchanged from the roadmap.
+- **To the roadmap's *Misbehaving pages, picked up when one is reported*** (owner, 2026-12-09): all of §5.3 (a re-render, a single-page-app navigation, an overlay and a dialog), the busy page of §4.1, their tests, their open questions in §9, and exit criterion 5. None had been seen on a real page.
 - **To the security review thread:** the page's JavaScript can see `window.__lector` and dispatch synthetic key events (an `isTrusted` check is cheap); the corpus captures are personal data held on disk.
 - **To a new roadmap thread, "extraction gaps seen in use":** article text inside iframes and inside shadow DOM (neither is captured or read this phase), interactive features like the New Yorker Q&A, and math-heavy pages where Readability drops paragraphs. Each is picked up if daily use shows it matters. The design session added:
   - forum threads (Readability keeps only the last post);
@@ -252,7 +255,7 @@ Under `uv run pytest`, as in the first phase; nothing touches the owner's Safari
 2. The public set and the fixtures pass, with the DOM-unchanged and range invariants holding on all of them, and each public page the owner judged in the header and page-structure slice (6b) reads as judged.
 3. In the owner's Safari, a page with nothing to read gets a one-line message, and a code-heavy article reads as the design session decided.
 4. Clean-up holds on real corpus sentences in the owner's listening: no citation brackets, footnote numbers or spelled-out URLs are heard.
-5. Each misbehaving-page case in §5.3 is walked on a real page: a re-render, a single-page-app navigation, an overlay and a dialog.
+5. *Moved to the roadmap with the misbehaving pages (owner, 2026-12-09).*
 6. A tab dragged to a new position and into another window keeps reading; private windows and tab groups behave as §5.4 says.
 7. A warm run still makes no network connections (`scripts/check_offline.py`).
 8. All six gates are green.
@@ -265,5 +268,5 @@ Under `uv run pytest`, as in the first phase; nothing touches the owner's Safari
 - **The Readability slice (settled 2026-11-24):** text normalization for alignment (non-breaking spaces, curly quotes, soft hyphens, zero-width characters); counting text in UTF-16 units throughout (the spike's harness mixed code points and UTF-16 and garbled lines after emoji); Readability's options (`charThreshold`, `maxElemsToParse`); time on very large pages. *Settled:* the only normalization is collapsing whitespace, which both sides of the alignment get. Every index counts UTF-16 units, as JavaScript strings do, and a test with an emoji sentence pins it. Readability runs with its default options. On the corpus, `init` took 12 ms at the median, 26 ms at the 90th percentile and 93 ms at most; the bundle is about 105 KB. A Readability exception isn't caught in the page script.
 - **The header-and-skip-rules slice (settled 2026-11-25):** the contract's shape for unplaced sentences is an optional `unplaced: true`, checked on the Python side and not carried into the session (§4.1). Tables are read a row to a paragraph and a cell to a sentence; the cells aren't joined, since a sentence's text is the page's. `init` took 19 ms at the median, 41 ms at the 90th percentile and 120 ms at most on the corpus (up from 12, 26 and 93 with the body alone), and the bundle is about 133 KB.
 - **The clean-up slice (settled 2026-12-01):** the rule set is §5.2, by ear. The map is `Spoken.source`, a span of page text for each spoken character (§4.1). UTF-16 conversion happens at the contract, on the way in; the word highlight converts back. The page tells the app its footnote markers and box boundaries as optional offsets on each sentence. Code gets the same rules, so the page needn't say which sentences are code. A domain's words are split with misaki's dictionaries (a frequency-based `symspellpy` split is the fallback, in the roadmap's clean-up gaps). A name's Roman numeral is an ordinal by a list of names. Measured: the whole corpus (15,058 sentences) takes 1.3 s to clean, dictionaries included; `init` takes 19 ms at the median, 45 ms at the 90th percentile and 112 ms at most with the marks, and the bundle is about 136 KB.
-- **The misbehaving-pages slice:** how a re-render is noticed (a range whose nodes left the document, checked per tick); how a single-page-app navigation is noticed (the URL without its fragment, compared per tick); the dialog timeout and how the bridge applies it.
+- **The misbehaving-pages slice** (moved to the roadmap, 2026-12-09, with these questions still open): how a re-render is noticed (a range whose nodes left the document, checked per tick); how a single-page-app navigation is noticed (the URL without its fragment, compared per tick); the dialog timeout and how the bridge applies it.
 - **The tabs slice:** the search order and its cost; what private windows and tab groups actually allow.

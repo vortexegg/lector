@@ -100,13 +100,14 @@ Last updated: 2026-12-07 — slices 1 to 6b done.
 - **Done when:** the owner has judged the pages and the agreed rules read each as judged, or its failure is named and homed; the nine walk pages are heard right in the owner's Safari; all gates green.
 - **Result:** landed in three parts: capture changes (a capture keeps JSON-LD and each box's fixed or sticky position, stops recording `sentences.json`, refuses a blank tab, and one page can be captured in the owner's Safari by address), an interactive design session (`prototypes/header/`, kept), and a gated port of its rules in Tasks 4 to 9. **What the page script does now:** nothing is read from metadata, which is only a clue for a line the page shows (the contract's `unplaced` field stays with no producer); the author on the page is the byline, with initials and a bare "Authors" label never one and a second author line read too; a section label needs no link; a figure holding the headline is the header; a standfirst runs to 60 words; text in a box fixed to the window or stuck to an edge isn't read; Readability is asked again with its class-name stripping off when that deleted the article, and a separator the page hides is dropped from a line it joins. The verdict test names each judged page still read differently (3 owner bookmarks, 13 public pages) as a strict known failure. Gates: 615 passed and 16 expected failures, ruff clean, 72 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files. **The owner's walk of the nine live pages (2026-12-07):** the Guardian and Julia Evans read right; Ars Technica, both Conversation pages, Simon Willison, kottke.org and Google read as the known gaps say (author boxes after the article, a site-name headline, a closing date, the sidebar, a player's label). **Found by the walk and homed in the roadmap:** page furniture after the post on kottke.org (gap 11), and the highlight failing in the owner's Safari on The Conversation's Walmart page (none at all) and the New Yorker (stops on scroll, returns), pinned for a probe session. **Deviations from the plan:** the smoke script's step for an unplaced sentence had gone stale when the example lost its byline, found when the owner ran it, and now checks that a tick moves the highlight; the walk's instructions first said ⌃⌥L starts a reading, which only works while `uv run lector read` runs. **Re-homed:** gaps 1 to 11 and the accepted costs, to the roadmap's *Known gaps in page extraction: a review pass*; the highlight failures, to its own pinned entry; the Guardian's interstitial stays with slice 7.
 
-### Slice 7 — Misbehaving pages
+### Slice 7 — Misbehaving pages (_deferred_)
 
 - **Goal:** a reading survives a page that re-renders, ends when a single-page app navigates, and keeps going through a dialog.
 - **Also owns: the Guardian's interstitial inside the article text** (pinned from slice 6b, owner, 2026-12-02; the roadmap's *An interstitial inside the Guardian's article text* has what is known). Start by capturing the page with a wait, then ask where the interstitial stands when `init` runs.
 - **Introduces:** ranges re-found when the current sentence's nodes leave the document; a single-page-app navigation noticed by the URL without its fragment; a timeout on the bridge's call and a "busy" answer the reader treats as a tick without commands.
 - **Tests:** fixtures that replace nodes mid-reading and that `pushState` to a new URL; the reader against a fake page that answers busy, then answers again; the bridge's timeout against a fake `NSAppleScript`; the smoke script extended to a dialog and a navigation in the agent's own window.
 - **Done when:** each case in spec §5.3 holds in the smoke script and on a real page; all gates green.
+- **Result: moved out of the phase before its plan was written (owner, 2026-12-09).** None of its cases had been seen on a real page, so they wait until the owner reports one; the roadmap's *Misbehaving pages, picked up when one is reported* holds what is known. Done first, on branch `phase2-slice7-misbehaving-pages`, with no gated code: the dialog probe (`prototypes/misbehaving/`, two runs in the owner's Safari), whose findings and the timeout design they suggest are in that roadmap entry; and the Guardian capture, which found a sign-in gate in the article body rather than the "support us" ask. The gate is read as the page shows it, with no special handling (owner), and the roadmap's interstitial entry is closed. **Re-homed, line by line, to that roadmap entry:** re-found ranges, the single-page-app check, the bridge's timeout and busy answer, their fixtures and fake-page tests, the smoke script's dialog and navigation steps, the overlay walk, and exit criterion 5.
 
 ### Slice 8 — Tabs
 
@@ -121,7 +122,7 @@ Last updated: 2026-12-07 — slices 1 to 6b done.
 
 - **Goal:** the phase's exit criteria hold against the running system.
 - **Introduces:** fixes the walk finds, as added TDD tasks; docs; the roadmap's "done" mark and learnings.
-- **Done when:** every exit criterion below is walked and holds in the owner's Safari, chaining operations across slices rather than repeating each slice's own check (for example: a Substack article with a code block, dragged to another window mid-reading, then a dialog, then a navigation). Fixes found by the walk land in this slice.
+- **Done when:** every exit criterion below is walked and holds in the owner's Safari, chaining operations across slices rather than repeating each slice's own check (for example: a Substack article with a code block, dragged to another window mid-reading). Fixes found by the walk land in this slice.
 
 ## Exit criteria
 
@@ -129,7 +130,7 @@ Last updated: 2026-12-07 — slices 1 to 6b done.
 2. The public set and the fixtures pass, with the DOM-unchanged and range invariants holding on all of them, and each public page the owner judged in slice 6b reads as judged.
 3. In the owner's Safari, a page with nothing to read gets a one-line message, and a code-heavy article reads as the design session decided.
 4. Clean-up holds on real corpus sentences in the owner's listening: no citation brackets, footnote numbers or spelled-out URLs are heard.
-5. Each misbehaving-page case in spec §5.3 is walked on a real page: a re-render, a single-page-app navigation, an overlay and a dialog.
+5. *Moved to the roadmap with the misbehaving pages (owner, 2026-12-09).*
 6. A tab dragged to a new position and into another window keeps reading; private windows and tab groups behave as spec §5.4 says.
 7. A warm run still makes no network connections (`scripts/check_offline.py`).
 8. All six gates are green.
