@@ -68,17 +68,17 @@ Checked on `phase2-slice9-close-out` at `7d4e868`, with the live pages loaded in
 
 Criteria 1, 2 and 8 are the gates and the corpus tests, and the smoke script confirms in real Safari that nothing has moved since the tabs slice. This task changes no code.
 
-- [ ] **Step 1: Criteria 1, 2 and 8, the gates** (agent)
+- [x] **Step 1: Criteria 1, 2 and 8, the gates** (agent)
 
 Run: `uv run pytest && uv run ruff check && uv run ruff format --check && uv run basedpyright && npm run check && npm run lint`
 Expected: `627 passed, 16 xfailed`; ruff clean; `74 files already formatted` (scratch's 73, plus this plan); basedpyright `0 errors`; tsc clean; Biome `Checked 17 files`
 
-- [ ] **Step 2: Criterion 1's homes** (agent): each of the 16 `KNOWN` entries is checked against the roadmap entry it names; brickle-7134's home is written in Task 3 (H1 d).
+- [x] **Step 2: Criterion 1's homes** (agent): each of the 16 `KNOWN` entries is checked against the roadmap entry it names; brickle-7134's home is written in Task 3 (H1 d).
 
-- [ ] **Step 3: The smoke script** (agent, once the owner says Safari is free; it opens its own window, silently, and closes it at the end)
+- [x] **Step 3: The smoke script** (agent, once the owner says Safari is free; it opens its own window, silently, and closes it at the end)
 
 Run: `uv run scripts/smoke_safari.py`
-Expected: seven `ok:` lines, ending `Smoke test passed.`
+Expected: eight `ok:` lines, ending `Smoke test passed.` Observed 2026-12-10: all eight, the silent reading `5.9 s, 137 ticks, Safari's answer p50 5.8 ms, max 64.7 ms`, the moved tab found again in 19.2 ms.
 
 ## Task 2: The walk (owner, with the agent watching the network)
 
@@ -86,7 +86,7 @@ Three runs in the owner's Safari. Each command is run from the repo's root in a 
 
 **Judgements** the agent can see coming are marked ◆. Everything else is a check with an expected result.
 
-- [ ] **Run 1: Wikipedia in a private window, under the offline check** (criteria 4, 6 private window, 7)
+- [x] **Run 1: Wikipedia in a private window, under the offline check** (criteria 4, 6 private window, 7)
 
   Before it, the agent starts the first phase's `lsof` poller in the background (per-command approval):
 
@@ -111,7 +111,7 @@ Three runs in the owner's Safari. Each command is run from the repo's root in a 
   5. Ctrl-C: `Stopped.`, then `No network use.`, and `echo $?` gives 130.
   6. **Criterion 7:** the agent reports what the poller listed: both processes, and no connection, if it holds.
 
-- [ ] **Run 2: the gist, moved three ways mid-reading, to its last sentence** (criteria 3 code, 4 web addresses, 6 a dragged tab)
+- [x] **Run 2: the gist, moved three ways mid-reading, to its last sentence** (criteria 3 code, 4 web addresses, 6 a dragged tab)
 
   Have a second Safari window open, with a tab or two in it.
 
@@ -136,7 +136,7 @@ Three runs in the owner's Safari. Each command is run from the repo's root in a 
   8. ⌥↓ until the number stops moving (sentence 68), then ⌥→ to 69, and let it finish: `Finished.`, `echo $?` gives 0, and no highlight is left.
   9. In the tab's new window, the console expression gives the same answer as in step 1.
 
-- [ ] **Run 3: nothing to read, then footnote numbers in a tab group, ended by closing the tab** (criteria 3 nothing to read, 4 footnote numbers, 6 tab group)
+- [x] **Run 3: nothing to read, then footnote numbers in a tab group, ended by closing the tab** (criteria 3 nothing to read, 4 footnote numbers, 6 tab group)
 
   1. Open https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png in a tab of its own, in front.
   2. Run `uv run lector read`. It prints `Nothing to read on this page.`, loads no voice, and `echo $?` gives 1. If it prints a Safari error instead, open `about:blank` in the tab and run it again: `Nothing to read on this page.` is expected there.
@@ -147,19 +147,19 @@ Three runs in the owner's Safari. Each command is run from the repo's root in a 
      - Sentence 10 is heard with "that is" for "i.e.".
   5. ⌘W on the tab mid-sentence: the audio stops, `The page went away.`, and `echo $?` gives 0.
 
-- [ ] **Record the walk** (agent): fill in the table below from the owner's reports, then commit this plan.
+- [x] **Record the walk** (agent): fill in the table below from the owner's reports, then commit this plan.
 
 | Run | What | Result |
 | --- | --- | --- |
-| 1 | Criteria 4 (citations), 6 (private window), 7 | |
-| 2 | Criteria 3 (code), 4 (web addresses), 6 (three moves), the page left as it was | |
-| 3 | Criteria 3 (nothing to read), 4 (footnote numbers), 6 (tab group), closing the tab | |
-| ◆ | Wikipedia's `[further explanation needed]` | |
-| ◆ | `ANTHROPIC_DEFAULT_*_MODEL` | |
+| 1 | Criteria 4 (citations), 6 (private window), 7 | Holds (2026-12-10). In a private window Safari's page gave 62 sentences (WebKit found 61); no citation number was heard in sentences 1 to 16. Ctrl-C printed `Stopped.` and `No network use.`, exit 130; the `lsof` poller saw both processes and no connection. |
+| 2 | Criteria 3 (code), 4 (web addresses), 6 (three moves), the page left as it was | Holds (2026-12-10). The web addresses, the code blocks and the table read as expected; the reading carried on smoothly through each move (within the window, into another window, a tab to its left closed); the skips moved as expected; it ended `Finished.`, exit 0, no highlight left. The console read `["undefined", 0, 0]` before and after. |
+| 3 | Criteria 3 (nothing to read), 4 (footnote numbers), 6 (tab group), closing the tab | Holds (2026-12-10). The image page printed `Nothing to read on this page.`, exit 1, so the `about:blank` fallback wasn't needed. The article in a tab group read as expected: no footnote numbers heard, "i.e." and "e.g." said as "that is" and "for example". ⌘W mid-sentence printed `The page went away.`, exit 0. |
+| ◆ | Wikipedia's `[further explanation needed]` | Read as words, and kept (owner, 2026-12-10): Apple's screen reader reads it too. No rule changes. |
+| ◆ | `ANTHROPIC_DEFAULT_*_MODEL` | Heard as "anthropic default asterisk model", and fine (owner, 2026-12-10). No rule changes. |
 
 ## Fixes the walk finds
 
-Filled from the walk: each as its own TDD task, or a ruling recorded with its home.
+None. Every run held, and the owner kept both ◆ judgements as they are, so no fix tasks were added and nothing needs a home.
 
 ## Task 3: Close out the slice and the phase
 
