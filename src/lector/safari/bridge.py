@@ -24,6 +24,28 @@ _FAILED = "error: "
 
 type Run = Callable[[str], str | None]
 
+# Lists every tab of every window, a line each: its window's id, its place in that window
+# and its address, separated by tab characters. Safari answers the windows' ids and their
+# tabs' addresses in one Apple event each, however many tabs are open.
+TAB_LINES = """set found to {}
+repeat with w from 1 to count of ids
+    set i to 0
+    repeat with address in item w of addresses
+        set i to i + 1
+        set address to contents of address
+        if address is missing value then set address to ""
+        set end of found to ((item w of ids) as text) & tab & (i as text) & tab & address
+    end repeat
+end repeat
+set AppleScript's text item delimiters to linefeed
+return found as text"""
+LIST_TABS = (
+    'tell application "Safari"\n'
+    "    set ids to id of every window\n"
+    "    set addresses to URL of every tab of every window\n"
+    "end tell\n" + TAB_LINES
+)
+
 
 class SafariError(Exception):
     """AppleScript or Safari reported an error, or the page script failed in the page."""

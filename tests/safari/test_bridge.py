@@ -7,7 +7,14 @@ import pytest
 from playwright.sync_api import Page
 
 from lector.safari import page_script
-from lector.safari.bridge import NO_SUCH_OBJECT, SafariError, SafariTab, literal, run_applescript
+from lector.safari.bridge import (
+    NO_SUCH_OBJECT,
+    TAB_LINES,
+    SafariError,
+    SafariTab,
+    literal,
+    run_applescript,
+)
 from lector.safari.contract import GONE, TickState, parse_init
 
 FIXTURES = Path(__file__).parents[1] / "page" / "fixtures"
@@ -61,6 +68,18 @@ def test_a_literal_reads_back_as_the_same_text(text: str) -> None:
 def test_the_page_script_survives_being_put_in_a_literal() -> None:
     script = page_script()
     assert run_applescript(f"return {literal(script)}") == script
+
+
+def test_the_list_of_tabs_has_a_line_for_each_tab() -> None:
+    # Safari's two answers, given as literal lists: a tab with no page has no address, and a
+    # window can have no tabs while it closes.
+    answers = (
+        "set ids to {77, 88, 99}\n"
+        'set addresses to {{"https://a.example/x", missing value}, {}, {"https://b.example/y#z"}}\n'
+    )
+    assert run_applescript(answers + TAB_LINES) == (
+        "77\t1\thttps://a.example/x\n77\t2\t\n99\t1\thttps://b.example/y#z"
+    )
 
 
 def test_an_applescript_error_carries_its_number() -> None:
