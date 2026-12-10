@@ -8,6 +8,7 @@ from playwright.sync_api import Page
 
 from lector.safari import page_script
 from lector.safari.bridge import (
+    LIST_TABS,
     NO_SUCH_OBJECT,
     TAB_LINES,
     SafariError,
@@ -18,6 +19,7 @@ from lector.safari.bridge import (
 from lector.safari.contract import GONE, TickState, parse_init
 
 FIXTURES = Path(__file__).parents[1] / "page" / "fixtures"
+OTHER_PAGE = (FIXTURES / "headings.html").as_uri()
 INIT_ANSWER = Path(__file__).parents[1] / "contract" / "init-answer.json"
 DO_JAVASCRIPT = re.compile(
     r'tell application "Safari" to do JavaScript (".*") in tab (\d+) of window id (\d+)', re.S
@@ -25,19 +27,47 @@ DO_JAVASCRIPT = re.compile(
 
 
 class WebKitSafari:
-    """Stands in for Safari behind AppleScript: runs each `do JavaScript` in a WebKit page,
-    after real AppleScript has read the JavaScript back out of its string literal."""
+    """Stands in for Safari behind AppleScript, with WebKit pages for its tabs, each at a
+    window's id and a place in that window. It runs each `do JavaScript` in the page at its
+    tab, after real AppleScript has read the JavaScript back out of its string literal, and
+    answers the list of every tab as Safari would. The reading's page starts in tab 2 of
+    window 77."""
 
     def __init__(self, page: Page) -> None:
         self.page = page
+        self.tabs: dict[tuple[int, int], Page] = {(77, 2): page}
         self.places: list[tuple[int, int]] = []
+        self.listings = 0
+
+    def move(self, window_id: int, tab_index: int) -> None:
+        """Moves the reading's page to another tab, as dragging its tab does, or closing a
+        tab before it."""
+        (place,) = [place for place, page in self.tabs.items() if page is self.page]
+        del self.tabs[place]
+        self.tabs[window_id, tab_index] = self.page
+
+    def open(self, window_id: int, tab_index: int, url: str) -> Page:
+        """Opens another page in a tab of its own."""
+        page = self.page.context.new_page()
+        page.goto(url)
+        self.tabs[window_id, tab_index] = page
+        return page
 
     def __call__(self, source: str) -> str | None:
+        if source == LIST_TABS:
+            self.listings += 1
+            return "\n".join(f"{w}\t{i}\t{page.url}" for (w, i), page in sorted(self.tabs.items()))
         match = DO_JAVASCRIPT.fullmatch(source)
         assert match is not None, source
-        self.places.append((int(match[2]), int(match[3])))
+        tab_index, window_id = int(match[2]), int(match[3])
+        self.places.append((tab_index, window_id))
+        page = self.tabs.get((window_id, tab_index))
+        if page is None:
+            raise SafariError(
+                f"Can’t get tab {tab_index} of window id {window_id}.", NO_SUCH_OBJECT
+            )
         script = run_applescript(f"return {match[1]}")
-        answer = self.page.evaluate("script => (0, eval)(script)", script)
+        answer = page.evaluate("script => (0, eval)(script)", script)
         return None if answer is None else str(answer)
 
 
@@ -115,6 +145,86 @@ def test_another_readings_page_script_is_gone_to_this_one(safari: WebKitSafari) 
     assert tab.tick(TickState(0)) == GONE
 
 
+def test_a_tab_moved_along_its_window_keeps_its_reading(safari: WebKitSafari) -> None:
+    # Closing the tab before the reading's moves it one place to the left.
+    tab = started(safari)
+    safari.move(77, 1)
+    safari.page.keyboard.press("Alt+ArrowRight")
+    assert tab.tick(TickState(3)) == '[{"cmd":"next"}]'
+    assert safari.places[-1] == (1, 77)
+    assert lector_globals(safari.page) == ["object", 1]
+
+
+def test_a_tab_found_again_is_asked_where_it_was_found(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.move(77, 1)
+    tab.tick(TickState(3))
+    listings, calls = safari.listings, len(safari.places)
+    assert tab.tick(TickState(4)) == "[]"
+    assert (safari.listings, safari.places[calls:]) == (listings, [(1, 77)])
+
+
+def test_a_tab_whose_place_another_page_took_keeps_its_reading(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.move(77, 3)
+    safari.open(77, 2, OTHER_PAGE)
+    assert tab.tick(TickState(3)) == "[]"
+    assert safari.places[-1] == (3, 77)
+
+
+def test_a_tab_dragged_to_another_window_keeps_its_reading(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.move(88, 1)
+    assert tab.tick(TickState(3)) == "[]"
+    assert safari.places[-1] == (1, 88)
+
+
+def test_of_two_tabs_showing_the_page_the_one_with_this_reading_is_found(
+    safari: WebKitSafari,
+) -> None:
+    tab = started(safari)
+    safari.move(77, 3)
+    safari.open(77, 1, safari.page.url)
+    assert tab.tick(TickState(3)) == "[]"
+    assert safari.places[-2:] == [(1, 77), (3, 77)]
+
+
+def test_a_moved_tab_is_looked_for_in_its_own_window_first(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.move(77, 3)
+    safari.open(66, 1, safari.page.url)
+    assert tab.tick(TickState(3)) == "[]"
+    assert (1, 66) not in safari.places
+
+
+def test_a_moved_tab_is_looked_for_only_in_tabs_showing_its_page(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.move(77, 3)
+    safari.open(77, 1, OTHER_PAGE)
+    assert tab.tick(TickState(3)) == "[]"
+    assert (1, 77) not in safari.places
+
+
+def test_a_moved_tab_is_found_after_the_page_went_to_a_fragment(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.page.evaluate("() => { location.hash = 'notes'; }")
+    safari.move(77, 1)
+    assert tab.tick(TickState(3)) == "[]"
+
+
+def test_a_page_no_tab_shows_has_gone(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.tabs.clear()
+    assert tab.tick(TickState(0)) == GONE
+
+
+def test_destroy_reaches_a_moved_tab(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.move(88, 1)
+    tab.destroy()
+    assert lector_globals(safari.page) == ["undefined", 0]
+
+
 def test_destroy_removes_the_page_script_once(safari: WebKitSafari) -> None:
     tab = started(safari)
     tab.destroy()
@@ -145,7 +255,8 @@ def test_a_page_script_that_does_not_load_is_an_error() -> None:
 
 
 class Refusing:
-    """Stands in for Safari when the tab is closed, or for any other error."""
+    """Stands in for Safari when the tab is closed, or for any other error: every
+    `do JavaScript` fails, and no tab is open."""
 
     def __init__(self, number: int) -> None:
         self.number = number
@@ -153,6 +264,8 @@ class Refusing:
 
     def __call__(self, source: str) -> str | None:
         self.calls += 1
+        if source == LIST_TABS:
+            return ""
         raise SafariError("Can’t get tab 2 of window id 77.", self.number)
 
 
@@ -170,12 +283,13 @@ def test_any_other_safari_error_is_raised() -> None:
         SafariTab(77, 2, run=Refusing(-1743)).tick(TickState(0))
 
 
-def test_destroying_a_closed_tab_does_nothing_and_asks_once() -> None:
+def test_destroying_a_closed_tab_does_nothing_and_asks_only_the_first_time() -> None:
     safari = Refusing(NO_SUCH_OBJECT)
     tab = SafariTab(77, 2, run=safari)
     tab.destroy()
+    calls = safari.calls
     tab.destroy()
-    assert safari.calls == 1
+    assert safari.calls == calls
 
 
 class Scripted:
