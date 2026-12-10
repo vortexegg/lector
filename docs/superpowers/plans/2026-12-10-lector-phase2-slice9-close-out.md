@@ -163,17 +163,17 @@ None. Every run held, and the owner kept both ◆ judgements as they are, so no 
 
 ## Task 3: Close out the slice and the phase
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Walk the index's Slice 9 entry line by line against what landed; sweep the spec's §7 and §9, the phase's slice plans' self-reviews and the prototype READMEs for anything deferred with no destination, and re-home every remainder (agent). H1's four items are homed as the owner chose.
-- [ ] Amend the spec (agent):
+- [x] Review the slice's diffs end to end (agent)
+- [x] Walk the index's Slice 9 entry line by line against what landed; sweep the spec's §7 and §9, the phase's slice plans' self-reviews and the prototype READMEs for anything deferred with no destination, and re-home every remainder (agent). H1's four items are homed as the owner chose.
+- [x] Amend the spec (agent):
   - the status line says the phase is done;
   - §8's criteria are marked walked, with the date;
   - §9's tabs-slice line is marked settled, pointing at §4.1.
-- [ ] Record what was learned (agent):
+- [x] Record what was learned (agent):
   - the roadmap: Phase 2 marked done with the date; a close-out note on what the walk taught; H1's homes;
   - AGENTS.md: any stack note the walk turns up.
-- [ ] The README's *Use* section (agent): what is read now (the article on any page, captions and related lists skipped, citations and footnote numbers not spoken, web addresses said in full), `Nothing to read on this page.`, and a reading following a moved tab
-- [ ] Write the slice index's Result note, mark the phase done in the index, and tick this plan's boxes (agent)
+- [x] The README's *Use* section (agent): what is read now (the article on any page, captions and related lists skipped, citations and footnote numbers not spoken, web addresses said in full), `Nothing to read on this page.`, and a reading following a moved tab
+- [x] Write the slice index's Result note, mark the phase done in the index, and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase2-slice9-close-out`
 
 The next phase is On-page controls, which starts with `start-phase`.

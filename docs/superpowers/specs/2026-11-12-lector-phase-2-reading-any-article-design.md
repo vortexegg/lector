@@ -1,6 +1,6 @@
 # Lector Phase 2 — Reading any article
 
-Status: design agreed 2026-11-12 (brainstormed through `start-phase`); what gets read settled in the extraction design session, 2026-11-22; the "no article" checks dropped so that any page is read, 2026-11-24; what Kokoro hears settled in the listening session, 2026-11-29, and built, 2026-12-01; slice index at [../plans/2026-11-12-lector-phase2-slices.md](../plans/2026-11-12-lector-phase2-slices.md).
+Status: design agreed 2026-11-12 (brainstormed through `start-phase`); what gets read settled in the extraction design session, 2026-11-22; the "no article" checks dropped so that any page is read, 2026-11-24; what Kokoro hears settled in the listening session, 2026-11-29, and built, 2026-12-01; misbehaving pages moved to the roadmap, 2026-12-09; the phase done, its exit criteria walked, 2026-12-10; slice index at [../plans/2026-11-12-lector-phase2-slices.md](../plans/2026-11-12-lector-phase2-slices.md).
 
 Companion documents: [roadmap](../../roadmap.md); [the product design](2026-11-07-lector-design.md), whose §7 and §8.1 pinned this phase's question (which extractor, judged on the owner's bookmarks); [the first phase's spec](2026-11-07-lector-phase-1-read-the-front-tab-design.md), which built the page script, the page–app contract, the bridge and the tick this phase changes, and whose invariants still hold; [AGENTS.md](../../../AGENTS.md); and the spike behind this spec, [prototypes/extraction-spike](../../../prototypes/extraction-spike/README.md).
 
@@ -260,6 +260,16 @@ Under `uv run pytest`, as in the first phase; nothing touches the owner's Safari
 7. A warm run still makes no network connections (`scripts/check_offline.py`).
 8. All six gates are green.
 
+*Walked 2026-12-10 (the close-out slice), every criterion holding with nothing to fix.*
+
+- *1, 2 and 8 by the gates:* 627 passed, and the 16 expected failures are the verdict test's known list, each homed in the roadmap.
+- *3, 4, 6 and 7 by the owner's walk*, three chained runs on their own bookmarks in their Safari:
+  - Wikipedia in a private window under `scripts/check_offline.py`: no citation heard, and no network use seen from inside or by `lsof`.
+  - The OpenRouter gist: code read as written and web addresses said in full; the tab was moved within its window, into another window, and had a tab to its left closed, and it read on to `Finished.` with the page left as it was.
+  - An image page: `Nothing to read on this page.`
+  - The vetfolio article in a tab group: no footnote numbers heard, and closing the tab ended the reading.
+- *Kept by the owner as they are:* Wikipedia's "[further explanation needed]" read as words, as VoiceOver reads it, and `ANTHROPIC_DEFAULT_*_MODEL` heard as "anthropic default asterisk model".
+
 ## 9. Open questions deferred to their slices
 
 - **The modules-and-esbuild slice (settled):** `page/` is `extract.ts`, `sentences.ts`, `highlight.ts`, `keys.ts` and the entry `main.ts`, and only `main.ts` touches the page when it loads. `contract.d.ts` stays a global declaration. The bundle is unminified, so the injected source stays readable and keeps esbuild's module comments. The target is `es2024`, matching `tsconfig.json`; a Safari-version target waits until the syntax needs one. A footer supplies the `"ok"` completion value.
@@ -269,4 +279,4 @@ Under `uv run pytest`, as in the first phase; nothing touches the owner's Safari
 - **The header-and-skip-rules slice (settled 2026-11-25):** the contract's shape for unplaced sentences is an optional `unplaced: true`, checked on the Python side and not carried into the session (§4.1). Tables are read a row to a paragraph and a cell to a sentence; the cells aren't joined, since a sentence's text is the page's. `init` took 19 ms at the median, 41 ms at the 90th percentile and 120 ms at most on the corpus (up from 12, 26 and 93 with the body alone), and the bundle is about 133 KB.
 - **The clean-up slice (settled 2026-12-01):** the rule set is §5.2, by ear. The map is `Spoken.source`, a span of page text for each spoken character (§4.1). UTF-16 conversion happens at the contract, on the way in; the word highlight converts back. The page tells the app its footnote markers and box boundaries as optional offsets on each sentence. Code gets the same rules, so the page needn't say which sentences are code. A domain's words are split with misaki's dictionaries (a frequency-based `symspellpy` split is the fallback, in the roadmap's clean-up gaps). A name's Roman numeral is an ordinal by a list of names. Measured: the whole corpus (15,058 sentences) takes 1.3 s to clean, dictionaries included; `init` takes 19 ms at the median, 45 ms at the 90th percentile and 112 ms at most with the marks, and the bundle is about 136 KB.
 - **The misbehaving-pages slice** (moved to the roadmap, 2026-12-09, with these questions still open): how a re-render is noticed (a range whose nodes left the document, checked per tick); how a single-page-app navigation is noticed (the URL without its fragment, compared per tick); the dialog timeout and how the bridge applies it.
-- **The tabs slice:** the search order and its cost; what private windows and tab groups actually allow.
+- **The tabs slice (settled 2026-12-10):** the search order and its cost; what private windows and tab groups actually allow. *Settled:* the order is §4.1's *Tab identity*: only the tabs showing the reading's address are asked, the same window first, found again in about 20 ms. §5.4 records what private windows and tab groups allow.
