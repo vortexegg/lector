@@ -4,8 +4,9 @@
 
 Playwright's WebKit isn't Safari, so this checks in Safari itself what the tests check
 there: the sentences `init` finds, the highlight and its style, a silent reading from the
-first sentence to the last, a reload and a closed window each ending a reading, and the
-page left as it was. It opens a window on the article fixture and closes it at the end.
+first sentence to the last, a reading following its tab when a tab before it closes, a
+reload and a closed window each ending a reading, and the page left as it was. It opens a
+window on the article fixture, adds a second tab, and closes the window at the end.
 It makes no sound: the reading's speech is the fake synth's silence.
 
 Needs Safari running, with Develop ▸ Allow JavaScript from Apple Events on. The ⌥-keys
@@ -30,6 +31,10 @@ from lector.safari.contract import GONE, TickState, parse_init
 TESTS = Path(__file__).parents[1] / "tests"
 FIXTURE = (TESTS / "page" / "fixtures" / "article.html").as_uri()
 INIT_ANSWER = TESTS / "contract" / "init-answer.json"
+# The text of the highlighted sentence.
+HIGHLIGHTED = (
+    "[...CSS.highlights.get('lector-sentence')].map((range) => range.toString()).join('|')"
+)
 # What a page script could leave behind.
 LEFTOVERS = (
     "JSON.stringify([typeof window.__lector, CSS.highlights.size,"
@@ -64,8 +69,8 @@ def main() -> None:
 
 
 def check(window_id: int) -> None:
-    def javascript(script: str) -> str | None:
-        return safari(f"do JavaScript {literal(script)} in tab 1 of window id {window_id}")
+    def javascript(script: str, tab: int = 1) -> str | None:
+        return safari(f"do JavaScript {literal(script)} in tab {tab} of window id {window_id}")
 
     wait_for_load(javascript)
     page_before = javascript("document.documentElement.outerHTML")
@@ -76,9 +81,7 @@ def check(window_id: int) -> None:
     print(f"ok: init found the {len(sentences)} sentences WebKit finds")
 
     assert tab.tick(TickState(3)) == "[]"
-    highlighted = javascript(
-        "[...CSS.highlights.get('lector-sentence')].map((range) => range.toString()).join('|')"
-    )
+    highlighted = javascript(HIGHLIGHTED)
     assert highlighted == sentences[3].text, highlighted
     rules = javascript(
         "document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules])"
@@ -90,9 +93,7 @@ def check(window_id: int) -> None:
     print("ok: the highlight covers sentence 4, styled from the adopted style sheet")
 
     assert tab.tick(TickState(1)) == "[]"
-    moved = javascript(
-        "[...CSS.highlights.get('lector-sentence')].map((range) => range.toString()).join('|')"
-    )
+    moved = javascript(HIGHLIGHTED)
     assert moved == sentences[1].text, moved
     print("ok: a tick moves the highlight to the next sentence it is given")
 
@@ -115,6 +116,27 @@ def check(window_id: int) -> None:
     javascript("location.reload()")
     assert until_gone(reloaded), "a reloaded page never answered gone"
     print("ok: a reloaded page has gone")
+
+    wait_for_load(javascript)
+    safari(
+        f"make new tab at end of tabs of window id {window_id}"
+        f" with properties {{URL:{literal(FIXTURE)}}}"
+    )
+    wait_for_load(lambda script: javascript(script, tab=2))
+    following = SafariTab(window_id, 2)
+    following.start()
+    safari(f"close tab 1 of window id {window_id}")
+    started = time.perf_counter()
+    assert following.tick(TickState(2)) == "[]"
+    found_ms = (time.perf_counter() - started) * 1000
+    highlighted = javascript(HIGHLIGHTED)
+    assert highlighted == sentences[2].text, highlighted
+    following.destroy()
+    assert javascript(LEFTOVERS) == '["undefined",0,0]'
+    print(
+        f"ok: a reading follows its tab when the tab before it closes, found again in"
+        f" {found_ms:.1f} ms, and its page is left as it was"
+    )
 
     wait_for_load(javascript)
     closed = SafariTab(window_id, 1)
