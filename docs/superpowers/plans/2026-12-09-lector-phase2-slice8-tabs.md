@@ -43,7 +43,7 @@ Specifically checked, rather than assumed:
 
 The search needs every tab's place and address, in as few Apple events as possible: Safari answers `id of every window` and `URL of every tab of every window` in one each, however many tabs are open, and AppleScript joins them into a line per tab. This task adds the script and tests its text-building half; nothing calls it yet.
 
-- [ ] **Step 1: Write the failing test** in `tests/safari/test_bridge.py`
+- [x] **Step 1: Write the failing test** in `tests/safari/test_bridge.py`
 
 ```diff
 diff --git a/tests/safari/test_bridge.py b/tests/safari/test_bridge.py
@@ -87,12 +87,12 @@ index 5817e5b..e17adfe 100644
          run_applescript('error "no such tab" number -1728')
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `uv run pytest tests/safari/test_bridge.py`
 Expected: FAIL at collection, `ImportError: cannot import name 'TAB_LINES' from 'lector.safari.bridge'`
 
-- [ ] **Step 3: Implement** in `src/lector/safari/bridge.py`
+- [x] **Step 3: Implement** in `src/lector/safari/bridge.py`
 
 ```diff
 diff --git a/src/lector/safari/bridge.py b/src/lector/safari/bridge.py
@@ -130,7 +130,7 @@ index a89218b..a8c56c6 100644
      """AppleScript or Safari reported an error, or the page script failed in the page."""
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest tests/safari/test_bridge.py`
 Expected: 25 passed
@@ -138,13 +138,13 @@ Expected: 25 passed
 Run: the six gates
 Expected: 617 passed and 16 expected failures; ruff clean; 72 files formatted (73 in the real tree, with this plan); basedpyright 0 errors; tsc clean; Biome 17 files
 
-- [ ] **Step 5: Commit (owner)** — `Add the AppleScript that lists every Safari tab's place and address`
+- [x] **Step 5: Commit (owner)** — `Add the AppleScript that lists every Safari tab's place and address`
 
 ## Task 2: Find a moved tab by its address and token
 
 When a call misses the reading's tab, the bridge lists every tab, calls the page script in those showing the reading's address (the same window first), and keeps the place of the one holding this reading's token. A tick, and the `destroy` that ends a reading, both go through it, so a dragged tab keeps its reading and is left clean when the reading ends. The fake Safari gains several tabs, each a WebKit page at a window and a place, so a test can drag one.
 
-- [ ] **Step 1: Write the failing tests** in `tests/safari/test_bridge.py` (one whole-file Write: the fake, the new tests and `Refusing` are separate regions)
+- [x] **Step 1: Write the failing tests** in `tests/safari/test_bridge.py` (one whole-file Write: the fake, the new tests and `Refusing` are separate regions)
 
 ```diff
 diff --git a/tests/safari/test_bridge.py b/tests/safari/test_bridge.py
@@ -343,12 +343,12 @@ index e17adfe..875ec96 100644
  class Scripted:
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/safari/test_bridge.py`
 Expected: 9 failed, 26 passed. Seven answer `'gone'` where the tab has only moved (`assert 'gone' == '[]'`, and `'[{"cmd":"next"}]'` for the moved tab's key press), `test_a_tab_found_again_is_asked_where_it_was_found` likewise, and `test_destroy_reaches_a_moved_tab` finds the page script still in the moved tab (`['object', 1] == ['undefined', 0]`).
 
-- [ ] **Step 3: Implement** in `src/lector/safari/bridge.py` (one whole-file Write)
+- [x] **Step 3: Implement** in `src/lector/safari/bridge.py` (one whole-file Write)
 
 ```diff
 diff --git a/src/lector/safari/bridge.py b/src/lector/safari/bridge.py
@@ -505,7 +505,7 @@ index a8c56c6..5b0bb3e 100644
 +    return address.split("#", 1)[0]
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest tests/safari/test_bridge.py`
 Expected: 35 passed
@@ -513,13 +513,13 @@ Expected: 35 passed
 Run: the six gates
 Expected: 627 passed and 16 expected failures; ruff clean; 72 files formatted (73 in the real tree); basedpyright 0 errors; tsc clean; Biome 17 files
 
-- [ ] **Step 5: Commit (owner)** — `Find a reading's tab again by its address and token when the tab moves`
+- [x] **Step 5: Commit (owner)** — `Find a reading's tab again by its address and token when the tab moves`
 
 ## Task 3: The smoke script follows a tab when the tab before it closes
 
 Playwright's WebKit isn't Safari, so the smoke script checks the search in real Safari, in its own window: it adds a second tab on the article fixture, starts a reading there, closes the first tab, and checks that the next tick finds the tab at its new place, highlights there and is left clean. It times the tick that searched. Dragging a tab, and moving it to another window, are the owner's walk (Task 4): AppleScript's `move` for tabs isn't something the agent can try here.
 
-- [ ] **Step 1: Change** `scripts/smoke_safari.py` (one whole-file Write: the docstring, a shared `HIGHLIGHTED`, the `javascript` helper's tab, and the new step)
+- [x] **Step 1: Change** `scripts/smoke_safari.py` (one whole-file Write: the docstring, a shared `HIGHLIGHTED`, the `javascript` helper's tab, and the new step)
 
 ```diff
 diff --git a/scripts/smoke_safari.py b/scripts/smoke_safari.py
@@ -612,32 +612,32 @@ index 24544b8..4907600 100644
      closed.start()
 ```
 
-- [ ] **Step 2: Run the gates**
+- [x] **Step 2: Run the gates**
 
 Run: the six gates
 Expected: 627 passed and 16 expected failures; ruff clean; 72 files formatted (73 in the real tree); basedpyright 0 errors; tsc clean; Biome 17 files
 
-- [ ] **Step 3: The owner runs the smoke script**, when they choose to (it opens a Safari window, adds a tab, closes that tab, and closes the window at the end; AGENTS.md's stack note on the development scripts' windows applies)
+- [x] **Step 3: The owner runs the smoke script**, when they choose to (it opens a Safari window, adds a tab, closes that tab, and closes the window at the end; AGENTS.md's stack note on the development scripts' windows applies)
 
 Run: `uv run scripts/smoke_safari.py`
 Expected (not observed: only the owner's run shows it): every earlier `ok:` line as before; then `ok: a reloaded page has gone`; then `ok: a reading follows its tab when the tab before it closes, found again in N ms, and its page is left as it was`; then the closed window's line and `Smoke test passed.`
 
-- [ ] **Step 4: Commit (owner)** — `Check in the smoke script that a reading follows its tab when the tab before it closes`
+- [x] **Step 4: Commit (owner)** — `Check in the smoke script that a reading follows its tab when the tab before it closes`
 
 ## Task 4: The owner's walk
 
 The cases the index names, in the owner's own Safari, each with `uv run lector read`, each step listed in the chat turn when it comes. For each: the reading carries on without a break, the highlight is on the page in its new place, and when the reading is stopped with Control-C the highlight is gone.
 
-- [ ] (owner) An article in the second tab, another tab to its left; close the left-hand tab mid-reading.
-- [ ] (owner) Drag the article's tab to another position in its window mid-reading.
-- [ ] (owner) Drag the article's tab out into another window mid-reading.
-- [ ] (owner) Close the article's own tab mid-reading: the reading ends with "The page went away."
+- [x] (owner) An article in the second tab, another tab to its left; close the left-hand tab mid-reading.
+- [x] (owner) Drag the article's tab to another position in its window mid-reading.
+- [x] (owner) Drag the article's tab out into another window mid-reading.
+- [x] (owner) Close the article's own tab mid-reading: the reading ends with "The page went away."
 
 ## Task 5: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Amend the spec where the plan deviated from its letter: §4.1's *Tab identity* says the bridge looks in "the other tabs of the window, then in every window"; it now looks only in tabs showing the reading's address (agent)
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end (agent)
+- [x] Amend the spec where the plan deviated from its letter: §4.1's *Tab identity* says the bridge looks in "the other tabs of the window, then in every window"; it now looks only in tabs showing the reading's address (agent)
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase2-slice8-tabs`
 
 ## Done when

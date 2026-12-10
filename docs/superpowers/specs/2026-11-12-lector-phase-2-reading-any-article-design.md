@@ -86,7 +86,7 @@ No database and no settings file in this phase (saved settings are the on-page c
 
 **A busy page** (moved to the roadmap with the misbehaving pages, 2026-12-09; not built this phase). When the page can't answer because a dialog is up, the bridge stops waiting after a short timeout and the tick goes on without the page's commands that time; the player, the engine and the session keep moving, and the highlight catches up when the page answers again. The reader's `Page` protocol gains a way to say "busy" alongside `GONE`; the timeout and the exact shape are that slice's.
 
-**Tab identity** (the tabs slice). When the tab the bridge addresses has gone, or holds another reading's token, the bridge looks for its token in the other tabs of the window, then in every window, and if it finds it, addresses that tab from then on. Only when no tab holds the token has the page gone.
+**Tab identity** (the tabs slice, built). When the tab the bridge addresses has gone, or holds another reading's token, the bridge asks Safari once for every tab's address, and looks for its token only in the tabs showing the reading's address (its fragment aside): those in the same window first, then the other windows. It addresses the tab holding the token from then on. Only when no tab holds the token has the page gone. It never runs a call in a tab showing another page, and the reading's address is the one recorded at `start`, so a page that changes its address other than by its fragment and then moves isn't found (see the roadmap's *Misbehaving pages*). Built by `SafariTab._call`, with `LIST_TABS` answering the tabs as a line each.
 
 ### 4.2 Invariants
 
