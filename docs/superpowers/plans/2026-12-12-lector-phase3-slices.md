@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 3 (Menu bar app). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md](../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md).
 
-Last updated: 2026-12-12 — the phase's slices cut; slice 1 next.
+Last updated: 2026-12-12 — slice 1 planned.
 
 ## Conventions
 
@@ -15,7 +15,9 @@ Last updated: 2026-12-12 — the phase's slices cut; slice 1 next.
 
 ## Slices
 
-### Slice 1 — A reading started and ended inside the run loop
+### Slice 1 — A reading started and ended inside the run loop (_in progress_)
+
+- **Plan:** [2026-12-12-lector-phase3-slice1-reading-lifetime.md](2026-12-12-lector-phase3-slice1-reading-lifetime.md)
 
 - **Goal:** a reading becomes something a caller starts and that ends itself in a tick, inside a run loop that keeps running, and the session can stop a reading and pause one; `lector read` behaves as before.
 - **Introduces:** the reading's lifetime as an object (engine, audio output, `Reader`, page, closed in the first phase's order) with a synth it doesn't own; the session's Stop reading and Pause commands, `End` with a reason, `Ended`'s `"stopped"`; the one-reading lock under `~/Library/Application Support/Lector/` (path injected in tests).
