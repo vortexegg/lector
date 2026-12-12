@@ -1,0 +1,271 @@
+[
+ {
+  "step": "1",
+  "what": "Lector highlights the headline",
+  "action_result": "ticked 0",
+  "state": {
+   "registry": [
+    "lector-sentence"
+   ],
+   "sameObject": true,
+   "adoptedSheets": 1,
+   "lectorSheet": 1,
+   "range": {
+    "text": "When a Walmart closes, what happens to nearby\u00a0stores?",
+    "connected": true,
+    "top": 409,
+    "left": 9,
+    "width": 596,
+    "height": 93
+   },
+   "viewport": [
+    823,
+    881
+   ],
+   "scrollY": 0,
+   "kept": 116,
+   "keptDetached": 0
+  },
+  "seen": "y"
+ },
+ {
+  "step": "2",
+  "what": "Lector highlights the first body sentence",
+  "action_result": "ticked 2",
+  "state": {
+   "registry": [
+    "lector-sentence"
+   ],
+   "sameObject": true,
+   "adoptedSheets": 1,
+   "lectorSheet": 1,
+   "range": {
+    "text": "Shoppers often greet the closure of a Walmart with dismay, w",
+    "connected": true,
+    "top": 592,
+    "left": 134,
+    "width": 546,
+    "height": 51
+   },
+   "viewport": [
+    823,
+    881
+   ],
+   "scrollY": 0,
+   "kept": 116,
+   "keptDetached": 0
+  },
+  "seen": "y"
+ },
+ {
+  "step": "3",
+  "what": "the same sentence selected, as if dragged over with the mouse",
+  "action_result": "selected",
+  "state": {
+   "registry": [
+    "lector-sentence"
+   ],
+   "sameObject": true,
+   "adoptedSheets": 1,
+   "lectorSheet": 1,
+   "range": null,
+   "viewport": [
+    823,
+    881
+   ],
+   "scrollY": 0,
+   "kept": 116,
+   "keptDetached": 0
+  },
+  "seen": "y"
+ },
+ {
+  "step": "4",
+  "what": "the selection cleared, and a second highlight in red from a new adopted sheet",
+  "action_result": null,
+  "state": {
+   "registry": [
+    "lector-sentence"
+   ],
+   "sameObject": true,
+   "adoptedSheets": 1,
+   "lectorSheet": 1,
+   "range": null,
+   "viewport": [
+    823,
+    881
+   ],
+   "scrollY": 0,
+   "kept": 116,
+   "keptDetached": 0
+  },
+  "seen": "n"
+ },
+ {
+  "step": "5",
+  "what": "a third highlight in blue on the next sentence, styled from a <style> element",
+  "action_result": null,
+  "state": {
+   "registry": [
+    "lector-sentence"
+   ],
+   "sameObject": true,
+   "adoptedSheets": 1,
+   "lectorSheet": 1,
+   "range": null,
+   "viewport": [
+    823,
+    881
+   ],
+   "scrollY": 0,
+   "kept": 116,
+   "keptDetached": 0
+  },
+  "seen": "n"
+ },
+ {
+  "step": "6",
+  "what": "Lector highlights the headline",
+  "action_result": "ticked 0",
+  "state": {
+   "registry": [
+    "lector-sentence"
+   ],
+   "sameObject": true,
+   "adoptedSheets": 1,
+   "lectorSheet": 1,
+   "range": {
+    "text": "Extreme weather risk is scaring big corporations away from p",
+    "connected": true,
+    "top": 315,
+    "left": 9,
+    "width": 691,
+    "height": 187
+   },
+   "viewport": [
+    823,
+    881
+   ],
+   "scrollY": 0,
+   "kept": 114,
+   "keptDetached": 0
+  },
+  "seen": "y"
+ },
+ {
+  "step": "7",
+  "what": "Lector highlights the first body sentence",
+  "action_result": "ticked 2",
+  "state": {
+   "registry": [
+    "lector-sentence"
+   ],
+   "sameObject": true,
+   "adoptedSheets": 1,
+   "lectorSheet": 1,
+   "range": {
+    "text": "When multinational companies decide where to build a factory",
+    "connected": true,
+    "top": 592,
+    "left": 134,
+    "width": 587,
+    "height": 109
+   },
+   "viewport": [
+    823,
+    881
+   ],
+   "scrollY": 0,
+   "kept": 114,
+   "keptDetached": 0
+  },
+  "seen": "y"
+ },
+ {
+  "step": "8",
+  "what": "Lector highlights the second sentence, the standfirst",
+  "action_result": "ticked 1",
+  "state": {
+   "registry": [
+    "lector-sentence"
+   ],
+   "sameObject": true,
+   "adoptedSheets": 1,
+   "lectorSheet": 1,
+   "range": {
+    "text": "Republicans have suffered one of the worst midterm defeats i",
+    "connected": true,
+    "top": 330,
+    "left": 440,
+    "width": 339,
+    "height": 88
+   },
+   "viewport": [
+    823,
+    881
+   ],
+   "scrollY": 0,
+   "kept": 1846,
+   "keptDetached": 0
+  },
+  "seen": "y"
+ },
+ {
+  "step": "9",
+  "what": "nothing changed by Lector; you scrolled away and back",
+  "action_result": null,
+  "state": {
+   "registry": [
+    "lector-sentence"
+   ],
+   "sameObject": true,
+   "adoptedSheets": 1,
+   "lectorSheet": 1,
+   "range": {
+    "text": "Republicans have suffered one of the worst midterm defeats i",
+    "connected": true,
+    "top": 330,
+    "left": 440,
+    "width": 339,
+    "height": 88
+   },
+   "viewport": [
+    823,
+    881
+   ],
+   "scrollY": 0,
+   "kept": 1846,
+   "keptDetached": 1679
+  },
+  "seen": "y"
+ },
+ {
+  "step": "10",
+  "what": "Lector highlights the standfirst again (the same sentence, ticked afresh)",
+  "action_result": "ticked 1",
+  "state": {
+   "registry": [
+    "lector-sentence"
+   ],
+   "sameObject": true,
+   "adoptedSheets": 1,
+   "lectorSheet": 1,
+   "range": {
+    "text": "Republicans have suffered one of the worst midterm defeats i",
+    "connected": true,
+    "top": 330,
+    "left": 440,
+    "width": 339,
+    "height": 88
+   },
+   "viewport": [
+    823,
+    881
+   ],
+   "scrollY": 0,
+   "kept": 1846,
+   "keptDetached": 1679
+  },
+  "seen": "y"
+ }
+]

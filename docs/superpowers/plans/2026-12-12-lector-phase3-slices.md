@@ -1,0 +1,118 @@
+# Lector Phase 3 — Slice Index
+
+A living overview of the slices that make up Phase 3 (Menu bar app). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md](../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md).
+
+Last updated: 2026-12-12 — the phase's slices cut; slice 1 next.
+
+## Conventions
+
+- **Thirteen slices.** The work changes character often (a refactor of the reading's lifetime, a pure settings module, an AppKit app, a ctypes binding, macOS notifications, an install that compiles and signs, owner-run Safari checks, a design session, audio devices, flags, a review), and each is small enough to review in one sitting. The order lets the owner start using Lector daily after slice 7, so the week of daily use in the exit criteria can run while the later slices land.
+- **Migrations:** none. The settings file is created on the first change; flags are files under the gitignored `data/flags/`.
+- **Interactive design sessions:** slice 8 (the icon and the menu's look).
+- **Owner-run steps:** running `lector install` and `launchctl` (slice 6), answering the Automation and notification prompts (slices 5 and 6), switching Safari's Apple Events setting off and on (slice 7), unplugging headphones (slice 10), and every walk in the owner's Safari.
+- **Every slice ends green on every gate** and is independently reviewable and revertible. Each gets its own branch off an up-to-date `main`, merged back with a plain fast-forward by the owner.
+- **Do not run `start-phase` for this phase.** Its brainstorm happened 2026-12-11 to 12. Use `continue-slice`.
+
+## Slices
+
+### Slice 1 — A reading started and ended inside the run loop
+
+- **Goal:** a reading becomes something a caller starts and that ends itself in a tick, inside a run loop that keeps running, and the session can stop a reading and pause one; `lector read` behaves as before.
+- **Introduces:** the reading's lifetime as an object (engine, audio output, `Reader`, page, closed in the first phase's order) with a synth it doesn't own; the session's Stop reading and Pause commands, `End` with a reason, `Ended`'s `"stopped"`; the one-reading lock under `~/Library/Application Support/Lector/` (path injected in tests).
+- **Tests:** the lifetime against a fake page, synth and player, ending every way it can, then a second reading with the same synth; the close order; the new session commands as pure input and output; the lock refusing a second reading; `lector read`'s tests unchanged.
+- **Done when:** `lector read` reads in the owner's Safari as before (the smoke script passes); all gates green.
+
+### Slice 2 — Saved settings
+
+- **Goal:** the voice, speed, when changes apply and the two shortcuts live in one settings file, the last value used wins, and `lector read` starts from it.
+- **Introduces:** the settings module outside `lector.core` (read, defaults, validation, atomic write); the chord format (`control+option+L`) and its parser; `lector read` reading the file, its flags applying to that run only, and a speed or voice change made during a reading written back.
+- **Tests:** every bad value and a missing or unreadable file falling back to defaults with a reason; the atomic write; a page ⌥= during a `lector read` run written; a `--speed` flag not written.
+- **Done when:** a speed change made with ⌥= in one `lector read` run is where the next run starts; all gates green.
+
+### Slice 3 — The menu bar app
+
+- **Goal:** `uv run lector app` puts Lector in the menu bar with Kokoro loaded, and its menu starts, pauses, skips and stops a reading of the front Safari tab.
+- **Introduces:** `lector app`; the app's lock (one copy); Kokoro loaded on a worker thread with "Loading the voice…"; the status item (a placeholder icon until slice 8) and the menu as a pure function of the app's state, drawn by AppKit; now playing, from `InitAnswer`'s new `title` (contract, both sides and the examples); Listen/Pause, Stop reading, next and previous sentence, Read front tab instead, Quit through `stop:`.
+- **Tests:** the menu's model for idle, loading, reading, paused and a pending value; menu actions becoming commands in the tick's command step; `title` through the contract; Quit closing a reading in order; the second copy quitting.
+- **Done when:** in the owner's Safari, the menu reads an article from start to Stop reading, then another, without Kokoro reloading; all gates green.
+
+### Slice 4 — The global shortcuts
+
+- **Goal:** ⌃⌥L and ⌃⌥⌘L drive the app from any app in front, read from the settings file.
+- **Introduces:** the Carbon binding through `ctypes` (from `prototypes/hotkey`); registering the two chords from settings at start; a chord that fails to register reported (a log line until slice 5); a shortcut pressed with Lector's menu open closing the menu and acting (spec §9).
+- **Tests:** the chord-to-key-code table; registering and unregistering a chord no one uses; the handler's id mapped to the right command; the process's own duplicate refused.
+- **Done when:** in the owner's Safari, both shortcuts start, pause and replace readings with Safari, a terminal and an editor in front, and with Lector's menu open (matching the owner's Amethyst check); all gates green.
+
+### Slice 5 — Messages
+
+- **Goal:** what needs the owner's attention is a notification, and the last message is a line in the menu.
+- **Introduces:** first, the check that a notification from Python under Lector's launcher counts as Lector (spec §9), with the fallback if not; then the messages of spec §5.4, each event mapped to a notification, a menu line or both; errors to the log.
+- **Tests:** which events notify and which only set the menu line; each message's text; the menu line kept until the next reading.
+- **Done when:** in the owner's Safari, a page with nothing to read and a reading whose tab closes each give the message the spec names; all gates green.
+
+### Slice 6 — Install and launch at login
+
+- **Goal:** `lector install` makes Lector start at login as Lector, and `lector uninstall` undoes it.
+- **Introduces:** `lector install` and `lector uninstall` (the one-time downloads, `~/Applications/Lector.app` with its compiled launcher signed ad hoc, the LaunchAgent plist, the printed `launchctl` command); a reinstall that leaves an identical launcher alone; the "Launch at login" menu item; the app's log under `~/Library/Logs/Lector/`; `basedpyright` widened to `scripts/`.
+- **Tests:** install into a temporary home (plists lint clean, the launcher compiles, `codesign --verify`, a second install byte-identical), uninstall removing both, nothing loaded; `basedpyright` green over `scripts/`.
+- **Done when:** the owner installs, logs out and in, and Lector is in the menu bar, listed as Lector in Login Items, and asks for Safari's Automation permission as Lector; all gates green. **The owner's week of daily use can start here.**
+
+### Slice 7 — Security review
+
+- **Goal:** the roadmap's security review, done before the owner relies on Lector daily, with each finding fixed or homed.
+- **Introduces:** a written review of the threads' list (the page's view of `window.__lector` and the token, synthetic key events and an `isTrusted` check, the Automation grant held by Lector.app, the corpus, flags and log on disk), presented to the owner, then fixes the owner chooses as added tasks.
+- **Tests:** for each fix, the test that would have caught the hole.
+- **Done when:** every finding is fixed or homed in the roadmap with the owner's agreement; all gates green.
+
+### Slice 8 — First-run checks
+
+- **Goal:** a Safari setting that's off, a refused permission or a missing download gets a message saying exactly what to do.
+- **Introduces:** the errors Safari answers for "Allow JavaScript from Apple Events" off and for an Automation refusal, captured with the owner switching each (spec §9); their messages; the check for Kokoro's weights at start.
+- **Tests:** each Safari error mapped to its message, against a fake `NSAppleScript`; a missing download at start.
+- **Done when:** with the setting switched off by the owner, ⌃⌥L gives the message naming it, and switching it back reads again; all gates green.
+
+### Slice 9 — The icon and the menu's look 👀
+
+- **Goal:** the status item's icon and the menu's layout as the owner judges them in their own menu bar.
+- **Introduces:** an interactive design session on a throwaway status item (light and dark, idle and reading, the menu with its speed slider), kept under `prototypes/`; then the agreed icon as a template image and the layout in the app.
+- **Tests:** the menu's model still describes what is drawn; the icon is a template image.
+- **Done when:** the owner has judged the icon and menu in their menu bar and the app shows the agreed design; all gates green.
+
+### Slice 10 — Settings in the menu
+
+- **Goal:** the voice, speed and "when changes apply" can be changed from the menu, during a reading or not, and are kept.
+- **Introduces:** the voice submenu from the downloaded English voices; the speed slider in 0.05 steps; the "when changes apply" submenu; each change a session command during a reading (the next-sentence rule) and written to the settings file.
+- **Tests:** the voice list from a fake cache; a menu change becoming the right command and the right write; a pending value marked in now playing.
+- **Done when:** in the owner's Safari, a speed and a voice change from the menu wait for the next sentence (or restart it, with "Immediately") and survive a restart of Lector; all gates green.
+
+### Slice 11 — Audio output changes and long pauses
+
+- **Goal:** a change of audio output pauses the reading, and a long pause lets the Mac sleep.
+- **Introduces:** how the player learns its output changed or went (spec §9), turned into the session's Pause with a message; resuming on the new output; closing the output after a minute paused and opening it again on resume.
+- **Tests:** the reader against a fake player that reports its device gone; the one-minute close and reopen with a fake clock; no output held by an idle app.
+- **Done when:** unplugging headphones mid-reading pauses it with a notification and ⌃⌥L resumes on the speakers; a reading paused for a minute shows no audio assertion in `pmset -g assertions`; all gates green.
+
+### Slice 12 — Flag a page
+
+- **Goal:** the owner can flag the page being read, or just read, as read wrong, and see it later in the review view.
+- **Introduces:** the capture code available to the app (spec §9); "Flag this page as read wrong…" with its note window; `data/flags/<time>/` with `flag.json` and `page.html`; the review view listing flags.
+- **Tests:** a flag's files from a fake reading and page; a flag whose page has gone saved without its copy; the folder name.
+- **Done when:** a page flagged in the owner's Safari shows in the review view with what was read marked; all gates green.
+
+### Slice 13 — Close-out (phase exit walk)
+
+- **Goal:** the phase's exit criteria hold against the running system.
+- **Introduces:** fixes the walk finds, as added TDD tasks; docs; the roadmap's "done" mark and learnings.
+- **Done when:** every exit criterion below is walked and holds in the owner's Safari, chaining operations across slices rather than repeating each slice's own check (for example: a reading started by ⌃⌥L, its speed changed from the menu, headphones unplugged, resumed by ⌃⌥L, flagged, then replaced by ⌃⌥⌘L), and the owner's week of daily use is done. Fixes found by the walk land in this slice.
+
+## Exit criteria
+
+1. `lector install`, run by the owner, builds Lector.app and its LaunchAgent; Lector starts at login, appears in System Settings as Lector, and macOS asks for Safari's Automation permission as Lector.
+2. Both shortcuts and the menu start, pause, skip and stop readings on articles from the owner's corpus, in the owner's Safari, with any app in front; Read front tab instead replaces a reading; a speed or voice change from the menu follows the next-sentence rule and is still there after Lector restarts.
+3. With "Allow JavaScript from Apple Events" switched off by the owner, ⌃⌥L gets a notification saying exactly what to turn on; a page with nothing to read gets its notification and menu line.
+4. Unplugging headphones mid-reading pauses it with a notification, and ⌃⌥L resumes it on the speakers.
+5. A flagged page is saved under `data/flags/` and shows in the review view with what was read.
+6. A warm start and a reading make no network connection (`scripts/check_offline.py`).
+7. The security review's findings are each fixed or homed.
+8. All six gates are green, with `scripts/` type-checked.
+9. The owner uses Lector daily for a week without opening a terminal.
