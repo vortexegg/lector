@@ -1,6 +1,6 @@
 # Lector Phase 3 — Menu bar app
 
-Status: design agreed 2026-12-12 (brainstormed through `start-phase`, 2026-12-11 to 12); slice index to follow.
+Status: design agreed 2026-12-12 (brainstormed through `start-phase`, 2026-12-11 to 12); amended 2026-12-13 (the shortcuts built in, the settings file Lector's to write).
 
 Companion documents: [roadmap](../../roadmap.md); [the product design](2026-11-07-lector-design.md), whose §5.1 (starting and stopping), §5.2 (the menu bar) and §5.5 (first run) this phase builds and cites as "design §N"; [the first phase's spec](2026-11-07-lector-phase-1-read-the-front-tab-design.md), which built the session, engine, player, tick, host and bridge this phase reuses, and whose invariants still hold; [the any-article phase's spec](2026-11-12-lector-phase-2-reading-any-article-design.md), which settled what gets read and how a reading follows its tab; [AGENTS.md](../../../AGENTS.md); and the spikes behind this spec, [prototypes/hotkey](../../../prototypes/hotkey/README.md) and [prototypes/login-item](../../../prototypes/login-item/README.md).
 
@@ -11,7 +11,7 @@ Lector today is a terminal command: `uv run lector read` reads the front Safari 
 In scope:
 
 - **The app:** one long-running process (`lector app`) with a status item and its menu, Kokoro loaded once, and at most one reading at a time.
-- **The global shortcuts** (design §5.1): ⌃⌥L Listen and ⌃⌥⌘L Read front tab instead, read from the settings file.
+- **The global shortcuts** (design §5.1): ⌃⌥L Listen and ⌃⌥⌘L Read front tab instead, built in; changing them waits for the shortcut recorder (§7).
 - **Stop reading**, from the menu (moved in from the on-page controls phase).
 - **Saved settings:** one JSON file, the last value used wins (moved in from the on-page controls phase).
 - **Messages without a terminal:** notifications for what needs acting on, and the last message as a line in the menu.
@@ -69,15 +69,15 @@ No database. Two files the app owns (settings, flags) and one bundle it builds (
 {
   "voice": "af_heart",
   "speed": 1.1,
-  "changes": "next",
-  "shortcuts": { "listen": "control+option+L", "instead": "control+option+command+L" }
+  "changes": "next"
 }
 ```
 
+- **Lector writes the file; the owner isn't expected to** (owner, 2026-12-13). Every setting in it is changed from the menu or the page, and the file only keeps the choices between runs.
 - One value per setting; the last one used wins (design §5.3). A change made from the menu, or during a reading from the page (⌥= or ⌥−, in the app or under `lector read`), is written when it is made. `lector read` starts from the file too; its `--voice`, `--speed` and `--changes` apply to that run only and aren't written.
-- **Three writers share the file** (the app, `lector read`, and the owner editing it by hand), so a change re-reads the file and writes only the key that changed, keeping every other value as it stands, including one the app can't use. The app reads the file at start and again at each reading's start.
-- Shortcuts are written as modifiers and one key, so the owner can edit them by hand; the app reads them at start, and changing them is by editing the file until the shortcut recorder (roadmap) exists.
-- A missing file means the defaults, written on the first change. A missing key takes its default; an unknown key is ignored. A file that can't be read, or a value out of range (a speed outside 0.5–2.0, an unknown voice, a shortcut it can't parse), never stops the app: that value takes its default and a notification says which.
+- **Two writers share the file** (the app and `lector read`, and the owner can still open it), so a change re-reads the file and writes only the key that changed, keeping every other value as it stands, including one the app can't use. The app reads the file at start and again at each reading's start.
+- **The shortcuts aren't in the file this phase** (owner, 2026-12-13): ⌃⌥L and ⌃⌥⌘L are built in, and the shortcut recorder (roadmap) brings their setting together with the menu item that changes it, so no setting is ever changed by typing into the file.
+- A missing file means the defaults, written on the first change. A missing key takes its default; an unknown key is ignored. A file that can't be read, or a value out of range (a speed outside 0.5–2.0, an unknown voice), never stops the app: that value takes its default and a notification says which. A change to a file that can't be read isn't written, so nothing in it is lost; the change holds for that reading only, and a message says it wasn't saved.
 - Written to a temporary file and renamed over the old one, so a crash never leaves half a file.
 - Follow along arrives with the on-page controls phase; the file's shape takes new keys without a version number.
 
@@ -154,14 +154,14 @@ The look, and the icon, are settled in an interactive design session; this is wh
 ```
 
 - The menu's first lines are redrawn from the reading in the tick, as the terminal's status line is today. Items that don't apply (Stop reading with nothing reading) are disabled, and built controls only: nothing unbuilt is shown greyed out.
-- **Not in the menu this phase:** follow along (nothing to follow until the on-page controls phase), the debug panel (dropped; the log does its job), and changing the shortcuts (the settings file, until the recorder).
+- **Not in the menu this phase:** follow along (nothing to follow until the on-page controls phase), the debug panel (dropped; the log does its job), and changing the shortcuts (built in until the recorder).
 - The status item is a monochrome template image; it doesn't change for an error. Whether it changes while reading is the design session's.
 
 ### 5.3 The shortcuts (design §5.1)
 
 - **⌃⌥L, Listen:** with nothing reading, start reading the front Safari tab; with a reading, playing or paused, toggle its pause, whichever app is in front.
 - **⌃⌥⌘L, Read front tab instead:** end any reading and start reading the front Safari tab; with nothing reading, the same as ⌃⌥L.
-- The press is taken before the front app sees it. Both chords come from the settings file. Carbon can't tell Lector that another app holds the same chord, so a clash shows only as both apps acting; the default avoids the owner's one known clash.
+- The press is taken before the front app sees it. Both chords are built in this phase (§4.1). Carbon can't tell Lector that another app holds the same chord, so a clash shows only as both apps acting; the default avoids the owner's one known clash.
 - **With Lector's menu open,** a shortcut closes the menu and acts at once, as Amethyst's do (owner's check, 2026-12-11). The spike's handler held presses until the menu closed; how to match is the shortcuts slice's (§9).
 - **Where reading starts:** at the first sentence. Starting at the selection stays with the on-page controls phase.
 
@@ -200,8 +200,8 @@ Under `uv run pytest`, as before; nothing touches the owner's Safari, plays soun
 
 - **Session:** Stop reading and Pause, as pure input and output, including Pause on a paused reading and Stop with audio pending.
 - **The reading's lifetime:** started and ended inside a running loop against a fake page, synth and player, in every way it can end; the close order; a second reading after the first, with the same synth; `lector read`'s behaviour unchanged (its tests pass).
-- **Settings:** reading, defaults, every kind of bad value, the atomic write, last-used-wins from the menu and from the page, `lector read`'s flags not written, and a change keeping every other key as the file holds it (a hand-edited shortcut, a value the app can't use).
-- **Shortcuts:** the chord parser and the key-code table; the ctypes binding registering and unregistering a chord no one uses, and the handler mapping an id to a command; the error for a chord the process already holds.
+- **Settings:** reading, defaults, every kind of bad value, the atomic write, last-used-wins from the menu and from the page, `lector read`'s flags not written, and a change keeping every other key as the file holds it (a key the app doesn't know, a value it can't use).
+- **Shortcuts:** the ctypes binding registering and unregistering a chord no one uses, and the handler mapping an id to a command; the error for a chord the process already holds.
 - **The menu:** what it shows, as a pure function of the app's state (idle, loading, reading, paused, a pending value, a message), so AppKit only draws it.
 - **Messages:** which events notify and which only set the menu line.
 - **Install:** into a temporary home: the bundle's `Info.plist` and the plist lint clean, the launcher compiles and `codesign --verify` passes, an unchanged reinstall leaves the launcher byte-identical, uninstall removes both; nothing is loaded.
@@ -214,7 +214,7 @@ Under `uv run pytest`, as before; nothing touches the owner's Safari, plays soun
 ## 7. Explicitly deferred, by name — and decided against
 
 - **To the on-page controls phase** (now after this one): the popover, the word highlight, follow along (and its menu item), ⌥-click, starting at the selection, voice changes from the page, and "when changes apply" on the page. The highlight spike and the panel-placement spike run at that phase's first start (2026-12-11) are recorded in the roadmap entry for it: a sentence's range found again when a page rebuilds its text (seen on the New Yorker, confirmed in the owner's Safari), the Walmart failure not reproduced, and the panel as one `<lector-ui>` element under `<html>`.
-- **To the roadmap:** a shortcut recorder for changing the shortcuts from the menu; global versions of the page's ⌥-keys, to the *Shortcut behaviour, revisit after use* thread (the plain ⌥-keys can't be taken system-wide without breaking word and paragraph movement in every text field, and ⌃⌥ versions claim six more chords); unloading Kokoro after an idle stretch, if memory ever matters; the keyboard's own play/pause key, with *Media integration*.
+- **To the roadmap:** a shortcut recorder for changing the shortcuts from the menu, which also gives them their place in the settings file (until then they're built in; owner, 2026-12-13); global versions of the page's ⌥-keys, to the *Shortcut behaviour, revisit after use* thread (the plain ⌥-keys can't be taken system-wide without breaking word and paragraph movement in every text field, and ⌃⌥ versions claim six more chords); unloading Kokoro after an idle stretch, if memory ever matters; the keyboard's own play/pause key, with *Media integration*.
 - **To *Downloadable release packages*:** a self-contained `Lector.app` built from a tagged commit, so the owner can use a stable build while development goes on in the folder, and anyone could install without a clone (owner, 2026-12-12: run from the folder now). The design sketched: uv's standalone Python and a relocatable virtual environment with Lector installed non-editable inside the bundle, the launcher finding them relative to itself, the whole bundle signed ad hoc, Kokoro's weights downloaded at first run, and the app writing its own LaunchAgent. Unverified, for a spike when it's picked up: torch, spaCy and misaki from a moved environment on Python 3.15; espeak-ng's data path inside the bundle (about 125 characters, near AGENTS.md's limit); Python's cache writes breaking the bundle's signature; and macOS still asking as Lector. Each new build re-asks for the Automation permission, since its signature changes. Decided against meanwhile: a second clone kept only for the app, a stand-in for a release rather than one.
 - **Decided against:** `SMAppService` (needs a signing identity; untested with ad-hoc signing); a shell-script launcher (macOS asks as "python3.15"); event taps and `NSEvent` global monitors (need Accessibility or Input Monitoring); `quickmachotkey` (no unregister); a separate reading process or a process per reading (§3); a dialog box for messages (too loud for something a shortcut triggers); an icon change for errors (owner); the debug panel (the log does its job; a panel nobody needs is machinery ahead of need).
 
@@ -233,7 +233,7 @@ Under `uv run pytest`, as before; nothing touches the owner's Safari, plays soun
 ## 9. Open questions deferred to their slices
 
 - **The reading's lifetime (first slice, settled 2026-12-13):** `OpenReading` (§4.1) is what a caller starts and the tick ends; `lector read` runs the loop around one and the app will tick several; the lock is an `flock` the system frees when its holder dies (§4.1).
-- **The shortcuts slice:** how a shortcut acts at once while Lector's menu is open (the handler on the application target, a menu delegate that closes the menu, or another way), checked against the owner's Amethyst behaviour; the chord format in the settings file and the key-code table it maps to.
+- **The shortcuts slice:** how a shortcut acts at once while Lector's menu is open (the handler on the application target, a menu delegate that closes the menu, or another way), checked against the owner's Amethyst behaviour.
 - **The menu slice:** how the menu redraws its first lines while open (common-mode timer); the slider as a menu item's view; where the list of downloaded voices comes from (the Hugging Face cache's `voices/` folder, English only).
 - **The messages slice:** whether a notification posted by Python started from Lector's launcher counts as Lector for macOS's notification permission and centre. If not, the fallback is the menu line plus a sound, or the notification posted through the launcher; checked first, with the owner answering the prompt.
 - **The install slice:** whether `clang` gives a byte-identical launcher from the same source and paths (so a reinstall keeps the grant), and what the install does when it doesn't; the downloads' commands and their check; what `lector uninstall` leaves (the settings, the log).

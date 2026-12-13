@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 3 (Menu bar app). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md](../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md).
 
-Last updated: 2026-12-13 — slice 1 done.
+Last updated: 2026-12-13 — slice 1 done; the shortcuts built in rather than in the settings file (owner).
 
 ## Conventions
 
@@ -27,8 +27,8 @@ Last updated: 2026-12-13 — slice 1 done.
 
 ### Slice 2 — Saved settings
 
-- **Goal:** the voice, speed, when changes apply and the two shortcuts live in one settings file, the last value used wins, and `lector read` starts from it.
-- **Introduces:** the settings module outside `lector.core` (read, defaults, validation, atomic write); the chord format (`control+option+L`) and its parser; `lector read` reading the file, its flags applying to that run only, and a speed or voice change made during a reading written back.
+- **Goal:** the voice, speed and when changes apply live in one settings file that Lector writes, the last value used wins, and `lector read` starts from it. The shortcuts are built in (owner, 2026-12-13); the shortcut recorder in the roadmap brings their setting.
+- **Introduces:** the settings module outside `lector.core` (read, defaults, validation, atomic write); `lector read` reading the file, its flags applying to that run only, and a speed or voice change made during a reading written back.
 - **Tests:** every bad value and a missing or unreadable file falling back to defaults with a reason; the atomic write; a page ⌥= during a `lector read` run written; a `--speed` flag not written.
 - **Done when:** a speed change made with ⌥= in one `lector read` run is where the next run starts; all gates green.
 
@@ -41,9 +41,9 @@ Last updated: 2026-12-13 — slice 1 done.
 
 ### Slice 4 — The global shortcuts
 
-- **Goal:** ⌃⌥L and ⌃⌥⌘L drive the app from any app in front, read from the settings file.
-- **Introduces:** the Carbon binding through `ctypes` (from `prototypes/hotkey`); registering the two chords from settings at start; a chord that fails to register reported (a log line until slice 5); a shortcut pressed with Lector's menu open closing the menu and acting (spec §9).
-- **Tests:** the chord-to-key-code table; registering and unregistering a chord no one uses; the handler's id mapped to the right command; the process's own duplicate refused.
+- **Goal:** ⌃⌥L and ⌃⌥⌘L, built in, drive the app from any app in front.
+- **Introduces:** the Carbon binding through `ctypes` (from `prototypes/hotkey`); registering the two chords at start; a chord that fails to register reported (a log line until slice 5); a shortcut pressed with Lector's menu open closing the menu and acting (spec §9).
+- **Tests:** registering and unregistering a chord no one uses; the handler's id mapped to the right command; the process's own duplicate refused.
 - **Done when:** in the owner's Safari, both shortcuts start, pause and replace readings with Safari, a terminal and an editor in front, and with Lector's menu open (matching the owner's Amethyst check); all gates green.
 
 ### Slice 5 — Messages

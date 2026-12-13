@@ -826,7 +826,7 @@ Expected: 643 passed and 16 expected failures (3 warnings, torch's own); ruff cl
 - [x] The owner's check in their Safari: the smoke script (`uv run scripts/smoke_safari.py`, which opens a window of its own and closes it at the end), then `uv run lector read` on an article read to its end and another stopped with Ctrl-C; and, with one `lector read` running, a second in another terminal refused with "Lector is already reading a page." (owner)
 - [x] Amend the spec: the names of decision 1 in §4.1 (agent)
 - [x] Write the slice index's Result note and tick this plan's boxes (agent)
-- [ ] Merge (owner): `git checkout main && git merge phase3-slice1-reading-lifetime`
+- [x] Merge (owner): `git checkout main && git merge phase3-slice1-reading-lifetime`
 
 ## Done when
 
