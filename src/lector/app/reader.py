@@ -1,11 +1,12 @@
 """One reading, moved on a tick at a time from the app's main thread.
 
 Each tick gives the page the sentence to highlight and takes the commands pressed since
-the last tick, then tells the session what the player and the engine report, in that
-order: commands, then a finished sentence, then audio that has arrived. Commands go first
-because the player finishes a sentence as its last audio reaches the device, while it can
-still be heard, so a key pressed then means what the listener hears. Audio goes last, so
-the next sentence starts in the tick the last one finishes.
+the last tick, then those the app gave, then tells the session what the player and the
+engine report, in that order: commands, then a finished sentence, then audio that has
+arrived. Commands go first because the player finishes a sentence as its last audio
+reaches the device, while it can still be heard, so a key pressed then means what the
+listener hears. Audio goes last, so the next sentence starts in the tick the last one
+finishes.
 """
 
 from collections.abc import Callable
@@ -17,6 +18,7 @@ from lector.core.player import Player, PlayerError
 from lector.core.session import (
     Action,
     AudioReady,
+    Command,
     CommandGiven,
     End,
     Event,
@@ -35,7 +37,7 @@ from lector.core.session import (
 )
 from lector.safari.contract import GONE, ContractError, TickState, parse_commands
 
-type Reason = Literal["finished", "gone", "interrupted", "failed"]
+type Reason = Literal["finished", "stopped", "gone", "interrupted", "failed"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,10 +79,16 @@ class Reader:
         self._after_tick = after_tick
         self._due: Rendition | None = None
         self._interrupted = False
+        self._given: list[Command] = []
         self.ended: Ended | None = None
         self.error: Exception | None = None
         self.reading, actions = start(sentences, settings)
         self._carry_out(actions)
+
+    def give(self, command: Command) -> None:
+        """Take a command from the app, such as its menu's or a shortcut's, at the next
+        tick, after the page's own."""
+        self._given.append(command)
 
     def interrupt(self) -> None:
         """End the reading at the next tick. Safe to call from a signal handler, which can
@@ -108,7 +116,8 @@ class Reader:
         if answer == GONE:
             self._end(Ended("gone"))
             return
-        for command in parse_commands(answer):
+        given, self._given = self._given, []
+        for command in (*parse_commands(answer), *given):
             # Until the current sentence's audio is loaded, the player still holds the
             # sentence before it, so its position says nothing about this one.
             position_s = self._player.position_s if self.reading.loaded is not None else 0.0
@@ -139,8 +148,8 @@ class Reader:
                 case Synthesize(due):
                     self._due = due
                     self._engine.request(action)
-                case End():
-                    self._end(Ended("finished"))
+                case End(reason):
+                    self._end(Ended(reason))
 
     def _end(self, ended: Ended) -> None:
         if self.ended is None:

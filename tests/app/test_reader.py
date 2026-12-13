@@ -9,7 +9,14 @@ from fakes import FakePage
 from lector.app.reader import Ended, Reader
 from lector.core.engine import Engine, FakeSynth, Speech, Synth
 from lector.core.player import BLOCK_FRAMES, Player
-from lector.core.session import Reading, ReadingSettings, Rendition, Sentence
+from lector.core.session import (
+    PauseReading,
+    Reading,
+    ReadingSettings,
+    Rendition,
+    Sentence,
+    StopReading,
+)
 
 # 21 words each, so 2.1 s of fake speech: past the 1.5 s after which going back restarts.
 SENTENCES = tuple(Sentence(f"Sentence {i} {'word ' * 19}end.", i // 2) for i in range(6))
@@ -95,6 +102,36 @@ def test_a_key_reaches_the_session_and_the_player() -> None:
         reader.tick()
         assert reader.reading.status == "paused"
         block(player)
+        assert player.position_s == 0.0
+
+
+def test_a_command_the_app_gives_is_taken_at_the_next_tick() -> None:
+    with reading(FakePage()) as (reader, _, _):
+        tick_until(reader, lambda: reader.reading.loaded is not None)
+        reader.give(PauseReading())
+        assert reader.reading.status == "playing"
+        reader.tick()
+        assert reader.reading.status == "paused"
+
+
+def test_the_page_s_commands_are_taken_before_the_app_s() -> None:
+    page = FakePage()
+    with reading(page) as (reader, _, _):
+        tick_until(reader, lambda: reader.reading.loaded is not None)
+        page.press({"cmd": "toggle"})
+        reader.give(PauseReading())
+        reader.tick()
+        # Toggle then pause leaves it paused; pause then toggle would have it playing.
+        assert reader.reading.status == "paused"
+
+
+def test_stop_reading_ends_the_reading_as_stopped_and_silences_it() -> None:
+    with reading(FakePage()) as (reader, player, _):
+        tick_until(reader, lambda: reader.reading.loaded is not None)
+        block(player)
+        reader.give(StopReading())
+        reader.tick()
+        assert reader.ended == Ended("stopped")
         assert player.position_s == 0.0
 
 
