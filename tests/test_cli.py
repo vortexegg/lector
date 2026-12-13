@@ -9,6 +9,7 @@ import pytest
 from sounddevice import PortAudioError
 
 from lector import cli
+from lector.app.lock import one_reading
 from lector.app.reader import Ended, Reason
 from lector.cli import StatusLine, main, parse_args, status_line
 from lector.core.engine import FakeSynth, KokoroNotDownloaded, Synth
@@ -159,8 +160,9 @@ class Lector:
 
 
 @pytest.fixture
-def lector(monkeypatch: pytest.MonkeyPatch) -> Lector:
+def lector(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Lector:
     stand_in = Lector()
+    monkeypatch.setattr(cli, "READING_LOCK", tmp_path / "reading.lock")
     monkeypatch.setattr(cli.SafariTab, "front", lambda: stand_in.front())
     monkeypatch.setattr(cli, "load_voice", stand_in.load_voice)
     monkeypatch.setattr(cli, "read", stand_in.read)
@@ -180,6 +182,7 @@ def test_read_reads_the_front_tab_with_the_settings_given(lector: Lector) -> Non
     ("reason", "status", "said"),
     [
         ("finished", 0, "Finished."),
+        ("stopped", 0, "Stopped."),
         ("gone", 0, "The page went away."),
         ("interrupted", 130, "Stopped."),
     ],
@@ -191,6 +194,15 @@ def test_each_ending_is_reported(
     assert main(["read"]) == status
     out = capsys.readouterr().out
     assert out == f"Found {len(ARTICLE)} sentences. Loading the voice…\n{said}\n"
+
+
+def test_a_reading_while_another_holds_the_lock_is_refused_before_safari_is_asked(
+    lector: Lector, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with one_reading(cli.READING_LOCK):
+        assert main(["read"]) == 1
+    assert capsys.readouterr().err == "Lector is already reading a page.\n"
+    assert lector.tab.log == []
 
 
 def test_a_failed_reading_says_why(lector: Lector, capsys: pytest.CaptureFixture[str]) -> None:

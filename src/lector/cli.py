@@ -11,6 +11,7 @@ from typing import TextIO
 from sounddevice import PortAudioError
 
 from lector.app.host import read
+from lector.app.lock import READING_LOCK, AlreadyReading, one_reading
 from lector.core.engine import KokoroNotDownloaded, KokoroSynth
 from lector.core.session import MAX_SPEED, MIN_SPEED, Reading, ReadingSettings
 from lector.safari.bridge import SafariError, SafariTab
@@ -27,7 +28,12 @@ _LOAD_WARNINGS = (
     "`torch.jit.script` is not supported in Python 3.14+",
 )
 _LOAD_LOGGER = "torch.distributed.elastic.multiprocessing.redirects"
-_ENDINGS = {"finished": "Finished.", "gone": "The page went away.", "interrupted": "Stopped."}
+_ENDINGS = {
+    "finished": "Finished.",
+    "stopped": "Stopped.",
+    "gone": "The page went away.",
+    "interrupted": "Stopped.",
+}
 # The exit status for Ctrl-C, by the shell's convention: 128 plus SIGINT's number.
 _INTERRUPTED = 130
 
@@ -35,6 +41,16 @@ _INTERRUPTED = 130
 def main(argv: Sequence[str] | None = None) -> int:
     """`lector read`: read the front Safari tab aloud. Answers the exit status."""
     settings = parse_args(argv)
+    try:
+        # One page is read at a time, by the app or here.
+        with one_reading(READING_LOCK):
+            return _read(settings)
+    except AlreadyReading as error:
+        return _failed(str(error))
+
+
+def _read(settings: ReadingSettings) -> int:
+    """Read the front Safari tab with these settings. Answers the exit status."""
     status = StatusLine(sys.stdout)
     tab: SafariTab | None = None
     try:
