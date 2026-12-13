@@ -11,6 +11,7 @@ class FakePage:
         self.highlighted: list[int] = []
         self.gone = False
         self.failure: Exception | None = None
+        self.destroy_failure: Exception | None = None
         self._pressed: list[dict[str, object]] = []
         self._log = log if log is not None else []
 
@@ -28,3 +29,5 @@ class FakePage:
 
     def destroy(self) -> None:
         self._log.append("destroy")
+        if self.destroy_failure is not None:
+            raise self.destroy_failure

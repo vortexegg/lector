@@ -14,11 +14,11 @@ from AppKit import NSEventTrackingRunLoopMode
 from fakes import FakePage
 from Foundation import NSDate, NSRunLoop
 
-from lector.app.host import read, repeat
+from lector.app.host import OpenReading, read, repeat
 from lector.app.reader import Ended
 from lector.core.engine import FakeSynth
 from lector.core.player import BLOCK_FRAMES, Player
-from lector.core.session import ReadingSettings
+from lector.core.session import ReadingSettings, StopReading
 from lector.safari.contract import parse_init
 
 INIT_ANSWER = Path(__file__).parents[1] / "contract" / "init-answer.json"
@@ -59,6 +59,50 @@ def fake_output(log: list[str]) -> Callable[[Player], AbstractContextManager[Non
             log.append("output closed")
 
     return open_output
+
+
+def tick_to_its_end(reading: OpenReading) -> Ended:
+    deadline = time.monotonic() + 5
+    while reading.ended is None:
+        assert time.monotonic() < deadline, "the reading never ended"
+        reading.tick()
+        time.sleep(0.002)
+    return reading.ended
+
+
+def test_a_reading_closes_what_it_opened_in_the_tick_it_ends() -> None:
+    log: list[str] = []
+    reading = OpenReading(
+        FakePage(log), FakeSynth(), ARTICLE, SETTINGS, open_output=fake_output(log)
+    )
+    reading.give(StopReading())
+    assert log == []
+    reading.tick()
+    assert reading.ended == Ended("stopped")
+    assert log == ["destroy", "output closed"]
+
+
+def test_one_synth_reads_one_reading_after_another() -> None:
+    log: list[str] = []
+    synth = FakeSynth()
+    for _ in range(2):
+        reading = OpenReading(FakePage(log), synth, ARTICLE, SETTINGS, open_output=fake_output(log))
+        assert tick_to_its_end(reading) == Ended("finished")
+    assert log == ["destroy", "output closed"] * 2
+    assert len(synth.calls) == 2 * len(ARTICLE)
+
+
+def test_a_page_that_cannot_be_left_is_kept_as_the_error_and_the_rest_still_closes() -> None:
+    log: list[str] = []
+    page = FakePage(log)
+    page.destroy_failure = RuntimeError("Safari stopped answering")
+    reading = OpenReading(page, FakeSynth(), ARTICLE, SETTINGS, open_output=fake_output(log))
+    reading.give(StopReading())
+    # An exception out of a tick would stop the run loop's timer for good, without a word.
+    reading.tick()
+    assert reading.ended == Ended("stopped")
+    assert str(reading.error) == "Safari stopped answering"
+    assert log == ["destroy", "output closed"]
 
 
 def test_a_reading_runs_on_the_run_loop_to_its_end_and_leaves_the_page() -> None:
