@@ -12,14 +12,12 @@ from sounddevice import PortAudioError
 
 from lector.app.host import read
 from lector.app.lock import READING_LOCK, AlreadyReading, one_reading
+from lector.app.settings import speed_problem, voice_problem
 from lector.core.engine import KokoroNotDownloaded, KokoroSynth
 from lector.core.session import MAX_SPEED, MIN_SPEED, Reading, ReadingSettings
 from lector.safari.bridge import SafariError, SafariTab
 from lector.safari.contract import ContractError
 
-# Kokoro has a pipeline for American ("a") and British ("b") English only, and a voice's
-# name starts with the letter of its pipeline.
-LANGUAGES = ("a", "b")
 # What torch says about its own internals while Kokoro loads, none of it ours to act on:
 # three warnings, and a log line about a feature macOS lacks.
 _LOAD_WARNINGS = (
@@ -152,10 +150,8 @@ class StatusLine:
 
 
 def _voice(name: str) -> str:
-    if name[:1] not in LANGUAGES:
-        raise argparse.ArgumentTypeError(
-            f"{name!r} isn't an American (a…) or British (b…) English voice"
-        )
+    if (problem := voice_problem(name)) is not None:
+        raise argparse.ArgumentTypeError(problem)
     return name
 
 
@@ -164,8 +160,8 @@ def _speed(text: str) -> float:
         speed = float(text)
     except ValueError:
         raise argparse.ArgumentTypeError(f"{text!r} isn't a number") from None
-    if not MIN_SPEED <= speed <= MAX_SPEED:
-        raise argparse.ArgumentTypeError(f"{speed} is outside {MIN_SPEED} to {MAX_SPEED}")
+    if (problem := speed_problem(speed)) is not None:
+        raise argparse.ArgumentTypeError(problem)
     return speed
 
 
