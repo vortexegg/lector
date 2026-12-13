@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 3 (Menu bar app). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md](../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md).
 
-Last updated: 2026-12-12 — slice 1 planned.
+Last updated: 2026-12-13 — slice 1 done.
 
 ## Conventions
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-12 — slice 1 planned.
 
 ## Slices
 
-### Slice 1 — A reading started and ended inside the run loop (_in progress_)
+### Slice 1 — A reading started and ended inside the run loop (_done_)
 
 - **Plan:** [2026-12-12-lector-phase3-slice1-reading-lifetime.md](2026-12-12-lector-phase3-slice1-reading-lifetime.md)
 
@@ -23,6 +23,7 @@ Last updated: 2026-12-12 — slice 1 planned.
 - **Introduces:** the reading's lifetime as an object (engine, audio output, `Reader`, page, closed in the first phase's order) with a synth it doesn't own; the session's Stop reading and Pause commands, `End` with a reason, `Ended`'s `"stopped"`; the one-reading lock under `~/Library/Application Support/Lector/` (path injected in tests).
 - **Tests:** the lifetime against a fake page, synth and player, ending every way it can, then a second reading with the same synth; the close order; the new session commands as pure input and output; the lock refusing a second reading; `lector read`'s tests unchanged.
 - **Done when:** `lector read` reads in the owner's Safari as before (the smoke script passes); all gates green.
+- **Result (2026-12-13):** landed in four code tasks and a close-out, commits `fb01e6a`, `3636188`, `003bd33` and `9efc7d1`, plus the plan commit `d71dcca`. **What changed:** the session has `StopReading` and `PauseReading` and `End(reason)`; `Reader.give` takes the app's commands after the page's; `OpenReading` (`lector.app.host`) opens the engine, audio output and reader and closes them in the tick it ends (page, then output, then engine), with the synth left open; `read` is `run` around one of them; `lector.app.lock` holds a `flock` that `lector read` takes before asking Safari, so a second reading is refused with "Lector is already reading a page." Nothing sends Stop reading or Pause yet. **Gates:** 643 passed and 16 expected failures (627 on `main`), ruff clean, 79 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files. **The owner's check in their Safari:** the smoke script, a reading to "Finished." with exit 0, Ctrl-C giving "Stopped." with 130 and a clean page, a second `lector read` refused at once while one runs, and the lock free again after Ctrl-C all went as expected. **Deviations from the plan:** none in the code. Mutation testing found that a first test of an error while leaving the page went through the run loop and would have hung the suite had the guard been removed, so it ticks the reading directly. **Re-homed:** nothing; Stop reading and Pause get their senders in slice 3 (the menu) and slice 11 (the audio output), and the app's own lock against a second copy is slice 3's.
 
 ### Slice 2 — Saved settings
 

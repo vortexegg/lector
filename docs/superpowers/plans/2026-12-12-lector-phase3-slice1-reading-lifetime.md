@@ -42,7 +42,7 @@ Specifically checked, rather than assumed:
 
 The session gains the two commands the app will send: Stop reading ends the reading where it is, and Pause pauses a playing reading but, unlike the ⌥Space toggle, never resumes one (the reader gives it when the audio output changes, in slice 11). `End` gains its reason so the two ways a reading ends in the session can be told apart. Nothing sends either command yet.
 
-- [ ] **Step 1: Write the failing tests** in `tests/core/test_session.py`
+- [x] **Step 1: Write the failing tests** in `tests/core/test_session.py`
 
 ```diff
 diff --git a/tests/core/test_session.py b/tests/core/test_session.py
@@ -100,12 +100,12 @@ index 3bc64ee..38a4bb4 100644
  def test_a_finish_for_audio_no_longer_loaded_is_ignored() -> None:
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/core/test_session.py -q`
 Expected: collection error, `ImportError: cannot import name 'PauseReading' from 'lector.core.session'`.
 
-- [ ] **Step 3: Implement** in `src/lector/core/session.py`
+- [x] **Step 3: Implement** in `src/lector/core/session.py`
 
 ```diff
 diff --git a/src/lector/core/session.py b/src/lector/core/session.py
@@ -180,18 +180,18 @@ index 3a4c773..764ecd3 100644
  
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 631 passed and 16 expected failures (3 warnings, torch's own); ruff clean; 77 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files, no fixes. The reader still reports any `End` as finished; Task 2 reads its reason, and nothing sends Stop reading before then.
 
-- [ ] **Step 5: Commit (owner)** — `Add Stop reading and a Pause that never resumes to the session, and say why a reading ended`
+- [x] **Step 5: Commit (owner)** — `Add Stop reading and a Pause that never resumes to the session, and say why a reading ended`
 
 ## Task 2: The reader takes the app's commands and reports a stopped reading
 
 The app's menu and shortcuts need to reach a reading the way the page's keys do, in the tick's command step (spec §4.2, invariant 2). The reader gains `give`, which queues a command for the next tick after the page's own, and reports a reading the session stopped as `Ended("stopped")`.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_reader.py`
+- [x] **Step 1: Write the failing tests** in `tests/app/test_reader.py`
 
 ```diff
 diff --git a/tests/app/test_reader.py b/tests/app/test_reader.py
@@ -253,12 +253,12 @@ index 1456eac..2588030 100644
          tick_until(reader, lambda: reader.reading.loaded == rendition(0))
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_reader.py -q`
 Expected: 3 failed, 14 passed, each `AttributeError: 'Reader' object has no attribute 'give'`.
 
-- [ ] **Step 3: Implement** in `src/lector/app/reader.py`
+- [x] **Step 3: Implement** in `src/lector/app/reader.py`
 
 ```diff
 diff --git a/src/lector/app/reader.py b/src/lector/app/reader.py
@@ -341,18 +341,18 @@ index 27f38de..7ae92a6 100644
          if self.ended is None:
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 634 passed and 16 expected failures (3 warnings, torch's own); ruff clean; 77 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files, no fixes.
 
-- [ ] **Step 5: Commit (owner)** — `Let the app give the reader commands, taken after the page's, and report a stopped reading`
+- [x] **Step 5: Commit (owner)** — `Let the app give the reader commands, taken after the page's, and report a stopped reading`
 
 ## Task 3: A reading that closes itself in the tick it ends
 
 `OpenReading` holds what one reading opens (the engine, the audio output, the reader) and, in the tick that ends it, closes them in the first phase's order: the page, then the output, then the engine. Kokoro's synth is passed in and outlives it, which is what lets the app keep Kokoro loaded across readings. `read` becomes a run of the loop around one `OpenReading`, so `lector read` behaves as before.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/fakes.py`, then `tests/app/test_host.py`
+- [x] **Step 1: Write the failing tests** in `tests/app/fakes.py`, then `tests/app/test_host.py`
 
 ```diff
 diff --git a/tests/app/fakes.py b/tests/app/fakes.py
@@ -444,12 +444,12 @@ index 4bddbab..f7b5d54 100644
      page = FakePage(log)
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_host.py -q`
 Expected: collection error, `ImportError: cannot import name 'OpenReading' from 'lector.app.host'`.
 
-- [ ] **Step 3: Implement** in `src/lector/app/host.py`
+- [x] **Step 3: Implement** in `src/lector/app/host.py`
 
 ```diff
 diff --git a/src/lector/app/host.py b/src/lector/app/host.py
@@ -598,18 +598,18 @@ index f109346..16bfd40 100644
  def repeat(call: Callable[[], None], interval_s: float) -> Any:
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 637 passed and 16 expected failures (3 warnings, torch's own); ruff clean; 77 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files, no fixes.
 
-- [ ] **Step 5: Commit (owner)** — `Make a reading close what it opened in the tick it ends, with the synth kept for the next`
+- [x] **Step 5: Commit (owner)** — `Make a reading close what it opened in the tick it ends, with the synth kept for the next`
 
 ## Task 4: One reading at a time
 
 A reading holds an advisory lock on `~/Library/Application Support/Lector/reading.lock`, which the system lets go of when its holder ends, however it ends. `lector read` holds it for its whole run and refuses to start while another reading holds it, before Safari is asked. It also reports a stopped reading, now that `Ended` can say so.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_lock.py` (new), then `tests/test_cli.py`
+- [x] **Step 1: Write the failing tests** in `tests/app/test_lock.py` (new), then `tests/test_cli.py`
 
 ```diff
 diff --git a/tests/app/test_lock.py b/tests/app/test_lock.py
@@ -725,12 +725,12 @@ index d08a690..aee8c04 100644
      assert main(["read"]) == 1
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_lock.py tests/test_cli.py -q`
 Expected: 2 errors during collection, each `ModuleNotFoundError: No module named 'lector.app.lock'`.
 
-- [ ] **Step 3: Implement** in `src/lector/app/lock.py` (new), then `src/lector/cli.py`
+- [x] **Step 3: Implement** in `src/lector/app/lock.py` (new), then `src/lector/cli.py`
 
 ```diff
 diff --git a/src/lector/app/lock.py b/src/lector/app/lock.py
@@ -813,19 +813,19 @@ index 1bce3bc..a660183 100644
      try:
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 643 passed and 16 expected failures (3 warnings, torch's own); ruff clean; 79 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files, no fixes. After the run, `~/Library/Application Support/Lector` doesn't exist: every test points the lock at a temporary folder.
 
-- [ ] **Step 5: Commit (owner)** — `Keep to one reading at a time with a lock the system frees when its holder ends`
+- [x] **Step 5: Commit (owner)** — `Keep to one reading at a time with a lock the system frees when its holder ends`
 
 ## Task 5: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] The owner's check in their Safari: the smoke script (`uv run scripts/smoke_safari.py`, which opens a window of its own and closes it at the end), then `uv run lector read` on an article read to its end and another stopped with Ctrl-C; and, with one `lector read` running, a second in another terminal refused with "Lector is already reading a page." (owner)
-- [ ] Amend the spec: the names of decision 1 in §4.1 (agent)
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end (agent)
+- [x] The owner's check in their Safari: the smoke script (`uv run scripts/smoke_safari.py`, which opens a window of its own and closes it at the end), then `uv run lector read` on an article read to its end and another stopped with Ctrl-C; and, with one `lector read` running, a second in another terminal refused with "Lector is already reading a page." (owner)
+- [x] Amend the spec: the names of decision 1 in §4.1 (agent)
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase3-slice1-reading-lifetime`
 
 ## Done when

@@ -53,12 +53,13 @@ No database. Two files the app owns (settings, flags) and one bundle it builds (
 
 ### 4.1 What changes, and which slice introduces it
 
-**A reading started and ended from inside the run loop.** Today `host.read` runs AppKit's main loop until its one reading ends, then returns. The reading's lifetime (the engine, the audio output, the `Reader`, the page) becomes something a caller starts and that ends itself in a tick, inside a run loop that keeps running; `lector read` runs the loop until its one reading ends, and the app runs it until Quit. The close order stays the first phase's: the page destroyed (unless gone), then the output, then the engine. The engine takes a synth it doesn't own, so Kokoro outlives every reading. Introduced by the first slice, with no change in what `lector read` does.
+**A reading started and ended from inside the run loop.** Today `host.read` runs AppKit's main loop until its one reading ends, then returns. The reading's lifetime (the engine, the audio output, the `Reader`, the page) becomes something a caller starts and that ends itself in a tick, inside a run loop that keeps running; `lector read` runs the loop until its one reading ends, and the app runs it until Quit. The close order stays the first phase's: the page destroyed (unless gone), then the output, then the engine. The engine takes a synth it doesn't own, so Kokoro outlives every reading. **As built (slice 1):** `OpenReading` in `lector.app.host` opens the engine, the audio output and the `Reader`, and in the tick that ends the reading closes them in that order, leaving the page first unless it has gone. Its `tick` never raises, since an exception out of a run-loop timer stops the timer: an error from the reading or from leaving the page is kept as `error` for the caller. It waits for the sentence the engine is making, so a reading's end can take up to about half a second with Kokoro. `read` is `run` around one `OpenReading`; the app will tick several in turn. `lector read` is unchanged apart from the lock below.
 
 **The session's two new commands** (`lector.core.session`):
 
-- **Stop reading** ends the reading. `End` gains a reason, so the reader's `Ended` reasons gain `"stopped"`; `lector read` says "Stopped." for it as it does for Ctrl-C, which stays `"interrupted"`.
-- **Pause** pauses a playing reading and does nothing to a paused one (unlike `Toggle`); the reader gives it when the audio output changes (§5.5).
+- **Stop reading** (`StopReading`) ends the reading. The session's `End` action gains a reason, `"finished"` or `"stopped"`, so the reader's `Ended` reasons gain `"stopped"`; it also cancels what the engine was asked to make. `lector read` says "Stopped." for it, with exit status 0, where Ctrl-C stays `"interrupted"` and 130.
+- **Pause** (`PauseReading`) pauses a playing reading and does nothing to a paused one (unlike `Toggle`); the reader gives it when the audio output changes (§5.5).
+- **The app gives the reader commands** through `Reader.give` (and `OpenReading.give`), taken in the tick's command step after the page's own, so a pause from the menu and a toggle on the page in one tick mean the same thing every time.
 
 **The page–app contract:** `InitAnswer` gains `title`, the page's `document.title` with whitespace collapsed, for the menu's first line. It arrives with its first reader, as the first phase's spec planned for each field. Python's `parse_init` checks it.
 
@@ -96,7 +97,7 @@ No database. Two files the app owns (settings, flags) and one bundle it builds (
 
 **The shortcut binding** (`lector.app`, PyObjC-free apart from the run loop): `RegisterEventHotKey`, `UnregisterEventHotKey`, `InstallEventHandler` and `GetEventParameter` through `ctypes` on `GetEventDispatcherTarget`, as the spike did, with the handler's callback object kept alive for the app's life. A shortcut that fails to register is a notification naming it, not a crash.
 
-**One reading at a time, across the app and `lector read`:** an advisory lock (`flock`) on a file under `~/Library/Application Support/Lector/`, held for a reading's life, so a crashed holder never leaves it stuck. A second reading, from either, is refused with a message. A second copy of the app quits at once (a lock of its own, the same kind).
+**One reading at a time, across the app and `lector read`:** an advisory lock (`flock`) on a file under `~/Library/Application Support/Lector/`, held for a reading's life, so a crashed holder never leaves it stuck. A second reading, from either, is refused with a message. A second copy of the app quits at once (a lock of its own, the same kind). **As built (slice 1):** `lector.app.lock.one_reading(path)` takes the `flock` or raises `AlreadyReading`; `lector read` holds `READING_LOCK` for its whole run, before Safari is asked.
 
 ### 4.2 Invariants
 
@@ -231,7 +232,7 @@ Under `uv run pytest`, as before; nothing touches the owner's Safari, plays soun
 
 ## 9. Open questions deferred to their slices
 
-- **The reading's lifetime (first slice):** the shape of the object a caller starts and the tick ends, and how `lector read` and the app each run the loop around it; the one-reading lock.
+- **The reading's lifetime (first slice, settled 2026-12-13):** `OpenReading` (§4.1) is what a caller starts and the tick ends; `lector read` runs the loop around one and the app will tick several; the lock is an `flock` the system frees when its holder dies (§4.1).
 - **The shortcuts slice:** how a shortcut acts at once while Lector's menu is open (the handler on the application target, a menu delegate that closes the menu, or another way), checked against the owner's Amethyst behaviour; the chord format in the settings file and the key-code table it maps to.
 - **The menu slice:** how the menu redraws its first lines while open (common-mode timer); the slider as a menu item's view; where the list of downloaded voices comes from (the Hugging Face cache's `voices/` folder, English only).
 - **The messages slice:** whether a notification posted by Python started from Lector's launcher counts as Lector for macOS's notification permission and centre. If not, the fallback is the menu line plus a sound, or the notification posted through the launcher; checked first, with the owner answering the prompt.
