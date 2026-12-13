@@ -1,11 +1,14 @@
 """The settings Lector keeps between runs: the voice, the speed, and when changes apply.
 
-They live in one JSON file that Lector writes, and the last value used wins. A file or a
-value Lector can't use never stops it: that value takes its default, and a message says
-why.
+They live in one JSON file that Lector writes, and the last value used wins. A change
+reads the file again and replaces only its own key, so a value written meanwhile, by the
+app, `lector read` or the owner, stays as it is. A file or a value Lector can't use never
+stops it: that value takes its default, and a message says why.
 """
 
 import json
+import os
+import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -25,6 +28,10 @@ class Loaded:
     settings: ReadingSettings
     # Why a value, or the whole file, was set aside for the default, a sentence each.
     problems: tuple[str, ...] = ()
+
+
+class NotSaved(Exception):
+    """A setting wasn't written, and the file is as it was."""
 
 
 def voice_problem(name: str) -> str | None:
@@ -63,6 +70,25 @@ def load(path: Path) -> Loaded:
     return Loaded(ReadingSettings(**values), tuple(problems))
 
 
+def save(path: Path, key: str, value: object) -> None:
+    """Write one setting, keeping everything else the file holds as it is; with no file,
+    the defaults are written with it. Raises `NotSaved`, with the file untouched, when the
+    file can't be read or written."""
+    try:
+        held = _read(path)
+    except _Unusable as error:
+        raise NotSaved(f"{error}, so {key} {value!r} wasn't saved.") from None
+    if held is None:
+        held = asdict(DEFAULTS)
+    held[key] = value
+    try:
+        _write(path, json.dumps(held, indent=2) + "\n")
+    except OSError as error:
+        raise NotSaved(
+            f"{path.name} can't be written ({error.strerror}), so {key} {value!r} wasn't saved."
+        ) from None
+
+
 def _problem(key: str, value: Any) -> str | None:
     """Why the file's value for `key` can't be used, or None if it can."""
     match key:
@@ -99,3 +125,19 @@ def _read(path: Path) -> dict[str, Any] | None:
     if not isinstance(held, dict):
         raise _Unusable(f"{path.name} doesn't hold a JSON object")
     return held
+
+
+def _write(path: Path, text: str) -> None:
+    """Replace the file in one step: the text is written to a new file beside it, which is
+    then renamed over it, so a crash leaves the old file or the new, never half of one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as file:
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
