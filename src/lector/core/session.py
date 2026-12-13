@@ -10,6 +10,8 @@ from typing import Literal
 
 type Changes = Literal["next", "now"]
 type Status = Literal["playing", "paused", "ended"]
+# Why a reading ended: it read its last sentence, or it was stopped where it was.
+type EndReason = Literal["finished", "stopped"]
 
 # How many sentences past the current one to have synthesized in advance.
 READ_AHEAD = 3
@@ -109,6 +111,16 @@ class SetVoice:
     voice: str
 
 
+@dataclass(frozen=True, slots=True)
+class StopReading:
+    """End the reading where it is."""
+
+
+@dataclass(frozen=True, slots=True)
+class PauseReading:
+    """Pause if playing. Unlike Toggle, a paused reading stays paused."""
+
+
 type Command = (
     Toggle
     | NextSentence
@@ -119,6 +131,8 @@ type Command = (
     | ChangeSpeed
     | SetSpeed
     | SetVoice
+    | StopReading
+    | PauseReading
 )
 
 
@@ -182,6 +196,8 @@ class Synthesize:
 @dataclass(frozen=True, slots=True)
 class End:
     """The reading is over."""
+
+    reason: EndReason
 
 
 type Action = Play | Stop | Pause | Resume | Synthesize | End
@@ -257,6 +273,12 @@ def _command(
             return _change(reading, replace(reading.settings, speed=_snap_speed(value)))
         case SetVoice(voice):
             return _change(reading, replace(reading.settings, voice=voice))
+        case StopReading():
+            return replace(reading, status="ended", loaded=None), (End("stopped"),)
+        case PauseReading():
+            if reading.status == "playing":
+                return replace(reading, status="paused"), (Pause(),)
+            return reading, ()
 
 
 def _change(reading: Reading, settings: ReadingSettings) -> tuple[Reading, tuple[Action, ...]]:
@@ -308,7 +330,7 @@ def _sentence_finished(
     if rendition != reading.loaded:
         return reading, ()
     if reading.current == len(reading.sentences) - 1:
-        return replace(reading, status="ended", loaded=None), (End(),)
+        return replace(reading, status="ended", loaded=None), (End("finished"),)
     return replace(reading, current=reading.current + 1, loaded=None), ()
 
 

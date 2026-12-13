@@ -12,6 +12,7 @@ from lector.core.session import (
     NextParagraph,
     NextSentence,
     Pause,
+    PauseReading,
     Play,
     PreviousParagraph,
     PreviousSentence,
@@ -24,6 +25,7 @@ from lector.core.session import (
     SetSpeed,
     SetVoice,
     Stop,
+    StopReading,
     Synthesize,
     Toggle,
     start,
@@ -105,7 +107,31 @@ def test_the_next_sentence_is_asked_for_even_when_read_ahead_is_unchanged() -> N
 def test_finishing_the_last_sentence_ends_the_reading() -> None:
     reading, actions = step(playing_at(2, 0, 0, 0), SentenceFinished(rendition(2)))
     assert reading.status == "ended"
-    assert actions == (End(),)
+    assert actions == (End("finished"),)
+
+
+def test_stop_reading_ends_the_reading_and_cancels_what_was_asked_for() -> None:
+    reading, actions = step(playing_at(1, 0, 0, 0, 0), CommandGiven(StopReading()))
+    assert (reading.status, reading.loaded) == ("ended", None)
+    assert actions == (End("stopped"), Synthesize(None, ()))
+
+
+def test_stop_reading_ends_a_paused_reading() -> None:
+    paused = replace(playing_at(1, 0, 0, 0), status="paused")
+    reading, actions = step(paused, CommandGiven(StopReading()))
+    assert reading.status == "ended"
+    assert actions == (End("stopped"), Synthesize(None, ()))
+
+
+def test_pause_pauses_a_playing_reading() -> None:
+    reading, actions = step(playing_at(0, 0, 0), CommandGiven(PauseReading()))
+    assert reading.status == "paused"
+    assert actions == (Pause(),)
+
+
+def test_pause_leaves_a_paused_reading_as_it_is() -> None:
+    paused = replace(playing_at(0, 0, 0), status="paused")
+    assert step(paused, CommandGiven(PauseReading())) == (paused, ())
 
 
 def test_a_finish_for_audio_no_longer_loaded_is_ignored() -> None:
