@@ -1,4 +1,5 @@
 import io
+import json
 import subprocess
 import sys
 from collections.abc import Callable
@@ -11,6 +12,7 @@ from sounddevice import PortAudioError
 from lector import cli
 from lector.app.lock import one_reading
 from lector.app.reader import Ended, Reason
+from lector.app.settings import DEFAULTS, Loaded, load
 from lector.cli import StatusLine, main, parse_args, status_line
 from lector.core.engine import FakeSynth, KokoroNotDownloaded, Synth
 from lector.core.session import Reading, ReadingSettings, Rendition, Sentence
@@ -77,12 +79,12 @@ def test_no_status_line_is_drawn_when_the_output_is_not_a_terminal() -> None:
 
 
 def test_read_takes_the_voice_the_speed_and_when_changes_apply() -> None:
-    settings = parse_args(["read", "--voice", "bf_emma", "--speed", "1.25", "--changes", "now"])
-    assert settings == ReadingSettings("bf_emma", 1.25, "now")
+    given = parse_args(["read", "--voice", "bf_emma", "--speed", "1.25", "--changes", "now"])
+    assert given == {"voice": "bf_emma", "speed": 1.25, "changes": "now"}
 
 
-def test_read_has_defaults() -> None:
-    assert parse_args(["read"]) == ReadingSettings("af_heart", 1.0, "next")
+def test_read_leaves_out_what_it_is_not_given() -> None:
+    assert parse_args(["read", "--speed", "1.25"]) == {"speed": 1.25}
 
 
 @pytest.mark.parametrize(
@@ -133,6 +135,8 @@ class Lector:
     tab: FakeTab = field(default_factory=FakeTab)
     ended: Ended | BaseException = field(default_factory=lambda: Ended("finished"))
     voice: Synth | BaseException = field(default_factory=FakeSynth)
+    # The speed after each tick of the reading, as ⌥= and ⌥− change it.
+    speeds: tuple[float, ...] = ()
     calls: list[tuple[object, ...]] = field(default_factory=list)
 
     def front(self) -> FakeTab:
@@ -154,6 +158,9 @@ class Lector:
         after_tick: Callable[[Reading], None] | None = None,
     ) -> Ended:
         self.calls.append(("read", sentences, settings, after_tick is not None))
+        if after_tick is not None:
+            for speed in self.speeds:
+                after_tick(Reading(sentences, replace(settings, speed=speed)))
         if isinstance(self.ended, BaseException):
             raise self.ended
         return self.ended
@@ -163,6 +170,7 @@ class Lector:
 def lector(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Lector:
     stand_in = Lector()
     monkeypatch.setattr(cli, "READING_LOCK", tmp_path / "reading.lock")
+    monkeypatch.setattr(cli, "SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setattr(cli.SafariTab, "front", lambda: stand_in.front())
     monkeypatch.setattr(cli, "load_voice", stand_in.load_voice)
     monkeypatch.setattr(cli, "read", stand_in.read)
@@ -176,6 +184,62 @@ def test_read_reads_the_front_tab_with_the_settings_given(lector: Lector) -> Non
         ("read", ARTICLE, ReadingSettings("bf_emma", 1.5, "next"), True),
     ]
     assert lector.tab.log == ["start", "destroy"]
+
+
+SAVED = {"voice": "bf_emma", "speed": 1.5, "changes": "now"}
+
+
+def test_read_starts_from_the_saved_settings(lector: Lector) -> None:
+    cli.SETTINGS_FILE.write_text(json.dumps(SAVED))
+    assert main(["read"]) == 0
+    assert lector.calls == [
+        ("load_voice", "bf_emma"),
+        ("read", ARTICLE, ReadingSettings("bf_emma", 1.5, "now"), True),
+    ]
+
+
+def test_the_command_line_wins_over_the_saved_settings_for_this_run_only(lector: Lector) -> None:
+    cli.SETTINGS_FILE.write_text(json.dumps(SAVED))
+    assert main(["read", "--speed", "1.25"]) == 0
+    assert lector.calls[-1] == ("read", ARTICLE, ReadingSettings("bf_emma", 1.25, "now"), True)
+    assert json.loads(cli.SETTINGS_FILE.read_text()) == SAVED
+
+
+def test_a_speed_changed_during_the_reading_is_where_the_next_one_starts(lector: Lector) -> None:
+    lector.speeds = (1.0, 1.05, 1.1)
+    assert main(["read"]) == 0
+    assert load(cli.SETTINGS_FILE) == Loaded(ReadingSettings("af_heart", 1.1, "next"))
+
+
+def test_a_speed_given_on_the_command_line_is_not_saved(lector: Lector) -> None:
+    lector.speeds = (1.5,)
+    assert main(["read", "--speed", "1.5"]) == 0
+    assert not cli.SETTINGS_FILE.exists()
+
+
+def test_what_the_saved_settings_get_wrong_is_said_and_the_default_used(
+    lector: Lector, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli.SETTINGS_FILE.write_text(json.dumps({"speed": 3.0}))
+    assert main(["read"]) == 0
+    problem = "settings.json: speed 3.0 is outside 0.5 to 2.0, so 1.0 is used.\n"
+    assert capsys.readouterr().err == problem
+    assert lector.calls[-1] == ("read", ARTICLE, DEFAULTS, True)
+
+
+def test_a_change_that_cannot_be_saved_is_said_after_the_reading(
+    lector: Lector, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli.SETTINGS_FILE.write_text("{")
+    lector.speeds = (1.05,)
+    assert main(["read"]) == 0
+    out, err = capsys.readouterr()
+    assert out.endswith("Finished.\n")
+    assert err == (
+        "settings.json isn't valid JSON (line 1), so the defaults are used.\n"
+        "settings.json isn't valid JSON (line 1), so speed 1.05 wasn't saved.\n"
+    )
+    assert cli.SETTINGS_FILE.read_text() == "{"
 
 
 @pytest.mark.parametrize(
