@@ -46,7 +46,7 @@ Specifically checked, rather than assumed:
 
 `load` reads the file into the reading's settings: each setting the file lacks takes its default, a key it doesn't know is ignored, and a value or a whole file Lector can't use takes the default with a sentence saying why. The CLI's flag checks move into the module so the file and the flags follow one rule. Nothing reads the file yet; Task 4 makes `lector read` use it.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_settings.py` (new)
+- [x] **Step 1: Write the failing tests** in `tests/app/test_settings.py` (new)
 
 ```python
 """The settings file: what Lector reads from it."""
@@ -136,12 +136,12 @@ def test_a_file_that_cannot_be_opened_means_the_defaults(path: Path) -> None:
     assert load(path) == Loaded(DEFAULTS, (problem,))
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_settings.py -q`
 Expected: FAIL at collection, `ModuleNotFoundError: No module named 'lector.app.settings'`
 
-- [ ] **Step 3: Implement** in `src/lector/app/settings.py` (new), then `src/lector/cli.py`
+- [x] **Step 3: Implement** in `src/lector/app/settings.py` (new), then `src/lector/cli.py`
 
 ```python
 """The settings Lector keeps between runs: the voice, the speed, and when changes apply.
@@ -296,18 +296,18 @@ index a660183..2e4ea0e 100644
  
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 659 passed and 16 xfailed (the verdict test's known list); ruff "All checks passed!"; 82 files already formatted (81 in scratch, plus this plan); basedpyright 0 errors, 0 warnings, 0 notes; tsc clean; Biome "Checked 17 files".
 
-- [ ] **Step 5: Commit (owner)** — `Read the voice, speed and when changes apply from a settings file, with the default and a reason for anything it gets wrong`
+- [x] **Step 5: Commit (owner)** — `Read the voice, speed and when changes apply from a settings file, with the default and a reason for anything it gets wrong`
 
 ## Task 2: Writing one setting
 
 `save` writes one setting and keeps everything else the file holds, a key Lector doesn't know or a value it can't use included; with no file, it writes the defaults with the change. The new text is written to a temporary file beside the old one and renamed over it, so a crash leaves the old file or the new one. A file Lector can't read, or a write that fails, raises `NotSaved` and leaves the file as it was. Nothing calls `save` yet.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_settings.py`
+- [x] **Step 1: Write the failing tests** in `tests/app/test_settings.py`
 
 ```diff
 diff --git a/tests/app/test_settings.py b/tests/app/test_settings.py
@@ -391,12 +391,12 @@ index 31d8cfb..7d746ad 100644
 +    assert list(path.parent.iterdir()) == [path]
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_settings.py -q`
 Expected: FAIL at collection, `ImportError: cannot import name 'NotSaved' from 'lector.app.settings'`
 
-- [ ] **Step 3: Implement** in `src/lector/app/settings.py`
+- [x] **Step 3: Implement** in `src/lector/app/settings.py`
 
 ```diff
 diff --git a/src/lector/app/settings.py b/src/lector/app/settings.py
@@ -480,18 +480,18 @@ index 3e9da53..c8ac5f4 100644
 +        raise
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 664 passed and 16 xfailed (the verdict test's known list); ruff "All checks passed!"; 82 files already formatted (81 in scratch, plus this plan); basedpyright 0 errors, 0 warnings, 0 notes; tsc clean; Biome "Checked 17 files".
 
-- [ ] **Step 5: Commit (owner)** — `Write one setting at a time, keeping the rest of the file, through a temporary file renamed over it`
+- [x] **Step 5: Commit (owner)** — `Write one setting at a time, keeping the rest of the file, through a temporary file renamed over it`
 
 ## Task 3: Writing what a reading changes, as it changes
 
 `Remember` is given the reading after every tick and writes each setting that changed since the tick before. A write that fails is kept as `problem` rather than raised, since an exception out of a tick ends the reading. The settings the reading started with are never written. The session's `_snap_speed` becomes public `snap_speed` (decision 5), so the snap at the start isn't taken for a change; its other three uses are renamed with it.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_settings.py`
+- [x] **Step 1: Write the failing tests** in `tests/app/test_settings.py`
 
 ```diff
 diff --git a/tests/app/test_settings.py b/tests/app/test_settings.py
@@ -566,12 +566,12 @@ index 7d746ad..e406a75 100644
 +    assert path.read_text() == "{"
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_settings.py -q`
 Expected: FAIL at collection, `ImportError: cannot import name 'Remember' from 'lector.app.settings'`
 
-- [ ] **Step 3: Implement** in `src/lector/core/session.py`, then `src/lector/app/settings.py`
+- [x] **Step 3: Implement** in `src/lector/core/session.py`, then `src/lector/app/settings.py`
 
 ```diff
 diff --git a/src/lector/core/session.py b/src/lector/core/session.py
@@ -662,12 +662,12 @@ index c8ac5f4..b012f9f 100644
      match key:
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 668 passed and 16 xfailed (the verdict test's known list); ruff "All checks passed!"; 82 files already formatted (81 in scratch, plus this plan); basedpyright 0 errors, 0 warnings, 0 notes; tsc clean; Biome "Checked 17 files".
 
-- [ ] **Step 5: Commit (owner)** — `Save each setting a reading changes in the tick it changes, but not the ones it started with`
+- [x] **Step 5: Commit (owner)** — `Save each setting a reading changes in the tick it changes, but not the ones it started with`
 
 ## Task 4: `lector read` starts from the saved settings and saves a speed change
 
