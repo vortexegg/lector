@@ -2,14 +2,14 @@
 
 A living overview of the slices that make up Phase 3 (Menu bar app). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md](../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md).
 
-Last updated: 2026-12-14 — slice 2 done; the shortcuts built in rather than in the settings file (owner).
+Last updated: 2026-12-14 — slice 3 planned; slice 6 takes the App Nap check and the offline check of the app's start; slice numbers in the conventions corrected.
 
 ## Conventions
 
 - **Thirteen slices.** The work changes character often (a refactor of the reading's lifetime, a pure settings module, an AppKit app, a ctypes binding, macOS notifications, an install that compiles and signs, owner-run Safari checks, a design session, audio devices, flags, a review), and each is small enough to review in one sitting. The order lets the owner start using Lector daily after slice 7, so the week of daily use in the exit criteria can run while the later slices land.
 - **Migrations:** none. The settings file is created on the first change; flags are files under the gitignored `data/flags/`.
-- **Interactive design sessions:** slice 8 (the icon and the menu's look).
-- **Owner-run steps:** running `lector install` and `launchctl` (slice 6), answering the Automation and notification prompts (slices 5 and 6), switching Safari's Apple Events setting off and on (slice 7), unplugging headphones (slice 10), and every walk in the owner's Safari.
+- **Interactive design sessions:** slice 9 (the icon and the menu's look).
+- **Owner-run steps:** running `lector install` and `launchctl` (slice 6), answering the Automation and notification prompts (slices 5 and 6), switching Safari's Apple Events setting off and on (slice 8), unplugging headphones (slice 11), and every walk in the owner's Safari.
 - **Every slice ends green on every gate** and is independently reviewable and revertible. Each gets its own branch off an up-to-date `main`, merged back with a plain fast-forward by the owner.
 - **Do not run `start-phase` for this phase.** Its brainstorm happened 2026-12-11 to 12. Use `continue-slice`.
 
@@ -37,8 +37,10 @@ Last updated: 2026-12-14 — slice 2 done; the shortcuts built in rather than in
 
 ### Slice 3 — The menu bar app
 
+- **Plan:** [2026-12-14-lector-phase3-slice3-menu-bar-app.md](2026-12-14-lector-phase3-slice3-menu-bar-app.md)
+
 - **Goal:** `uv run lector app` puts Lector in the menu bar with Kokoro loaded, and its menu starts, pauses, skips and stops a reading of the front Safari tab.
-- **Introduces:** `lector app`; the app's lock (one copy); Kokoro loaded on a worker thread with "Loading the voice…"; the status item (a placeholder icon until slice 8) and the menu as a pure function of the app's state, drawn by AppKit; now playing, from `InitAnswer`'s new `title` (contract, both sides and the examples); Listen/Pause, Stop reading, next and previous sentence, Read front tab instead, Quit through `stop:`.
+- **Introduces:** `lector app`; the app's lock (one copy); Kokoro loaded on a worker thread with "Loading the voice…"; the status item (a placeholder icon until slice 9) and the menu as a pure function of the app's state, drawn by AppKit; now playing, from `InitAnswer`'s new `title` (contract, both sides and the examples); Listen/Pause, Stop reading, next and previous sentence, Read front tab instead, Quit through `stop:`.
 - **Tests:** the menu's model for idle, loading, reading, paused and a pending value; menu actions becoming commands in the tick's command step; `title` through the contract; Quit closing a reading in order; the second copy quitting.
 - **Done when:** in the owner's Safari, the menu reads an article from start to Stop reading, then another, without Kokoro reloading; all gates green.
 
@@ -59,9 +61,9 @@ Last updated: 2026-12-14 — slice 2 done; the shortcuts built in rather than in
 ### Slice 6 — Install and launch at login
 
 - **Goal:** `lector install` makes Lector start at login as Lector, and `lector uninstall` undoes it.
-- **Introduces:** `lector install` and `lector uninstall` (the one-time downloads, `~/Applications/Lector.app` with its compiled launcher signed ad hoc, the LaunchAgent plist, the printed `launchctl` command); a reinstall that leaves an identical launcher alone; the "Launch at login" menu item; the app's log under `~/Library/Logs/Lector/`; `basedpyright` widened to `scripts/`.
+- **Introduces:** `lector install` and `lector uninstall` (the one-time downloads, `~/Applications/Lector.app` with its compiled launcher signed ad hoc, the LaunchAgent plist, the printed `launchctl` command); a reinstall that leaves an identical launcher alone; the "Launch at login" menu item; the app's log under `~/Library/Logs/Lector/`; `basedpyright` widened to `scripts/`; `scripts/check_offline.py` covering the app's warm start (exit criterion 6; from slice 3); a check that App Nap doesn't slow the tick once Lector runs as an app outside a terminal (from slice 3's research pass).
 - **Tests:** install into a temporary home (plists lint clean, the launcher compiles, `codesign --verify`, a second install byte-identical), uninstall removing both, nothing loaded; `basedpyright` green over `scripts/`.
-- **Done when:** the owner installs, logs out and in, and Lector is in the menu bar, listed as Lector in Login Items, and asks for Safari's Automation permission as Lector; all gates green. **The owner's week of daily use can start here.**
+- **Done when:** the owner installs, logs out and in, and Lector is in the menu bar, listed as Lector in Login Items, and asks for Safari's Automation permission as Lector; a long article read with nothing else in front keeps its pace and highlight; all gates green. **The owner's week of daily use can start here.**
 
 ### Slice 7 — Security review
 
