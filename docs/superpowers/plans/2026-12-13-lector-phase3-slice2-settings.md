@@ -943,9 +943,9 @@ Expected: 674 passed and 16 xfailed (the verdict test's known list); ruff "All c
 ## Task 5: Close out the slice
 
 - [x] Review the slice's diffs end to end (agent)
-- [ ] The owner's check in their Safari, each step listed in the chat turn: with no settings file yet, `uv run lector read` on an article starts at 1.00×; ⌥= twice shows 1.10× from the next sentence; Ctrl-C; the file holds `"speed": 1.1` with the voice and when changes apply; a second `uv run lector read` starts at 1.10×; `uv run lector read --speed 1.5` starts at 1.50× and, stopped with no key pressed, leaves the file at 1.1 (owner)
+- [x] The owner's check in their Safari, each step listed in the chat turn: with no settings file yet, `uv run lector read` on an article starts at 1.00×; ⌥= twice shows 1.10× from the next sentence; Ctrl-C; the file holds `"speed": 1.1` with the voice and when changes apply; a second `uv run lector read` starts at 1.10×; `uv run lector read --speed 1.5` starts at 1.50× and, stopped with no key pressed, leaves the file at 1.1 (owner)
 - [x] Amend the spec: §4.1's settings bullets with what was built, and the README's `lector read` lines (agent)
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase3-slice2-settings`
 
 ## Done when
