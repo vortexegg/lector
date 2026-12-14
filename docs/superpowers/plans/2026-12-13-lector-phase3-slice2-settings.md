@@ -673,7 +673,7 @@ Expected: 668 passed and 16 xfailed (the verdict test's known list); ruff "All c
 
 `lector read` loads the file once it holds the reading lock, says what the file gets wrong, lays the command line's settings over the saved ones, and hands `Remember` the reading after every tick beside the status line. `parse_args` now answers only the settings given, by name, so one not given falls back to the file. A change that couldn't be saved is said after the reading ends.
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_cli.py`
+- [x] **Step 1: Write the failing tests** in `tests/test_cli.py`
 
 ```diff
 diff --git a/tests/test_cli.py b/tests/test_cli.py
@@ -803,12 +803,12 @@ index aee8c04..c71ec20 100644
      [
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/test_cli.py -q`
 Expected: FAIL, 2 failed, 13 passed, 20 errors: every test using the `lector` fixture errors with `AttributeError: <module 'lector.cli' …> has no attribute 'SETTINGS_FILE'`, and the two `parse_args` tests fail because it still answers a `ReadingSettings`.
 
-- [ ] **Step 3: Implement** in `src/lector/cli.py`
+- [x] **Step 3: Implement** in `src/lector/cli.py`
 
 ```diff
 diff --git a/src/lector/cli.py b/src/lector/cli.py
@@ -933,18 +933,18 @@ index 2e4ea0e..190e7d6 100644
  def status_line(reading: Reading) -> str:
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 674 passed and 16 xfailed (the verdict test's known list); ruff "All checks passed!"; 82 files already formatted (81 in scratch, plus this plan); basedpyright 0 errors, 0 warnings, 0 notes; tsc clean; Biome "Checked 17 files".
 
-- [ ] **Step 5: Commit (owner)** — `Start lector read from the saved settings, keep its flags to the run, and save a speed changed during it`
+- [x] **Step 5: Commit (owner)** — `Start lector read from the saved settings, keep its flags to the run, and save a speed changed during it`
 
 ## Task 5: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
+- [x] Review the slice's diffs end to end (agent)
 - [ ] The owner's check in their Safari, each step listed in the chat turn: with no settings file yet, `uv run lector read` on an article starts at 1.00×; ⌥= twice shows 1.10× from the next sentence; Ctrl-C; the file holds `"speed": 1.1` with the voice and when changes apply; a second `uv run lector read` starts at 1.10×; `uv run lector read --speed 1.5` starts at 1.50× and, stopped with no key pressed, leaves the file at 1.1 (owner)
-- [ ] Amend the spec where the plan deviated from its letter: §4.1's settings bullets with what was built (agent)
+- [x] Amend the spec: §4.1's settings bullets with what was built, and the README's `lector read` lines (agent)
 - [ ] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase3-slice2-settings`
 

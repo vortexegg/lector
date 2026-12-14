@@ -51,10 +51,12 @@ Development proceeds in phases, each its own spec → plan → build cycle: **Re
 Turn on Safari's Settings ▸ Developer ▸ "Allow JavaScript from Apple Events". The first run asks macOS to let your terminal control Safari; allow it. Then open an article in Safari and, from the project folder:
 
 ```bash
-uv run lector read                                   # the front tab, voice af_heart, speed 1.0
-uv run lector read --voice af_bella --speed 1.2      # --speed is 0.5 to 2.0
+uv run lector read                                   # the front tab, with the voice and speed last used (af_heart at 1.0 the first time)
+uv run lector read --voice af_bella --speed 1.2      # for this run only; --speed is 0.5 to 2.0
 uv run lector read --changes now                     # a speed change restarts the sentence, not the next one
 ```
+
+Lector keeps the voice, the speed and when changes apply in `~/Library/Application Support/Lector/settings.json`, which it writes itself: a speed you change with ⌥− or ⌥= is where the next reading starts. What you give on the command line applies to that run only and isn't saved.
 
 It finds the front tab, loads the voice (about 5 s), and reads from the first sentence, highlighting the sentence on the page. The terminal shows `sentence 12 of 307 · 1.10× · af_heart · paused`. With focus on the page, ⌥Space pauses and resumes, ⌥← and ⌥→ move by sentence, ⌥↑ and ⌥↓ by paragraph, and ⌥− and ⌥= change the speed by 0.05. Ctrl-C stops, and the page is left as it was. The reading also ends at the last sentence, or if the page reloads, navigates away or closes.
 
