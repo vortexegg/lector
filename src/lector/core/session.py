@@ -208,7 +208,7 @@ def start(
 ) -> tuple[Reading, tuple[Action, ...]]:
     if not sentences:
         raise ValueError("a reading needs at least one sentence")
-    snapped = replace(settings, speed=_snap_speed(settings.speed))
+    snapped = replace(settings, speed=snap_speed(settings.speed))
     reading = Reading(sentences=sentences, settings=snapped)
     return reading, (_wanted(reading),)
 
@@ -267,10 +267,10 @@ def _command(
                 return replace(after, status="playing"), (*actions, Resume())
             return after, actions
         case ChangeSpeed(delta):
-            speed = _snap_speed(reading.settings.speed + delta)
+            speed = snap_speed(reading.settings.speed + delta)
             return _change(reading, replace(reading.settings, speed=speed))
         case SetSpeed(value):
-            return _change(reading, replace(reading.settings, speed=_snap_speed(value)))
+            return _change(reading, replace(reading.settings, speed=snap_speed(value)))
         case SetVoice(voice):
             return _change(reading, replace(reading.settings, voice=voice))
         case StopReading():
@@ -292,7 +292,7 @@ def _change(reading: Reading, settings: ReadingSettings) -> tuple[Reading, tuple
     return after, ()
 
 
-def _snap_speed(speed: float) -> float:
+def snap_speed(speed: float) -> float:
     """Round to the nearest 0.05 and clamp to the speed limits. Dividing by 20 keeps each
     step exact, where multiplying by 0.05 gives 23 * 0.05 == 1.1500000000000001."""
     return min(MAX_SPEED, max(MIN_SPEED, round(speed * 20) / 20))

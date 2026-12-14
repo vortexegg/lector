@@ -1,15 +1,16 @@
-"""The settings file: what Lector reads from it, and what it writes."""
+"""The settings file: what Lector reads from it, what it writes, and when."""
 
 import errno
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from lector.app import settings
-from lector.app.settings import DEFAULTS, Loaded, NotSaved, load, save
-from lector.core.session import ReadingSettings
+from lector.app.settings import DEFAULTS, Loaded, NotSaved, Remember, load, save
+from lector.core.session import Reading, ReadingSettings, Sentence, start
 
 
 @pytest.fixture
@@ -140,3 +141,45 @@ def test_a_write_that_fails_leaves_the_file_as_it_was_and_nothing_beside_it(
     )
     assert path.read_bytes() == before
     assert list(path.parent.iterdir()) == [path]
+
+
+SENTENCES = (Sentence("One.", 0), Sentence("Two.", 1))
+
+
+def reading(settings: ReadingSettings) -> Reading:
+    return Reading(SENTENCES, settings)
+
+
+def test_a_speed_the_reading_changes_is_written_when_it_changes(path: Path) -> None:
+    remember = Remember(path, DEFAULTS)
+    remember(reading(DEFAULTS))
+    assert not path.exists()
+    remember(reading(replace(DEFAULTS, speed=1.05)))
+    assert load(path) == Loaded(ReadingSettings("af_heart", 1.05, "next"))
+
+
+def test_only_what_the_reading_changed_is_written(path: Path) -> None:
+    # Started with `lector read --speed 1.5`, which is for that run only.
+    started = replace(DEFAULTS, speed=1.5)
+    remember = Remember(path, started)
+    remember(reading(started))
+    assert not path.exists()
+    remember(reading(replace(started, voice="bf_emma")))
+    assert load(path) == Loaded(ReadingSettings("bf_emma", 1.0, "next"))
+
+
+def test_a_speed_the_reading_snaps_to_its_step_as_it_starts_is_not_a_change(path: Path) -> None:
+    started = replace(DEFAULTS, speed=1.13)
+    remember = Remember(path, started)
+    first, _ = start(SENTENCES, started)
+    remember(first)
+    assert (first.settings.speed, path.exists()) == (1.15, False)
+
+
+def test_a_change_that_cannot_be_saved_is_kept_as_the_problem_not_raised(path: Path) -> None:
+    path.write_text("{")
+    remember = Remember(path, DEFAULTS)
+    remember(reading(replace(DEFAULTS, speed=1.05)))
+    problem = "settings.json isn't valid JSON (line 1), so speed 1.05 wasn't saved."
+    assert remember.problem == problem
+    assert path.read_text() == "{"

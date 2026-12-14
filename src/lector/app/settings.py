@@ -9,11 +9,11 @@ stops it: that value takes its default, and a message says why.
 import json
 import os
 import tempfile
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from lector.core.session import MAX_SPEED, MIN_SPEED, ReadingSettings
+from lector.core.session import MAX_SPEED, MIN_SPEED, Reading, ReadingSettings, snap_speed
 
 SETTINGS_FILE = Path.home() / "Library" / "Application Support" / "Lector" / "settings.json"
 DEFAULTS = ReadingSettings(voice="af_heart", speed=1.0, changes="next")
@@ -87,6 +87,29 @@ def save(path: Path, key: str, value: object) -> None:
         raise NotSaved(
             f"{path.name} can't be written ({error.strerror}), so {key} {value!r} wasn't saved."
         ) from None
+
+
+class Remember:
+    """Writes each setting a reading changes, as it changes: give it the reading after
+    every tick. A write that fails doesn't stop the reading; its message is kept as
+    `problem`. The settings the reading started with aren't written, since they are the
+    saved ones or `lector read`'s for one run."""
+
+    def __init__(self, path: Path, settings: ReadingSettings) -> None:
+        self._path = path
+        # The reading starts with its speed snapped to a step, which isn't a change.
+        self._last = replace(settings, speed=snap_speed(settings.speed))
+        self.problem: str | None = None
+
+    def __call__(self, reading: Reading) -> None:
+        last, now = asdict(self._last), asdict(reading.settings)
+        self._last = reading.settings
+        for key, value in now.items():
+            if value != last[key]:
+                try:
+                    save(self._path, key, value)
+                except NotSaved as error:
+                    self.problem = str(error)
 
 
 def _problem(key: str, value: Any) -> str | None:
