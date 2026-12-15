@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from lector.app.lock import AlreadyReading, one_reading
+from lector.app.lock import AlreadyReading, AlreadyRunning, one_app, one_reading
 
 # Holds the lock at the path given until it is killed.
 HOLDER = (
@@ -55,4 +55,19 @@ def test_a_lock_whose_holder_died_is_free(tmp_path: Path) -> None:
         holder.kill()
         holder.wait()
     with one_reading(lock):
+        pass
+
+
+def test_a_second_copy_of_the_app_is_refused_while_the_first_runs(tmp_path: Path) -> None:
+    lock = tmp_path / "app.lock"
+    with (
+        one_app(lock),
+        pytest.raises(AlreadyRunning, match="Lector is already running"),
+        one_app(lock),
+    ):
+        pass
+
+
+def test_the_running_app_does_not_hold_the_reading_lock(tmp_path: Path) -> None:
+    with one_app(tmp_path / "app.lock"), one_reading(tmp_path / "reading.lock"):
         pass
