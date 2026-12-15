@@ -135,7 +135,14 @@ def test_init_on_the_article_gives_its_contract_example(page: Page) -> None:
 def test_init_answers_meet_the_python_contract(page: Page, fixture: str, count: int) -> None:
     open_fixture(page, fixture)
     inject(page)
-    assert len(parse_init(json.dumps(init(page)))) == count
+    assert len(parse_init(json.dumps(init(page))).sentences) == count
+
+
+def test_init_answers_the_page_s_title_with_its_whitespace_collapsed(page: Page) -> None:
+    open_fixture(page, "article.html")
+    page.evaluate("document.title = '  The Quiet\\n\\t Orchard '")
+    inject(page)
+    assert init(page)["title"] == "The Quiet Orchard"
 
 
 def test_a_page_with_no_article_element_is_read(page: Page) -> None:

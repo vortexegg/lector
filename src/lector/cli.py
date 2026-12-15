@@ -81,7 +81,7 @@ def _read(settings: ReadingSettings, remember: Callable[[Reading], None]) -> int
         # The tab is found before the voice loads, so it's the one in front when the
         # command was given, and a problem with Safari shows at once.
         tab = SafariTab.front()
-        sentences = tab.start()
+        sentences = tab.start().sentences
         if not sentences:
             return _failed("Nothing to read on this page.")
         print(f"Found {len(sentences)} sentences. Loading the voice…", flush=True)

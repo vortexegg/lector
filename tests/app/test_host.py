@@ -22,7 +22,7 @@ from lector.core.session import ReadingSettings, StopReading
 from lector.safari.contract import parse_init
 
 INIT_ANSWER = Path(__file__).parents[1] / "contract" / "init-answer.json"
-ARTICLE = parse_init(INIT_ANSWER.read_text(encoding="utf-8"))
+ARTICLE = parse_init(INIT_ANSWER.read_text(encoding="utf-8")).sentences
 SETTINGS = ReadingSettings("af_heart", 1.0)
 
 

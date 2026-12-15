@@ -49,6 +49,15 @@ class InitRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class InitAnswer:
+    """What the page's `init` answers: the page's title, with whitespace collapsed (possibly
+    empty), and the article's sentences in reading order."""
+
+    title: str
+    sentences: tuple[Sentence, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class TickState:
     """What the page's `tick` is given: the sentence to highlight."""
 
@@ -58,16 +67,19 @@ class TickState:
         return json.dumps({"cur": self.current})
 
 
-def parse_init(text: str) -> tuple[Sentence, ...]:
-    """The sentences in `init`'s answer, in reading order."""
-    items = _fields(_load(text), "sentences")["sentences"]
+def parse_init(text: str) -> InitAnswer:
+    """`init`'s answer: the page's title and its sentences."""
+    fields = _fields(_load(text), "title", "sentences")
+    title, items = fields["title"], fields["sentences"]
+    if not isinstance(title, str):
+        raise ContractError(f"title isn't text: {title!r}")
     if not isinstance(items, list):
         raise ContractError(f"sentences isn't a list: {items!r}")
     sentences = tuple(_sentence(item) for item in items)
     for before, after in pairwise(sentences):
         if after.paragraph < before.paragraph:
             raise ContractError(f"paragraph {after.paragraph} follows paragraph {before.paragraph}")
-    return sentences
+    return InitAnswer(title, sentences)
 
 
 def parse_commands(text: str) -> tuple[Command, ...]:

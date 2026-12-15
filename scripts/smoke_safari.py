@@ -76,9 +76,10 @@ def check(window_id: int) -> None:
     page_before = javascript("document.documentElement.outerHTML")
 
     tab = SafariTab(window_id, 1)
-    sentences = tab.start()
-    assert sentences == parse_init(INIT_ANSWER.read_text(encoding="utf-8")), sentences
-    print(f"ok: init found the {len(sentences)} sentences WebKit finds")
+    answer = tab.start()
+    assert answer == parse_init(INIT_ANSWER.read_text(encoding="utf-8")), answer
+    sentences = answer.sentences
+    print(f"ok: init found the title and the {len(sentences)} sentences WebKit finds")
 
     assert tab.tick(TickState(3)) == "[]"
     highlighted = javascript(HIGHLIGHTED)

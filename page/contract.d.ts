@@ -22,7 +22,9 @@ interface InitRequest {
   token: string;
 }
 
+/** The page's title, `document.title` with whitespace collapsed, and its article's sentences. */
 interface InitAnswer {
+  title: string;
   sentences: PageSentence[];
 }
 

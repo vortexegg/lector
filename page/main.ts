@@ -12,6 +12,7 @@ import { createHighlight } from "./highlight";
 import { listenForKeys } from "./keys";
 import { breaksOf, marksOf } from "./marks";
 import { type Located, locateSentences, rangeOf } from "./sentences";
+import { collapse } from "./stream";
 
 // A page injected twice keeps only the newest script.
 window.__lector?.destroy();
@@ -42,6 +43,7 @@ const lector: LectorPage = {
     sentences = locateSentences(blocks);
     highlighted = -1;
     return {
+      title: collapse(document.title),
       sentences: sentences.map((sentence) => {
         const block = blocks[sentence.block];
         if (block.nodes.length === 0) {

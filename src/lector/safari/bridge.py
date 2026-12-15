@@ -13,9 +13,8 @@ from typing import Self
 
 from Foundation import NSAppleScript
 
-from lector.core.session import Sentence
 from lector.safari import page_script
-from lector.safari.contract import GONE, InitRequest, TickState, parse_init
+from lector.safari.contract import GONE, InitAnswer, InitRequest, TickState, parse_init
 
 # Safari's error number when the tab or window asked about no longer exists.
 NO_SUCH_OBJECT = -1728
@@ -103,15 +102,16 @@ class SafariTab:
         window_id, tab_index = str(answer).split()
         return cls(int(window_id), int(tab_index), run)
 
-    def start(self) -> tuple[Sentence, ...]:
-        """Put the page script in the tab, and find the article's sentences."""
+    def start(self) -> InitAnswer:
+        """Put the page script in the tab, and find the page's title and its article's
+        sentences."""
         loaded = self._javascript(self._place, page_script())
         if loaded != "ok":
             raise SafariError(f"the page script didn't load: it answered {loaded!r}")
         request = InitRequest(self._token).to_json()
-        sentences = parse_init(self._ask(self._place, f"init({request})", mine=False))
+        answer = parse_init(self._ask(self._place, f"init({request})", mine=False))
         self._address = dict(self._tabs()).get(self._place, "")
-        return sentences
+        return answer
 
     def tick(self, state: TickState) -> str:
         """Highlight the current sentence and take the commands given since the last tick,

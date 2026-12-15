@@ -17,7 +17,7 @@ from lector.cli import StatusLine, main, parse_args, status_line
 from lector.core.engine import FakeSynth, KokoroNotDownloaded, Synth
 from lector.core.session import Reading, ReadingSettings, Rendition, Sentence
 from lector.safari.bridge import SafariError
-from lector.safari.contract import ContractError, TickState, parse_init
+from lector.safari.contract import ContractError, InitAnswer, TickState, parse_init
 
 SENTENCES = tuple(Sentence(f"Sentence {i}.", i) for i in range(307))
 SETTINGS = ReadingSettings("af_heart", 1.1)
@@ -106,7 +106,8 @@ def test_read_refuses_what_it_cannot_use(
     assert message in capsys.readouterr().err
 
 
-ARTICLE = parse_init((Path(__file__).parent / "contract" / "init-answer.json").read_text())
+ANSWER = parse_init((Path(__file__).parent / "contract" / "init-answer.json").read_text())
+ARTICLE = ANSWER.sentences
 
 
 class FakeTab:
@@ -115,11 +116,11 @@ class FakeTab:
         self.failure: Exception | None = None
         self.log: list[str] = []
 
-    def start(self) -> tuple[Sentence, ...]:
+    def start(self) -> InitAnswer:
         self.log.append("start")
         if self.failure is not None:
             raise self.failure
-        return self.sentences
+        return InitAnswer(ANSWER.title, self.sentences)
 
     def tick(self, state: TickState) -> str:
         return "[]"
