@@ -11,9 +11,10 @@ from sounddevice import PortAudioError
 
 from lector import cli
 from lector.app.lock import one_reading
+from lector.app.menu import status_line
 from lector.app.reader import Ended, Reason
 from lector.app.settings import DEFAULTS, Loaded, load
-from lector.cli import StatusLine, main, parse_args, status_line
+from lector.cli import StatusLine, main, parse_args
 from lector.core.engine import FakeSynth, KokoroNotDownloaded, Synth
 from lector.core.session import Reading, ReadingSettings, Rendition, Sentence
 from lector.safari.bridge import SafariError

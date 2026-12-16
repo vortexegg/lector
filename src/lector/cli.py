@@ -17,6 +17,7 @@ from sounddevice import PortAudioError
 
 from lector.app.host import read
 from lector.app.lock import READING_LOCK, AlreadyReading, one_reading
+from lector.app.menu import status_line
 from lector.app.settings import (
     CHANGES,
     SETTINGS_FILE,
@@ -136,22 +137,6 @@ def parse_args(argv: Sequence[str] | None = None) -> dict[str, Any]:
     args = parser.parse_args(argv)
     given = {"voice": args.voice, "speed": args.speed, "changes": args.changes}
     return {name: value for name, value in given.items() if value is not None}
-
-
-def status_line(reading: Reading) -> str:
-    """For example `sentence 12 of 307 · 1.10× → 1.15× · af_heart · paused`, where the
-    arrow marks a speed that waits for the next sentence."""
-    settings, loaded = reading.settings, reading.loaded
-    speed = f"{settings.speed:.2f}×"
-    voice = settings.voice
-    if loaded is not None and loaded.speed != settings.speed:
-        speed = f"{loaded.speed:.2f}× → {speed}"
-    if loaded is not None and loaded.voice != settings.voice:
-        voice = f"{loaded.voice} → {voice}"
-    parts = [f"sentence {reading.current + 1} of {len(reading.sentences)}", speed, voice]
-    if reading.status == "paused":
-        parts.append("paused")
-    return " · ".join(parts)
 
 
 class StatusLine:

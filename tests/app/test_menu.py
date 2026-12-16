@@ -1,0 +1,96 @@
+"""The menu's model: what it shows for each state of the app."""
+
+from dataclasses import replace
+
+from lector.app.menu import LONGEST, Choice, Entry, Item, Line, Separator, State, menu
+from lector.core.session import Reading, ReadingSettings, Rendition, Sentence
+
+SENTENCES = tuple(Sentence(f"Sentence {i}.", i) for i in range(307))
+SETTINGS = ReadingSettings("af_heart", 1.1)
+TITLE = "The Quiet Orchard"
+
+
+def playing(settings: ReadingSettings = SETTINGS) -> Reading:
+    loaded = Rendition(11, SETTINGS.voice, SETTINGS.speed)
+    return Reading(SENTENCES, settings, 11, "playing", loaded)
+
+
+def lines(entries: tuple[Entry, ...]) -> list[str]:
+    return [entry.text for entry in entries if isinstance(entry, Line)]
+
+
+def item(entries: tuple[Entry, ...], choice: Choice) -> Item:
+    (found,) = [entry for entry in entries if isinstance(entry, Item) and entry.choice == choice]
+    return found
+
+
+def enabled(entries: tuple[Entry, ...]) -> set[Choice]:
+    return {entry.choice for entry in entries if isinstance(entry, Item) and entry.enabled}
+
+
+def test_with_nothing_reading_the_menu_offers_to_listen_and_quit() -> None:
+    assert menu(State("ready")) == (
+        Line("Not reading"),
+        Separator(),
+        Item("Listen to front Safari tab", "listen"),
+        Item("Stop reading", "stop", enabled=False),
+        Item("Next sentence", "next", enabled=False),
+        Item("Previous sentence", "previous", enabled=False),
+        Item("Read front tab instead", "instead"),
+        Separator(),
+        Item("Quit Lector", "quit"),
+    )
+
+
+def test_while_the_voice_loads_the_menu_says_so_and_a_reading_can_still_be_asked_for() -> None:
+    entries = menu(State("loading"))
+    assert lines(entries) == ["Not reading", "Loading the voice…"]
+    assert enabled(entries) == {"listen", "instead", "quit"}
+
+
+def test_a_reading_waiting_for_the_voice_can_be_stopped_or_replaced() -> None:
+    entries = menu(State("loading", title=TITLE))
+    assert lines(entries) == [TITLE, "Loading the voice…"]
+    assert enabled(entries) == {"stop", "instead", "quit"}
+
+
+def test_a_reading_shows_its_title_and_where_it_is() -> None:
+    entries = menu(State("ready", title=TITLE, reading=playing()))
+    assert lines(entries) == [TITLE, "Sentence 12 of 307 · 1.10× · af_heart"]
+    assert item(entries, "listen") == Item("Pause", "listen")
+    assert enabled(entries) == {"listen", "stop", "next", "previous", "instead", "quit"}
+
+
+def test_a_paused_reading_says_so_and_offers_to_resume() -> None:
+    entries = menu(State("ready", title=TITLE, reading=replace(playing(), status="paused")))
+    assert lines(entries)[1] == "Sentence 12 of 307 · 1.10× · af_heart · paused"
+    assert item(entries, "listen") == Item("Resume", "listen")
+
+
+def test_a_speed_waiting_for_the_next_sentence_is_marked() -> None:
+    reading = playing(replace(SETTINGS, speed=1.15))
+    entries = menu(State("ready", title=TITLE, reading=reading))
+    assert lines(entries)[1] == "Sentence 12 of 307 · 1.10× → 1.15× · af_heart"
+
+
+def test_the_last_message_is_a_line_below_the_reading() -> None:
+    entries = menu(State("ready", message="Nothing to read on this page."))
+    assert lines(entries) == ["Not reading", "Nothing to read on this page."]
+
+
+def test_a_voice_that_failed_to_load_leaves_nothing_to_start() -> None:
+    message = "Kokoro isn't fully downloaded."
+    entries = menu(State("failed", message=message))
+    assert lines(entries) == ["Not reading", message]
+    assert enabled(entries) == {"quit"}
+
+
+def test_a_long_title_is_cut_short() -> None:
+    title = "When a Walmart closes, what happens to the town it leaves behind? " * 2
+    (line, *_) = lines(menu(State("ready", title=title)))
+    assert len(line) == LONGEST
+    assert line == title[: LONGEST - 1].rstrip() + "…"
+
+
+def test_a_page_with_no_title_is_named_as_such() -> None:
+    assert lines(menu(State("loading", title="")))[0] == "Untitled page"
