@@ -2353,6 +2353,321 @@ Expected: 728 passed and 16 expected failures; ruff clean; 89 files already form
 
 - [ ] **Step 9: Commit (owner)** — `Put Lector in the menu bar with lector app: a status item drawn from the app's state, ticked while something is going, quit by its menu, Ctrl-C or a kill`
 
+## Task 5b: Quit doesn't wait for the sentence being made, and the log names the audio output
+
+Added after the owner's walk of Task 6 (2026-12-17). Three findings: Quit paused noticeably; the first launch played through the laptop speakers and ignored the system volume while headphones were the selected output (not reproduced; its home is the audio-changes slice); and Previous sentence restarts rather than going back (pinned to the on-page controls phase). This task is the first and the diagnostic half of the second.
+
+**The pause, measured in scratch (2026-12-17).** Closing a silent output stream takes 0.11 s whether stopped or aborted; the process's exit with Kokoro loaded takes 0.47 s; `Engine.close` joined the worker, which was making a sentence, and took 1.32 s, 0.93 s and 0.32 s when called 0.05 s, 0.4 s and 1.0 s after a request. The join is right when a reading is replaced, since the next reading uses the same synth, but wrong on Quit, where nothing will. Exiting while the daemon worker was inside Kokoro was clean: 8 runs, status 0, nothing on standard error, 0.47 s each.
+
+**The device line.** `Audio output: MacBook Pro Speakers (PortAudio knows of: MacBook Pro Speakers, …)` goes to the app's log (standard error until the install slice gives it a file) as each reading opens. PortAudio reads its device list when it starts, so a stale list would show a device missing from it.
+
+Scratch commit `aefb35b`: 733 passed and 16 expected failures; ruff clean; 89 files already formatted; basedpyright 0 errors. Single mutations, each caught for its reason: Quit not abandoning (took over 2 s), `close` still joining, no log line, and the line without the known outputs.
+
+- [ ] **Step 1: `src/lector/core/engine.py`.** `Engine.abandon`: stop the worker without waiting for the sentence it is making. A later `close` (the reading's exit stack) then doesn't wait either. The worker is a daemon thread, so the exit doesn't wait for it.
+
+```diff
+diff --git a/src/lector/core/engine.py b/src/lector/core/engine.py
+index e47340d..d3d056a 100644
+--- a/src/lector/core/engine.py
++++ b/src/lector/core/engine.py
+@@ -153,4 +153,5 @@ class Engine:
+         self._wanted: tuple[Rendition, ...] = ()
+         self._closed = False
++        self._abandoned = False
+         self._failure: tuple[Rendition, Exception] | None = None
+         # Guards everything above, and wakes the worker when it changes.
+@@ -182,9 +183,19 @@ class Engine:
+ 
+     def close(self) -> None:
+-        """Stop the worker, waiting for the sentence it is making."""
++        """Stop the worker, waiting for the sentence it is making (unless abandoned)."""
+         with self._changed:
+             self._closed = True
+             self._changed.notify()
+-        self._worker.join()
++        if not self._abandoned:
++            self._worker.join()
++
++    def abandon(self) -> None:
++        """Stop the worker without waiting for the sentence it is making, for a process that
++        is about to exit: the worker is a daemon thread, so the exit doesn't wait for it
++        either. Nothing else may use the synth afterwards, and a later `close` doesn't wait."""
++        with self._changed:
++            self._abandoned = True
++            self._closed = True
++            self._changed.notify()
+ 
+     def _work(self) -> None:
+```
+
+- [ ] **Step 2: `src/lector/core/player.py`.** `describe_output`: the default output device's name and the outputs PortAudio knows of, for the log.
+
+```diff
+diff --git a/src/lector/core/player.py b/src/lector/core/player.py
+index e7b6740..50d28c1 100644
+--- a/src/lector/core/player.py
++++ b/src/lector/core/player.py
+@@ -110,4 +110,18 @@ class Player:
+ 
+ 
++def describe_output() -> str:
++    """The output device a reading opened now would play through, and the output devices
++    PortAudio knows of, for the log: PortAudio reads its device list when it starts, so a
++    long-running app can show a device that is no longer the one macOS has chosen."""
++    import sounddevice
++
++    try:
++        default = sounddevice.query_devices(kind="output")
++        known = [d["name"] for d in sounddevice.query_devices() if d["max_output_channels"] > 0]
++    except sounddevice.PortAudioError as error:
++        return f"no audio output ({error})"
++    return f"{default['name']} (PortAudio knows of: {', '.join(known)})"
++
++
+ @contextmanager
+ def output(player: Player) -> Iterator[None]:
+```
+
+- [ ] **Step 3: `src/lector/app/host.py`.** `OpenReading.abandon`, and the docstring's account of what closing waits for.
+
+```diff
+diff --git a/src/lector/app/host.py b/src/lector/app/host.py
+index 70d95e1..5b1255b 100644
+--- a/src/lector/app/host.py
++++ b/src/lector/app/host.py
+@@ -59,6 +59,6 @@ class OpenReading:
+     run loop. In the tick that ends it, it closes what it opened: the page (unless it has
+     gone), then the audio output, which drains, then the engine, which waits for the
+-    sentence it is making. The synth isn't the reading's: it outlives the reading, so the
+-    next one starts without loading Kokoro again."""
++    sentence it is making, unless the app is quitting. The synth isn't the reading's: it
++    outlives the reading, so the next one starts without loading Kokoro again."""
+ 
+     def __init__(
+@@ -82,4 +82,5 @@ class OpenReading:
+             engine = opened.enter_context(Engine(synth, texts))
+             opened.enter_context(open_output(player))
++            self._engine = engine
+             self._reader = Reader(page, engine, player, tuple(sentences), settings, after_tick)
+             self._opened = opened.pop_all()
+@@ -98,4 +99,8 @@ class OpenReading:
+         self._reader.interrupt()
+ 
++    def abandon(self) -> None:
++        """Don't wait for the sentence being made when the reading closes, as the app quits."""
++        self._engine.abandon()
++
+     def tick(self) -> None:
+         """Move the reading on, and close it in the tick it ends. This never raises, as a
+```
+
+- [ ] **Step 4: `src/lector/app/control.py`.** `quit` abandons before it interrupts, and each reading logs the audio output as it opens.
+
+```diff
+diff --git a/src/lector/app/control.py b/src/lector/app/control.py
+index d7fef30..5c4bb3a 100644
+--- a/src/lector/app/control.py
++++ b/src/lector/app/control.py
+@@ -25,5 +25,5 @@ from lector.app.reader import Page, ending
+ from lector.app.settings import Remember, load
+ from lector.core.engine import Synth
+-from lector.core.player import Player, output
++from lector.core.player import Player, describe_output, output
+ from lector.core.session import (
+     Command,
+@@ -78,4 +78,5 @@ class Control:
+         reading_lock: Path,
+         open_output: Callable[[Player], AbstractContextManager[None]] = output,
++        describe_output: Callable[[], str] = describe_output,
+         log: TextIO = sys.stderr,
+     ) -> None:
+@@ -84,4 +85,5 @@ class Control:
+         self._reading_lock = reading_lock
+         self._open_output = open_output
++        self._describe_output = describe_output
+         self._log = log
+         self._current: _Reading | None = None
+@@ -167,4 +169,6 @@ class Control:
+             return
+         if current.opened is not None:
++            # The process is about to exit, so the sentence being made isn't waited for.
++            current.opened.abandon()
+             current.opened.interrupt()
+             # The tick that ends a reading closes what it opened.
+@@ -224,4 +228,5 @@ class Control:
+ 
+     def _open(self, current: _Reading) -> None:
++        print(f"Audio output: {self._describe_output()}", file=self._log, flush=True)
+         try:
+             current.opened = OpenReading(
+```
+
+- [ ] **Step 5: `tests/core/test_engine.py`.** The abandoned engine returns at once from `close`.
+
+```diff
+diff --git a/tests/core/test_engine.py b/tests/core/test_engine.py
+index 6960bd4..570f42b 100644
+--- a/tests/core/test_engine.py
++++ b/tests/core/test_engine.py
+@@ -152,4 +152,19 @@ def test_closing_waits_for_the_sentence_being_made_and_starts_no_more() -> None:
+ 
+ 
++def test_an_abandoned_engine_does_not_wait_for_the_sentence_being_made() -> None:
++    synth = GatedSynth()
++    engine = Engine(synth, TEXTS)
++    engine.request(Synthesize(rendition(0), (rendition(1),)))
++    synth.wait_until_started()
++    abandoning = threading.Thread(target=lambda: (engine.abandon(), engine.close()))
++    abandoning.start()
++    abandoning.join(1)
++    assert not abandoning.is_alive()
++    synth.let_through(1)
++    time.sleep(0.05)
++    # The sentence in hand is finished, and no other is started.
++    assert spoken(synth) == [TEXTS[0]]
++
++
+ def test_the_least_recently_used_speech_is_dropped_past_the_cache_size() -> None:
+     with Engine(FakeSynth(), TEXTS, cache_size=2) as engine:
+```
+
+- [ ] **Step 6: `tests/core/test_player.py`.** `describe_output`, with `sounddevice.query_devices` stood in for, for the normal and the no-output case.
+
+```diff
+diff --git a/tests/core/test_player.py b/tests/core/test_player.py
+index 3fa5aaa..fabe178 100644
+--- a/tests/core/test_player.py
++++ b/tests/core/test_player.py
+@@ -6,5 +6,5 @@ import pytest
+ 
+ from lector.core.engine import SAMPLE_RATE, FakeSynth, Speech
+-from lector.core.player import BLOCK_FRAMES, Player, PlayerError, output
++from lector.core.player import BLOCK_FRAMES, Player, PlayerError, describe_output, output
+ from lector.core.session import Rendition
+ 
+@@ -174,2 +174,29 @@ def test_plays_silence_through_the_default_output_device() -> None:
+             time.sleep(0.01)
+     assert player.position_s == silence.duration_s == 0.2
++
++
++def test_the_output_described_is_the_default_one_with_the_outputs_known(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    sounddevice = pytest.importorskip("sounddevice")
++    speakers = {"name": "MacBook Pro Speakers", "max_output_channels": 2}
++    headphones = {"name": "Headphones", "max_output_channels": 2}
++    microphone = {"name": "MacBook Pro Microphone", "max_output_channels": 0}
++
++    def query_devices(device: None = None, kind: str | None = None) -> object:
++        return headphones if kind == "output" else [microphone, speakers, headphones]
++
++    monkeypatch.setattr(sounddevice, "query_devices", query_devices)
++    assert describe_output() == (
++        "Headphones (PortAudio knows of: MacBook Pro Speakers, Headphones)"
++    )
++
++
++def test_no_output_device_is_described_as_such(monkeypatch: pytest.MonkeyPatch) -> None:
++    sounddevice = pytest.importorskip("sounddevice")
++
++    def query_devices(device: None = None, kind: str | None = None) -> object:
++        raise sounddevice.PortAudioError("Error querying device -1")
++
++    monkeypatch.setattr(sounddevice, "query_devices", query_devices)
++    assert describe_output() == "no audio output (Error querying device -1)"
+```
+
+- [ ] **Step 7: `tests/app/test_control.py`.** `StuckSynth` and `Voice.synth`; Quit not waiting; the log line.
+
+```diff
+diff --git a/tests/app/test_control.py b/tests/app/test_control.py
+index c5953c8..f86a13b 100644
+--- a/tests/app/test_control.py
++++ b/tests/app/test_control.py
+@@ -15,9 +15,23 @@ from lector.app.control import Control
+ from lector.app.lock import one_reading
+ from lector.app.menu import State
+-from lector.core.engine import FakeSynth, KokoroNotDownloaded, Synth
++from lector.core.engine import FakeSynth, KokoroNotDownloaded, Speech, Synth
+ from lector.safari.bridge import SafariError
+ from lector.safari.contract import InitAnswer
+ 
+ 
++class StuckSynth(FakeSynth):
++    """Takes five seconds over each sentence, unless it is released."""
++
++    def __init__(self) -> None:
++        super().__init__()
++        self.started = threading.Event()
++        self.release = threading.Event()
++
++    def synthesize(self, text: str, voice: str, speed: float) -> Speech:
++        self.started.set()
++        self.release.wait(5)
++        return super().synthesize(text, voice, speed)
++
++
+ @dataclass
+ class Voice:
+@@ -27,4 +41,5 @@ class Voice:
+     failure: Exception | None = None
+     loaded: list[str] = field(default_factory=list)
++    synth: Synth = field(default_factory=FakeSynth)
+ 
+     def load(self, voice: str) -> Synth:
+@@ -33,5 +48,5 @@ class Voice:
+         if self.failure is not None:
+             raise self.failure
+-        return FakeSynth()
++        return self.synth
+ 
+ 
+@@ -76,4 +91,5 @@ class Lector:
+             reading_lock=self.reading_lock,
+             open_output=fake_output(self.log),
++            describe_output=lambda: "Test Speakers",
+             log=self.said,
+         )
+@@ -297,4 +313,30 @@ def test_quit_closes_a_reading_in_order_at_once(lector: Lector) -> None:
+ 
+ 
++def test_quit_does_not_wait_for_the_sentence_being_made(lector: Lector) -> None:
++    stuck = StuckSynth()
++    lector.voice.synth = stuck
++    control = lector.start()
++    lector.tab()
++    control.choose("listen")
++    control.tick()
++    assert stuck.started.wait(5), "no sentence was started"
++    began = time.monotonic()
++    try:
++        control.quit()
++        assert time.monotonic() - began < 2
++    finally:
++        stuck.release.set()
++    assert lector.log == ["start", "destroy", "output closed"]
++    assert lector.lock_is_free()
++
++
++def test_each_reading_logs_the_audio_output_it_opens(lector: Lector) -> None:
++    control = lector.start()
++    lector.tab()
++    control.choose("listen")
++    control.tick()
++    assert lector.said.getvalue() == "Audio output: Test Speakers\n"
++
++
+ def test_an_error_the_reading_did_not_expect_is_said_and_written_out(lector: Lector) -> None:
+     control = lector.start()
+```
+
+- [ ] **Step 8: Run the gates**
+
+Run: the six gates
+Expected: 733 passed and 16 expected failures; ruff clean; 89 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files
+
+- [ ] **Step 9: Commit (owner)** — `Quit without waiting for the sentence being made, and log the audio output each reading opens`
+
 ## Task 6: The owner's walk, and the docs
 
 The README gains `lector app`; then the owner checks the slice's done-when in their own Safari, and runs the smoke script, since the bridge's `start` changed. The agent lists every step in the chat turn (AGENTS.md); the steps are recorded here so the Result note can cite them.
