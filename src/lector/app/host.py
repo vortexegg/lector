@@ -127,7 +127,7 @@ def run(reading: OpenReading) -> Ended:
         reading.tick()
         if reading.ended is not None:
             timer.invalidate()
-            _stop(app)
+            stop_app(app)
 
     timer = repeat(tick, TICK_S)
     interrupt = signal.signal(signal.SIGINT, lambda *_: reading.interrupt())
@@ -148,7 +148,7 @@ def repeat(call: Callable[[], None], interval_s: float) -> Any:
     return timer
 
 
-def _stop(app: Any) -> None:
+def stop_app(app: Any) -> None:
     """Make `app.run()` return. `stop:` takes effect only once the app handles another
     event, so post one."""
     app.stop_(None)

@@ -1,7 +1,8 @@
-"""`lector read`: reads the front Safari tab aloud, with a status line in the terminal.
+"""Lector's commands: `lector app` puts Lector in the menu bar, and `lector read` reads the
+front Safari tab aloud, with a status line in the terminal.
 
-It starts from the saved settings, and a speed changed during the reading is saved for
-the next. The settings given on the command line are for that run only.
+Both start from the saved settings, and a speed changed during a reading is saved for the
+next. The settings given to `lector read` on the command line are for that run only.
 """
 
 import argparse
@@ -15,8 +16,16 @@ from typing import Any, TextIO
 
 from sounddevice import PortAudioError
 
+from lector.app.control import Control
 from lector.app.host import read
-from lector.app.lock import READING_LOCK, AlreadyReading, one_reading
+from lector.app.lock import (
+    APP_LOCK,
+    READING_LOCK,
+    AlreadyReading,
+    AlreadyRunning,
+    one_app,
+    one_reading,
+)
 from lector.app.menu import status_line
 from lector.app.reader import Ended, ending
 from lector.app.settings import (
@@ -27,6 +36,7 @@ from lector.app.settings import (
     speed_problem,
     voice_problem,
 )
+from lector.app.status_menu import run_app
 from lector.core.engine import KokoroNotDownloaded, KokoroSynth
 from lector.core.session import MAX_SPEED, MIN_SPEED, Reading, ReadingSettings
 from lector.safari.bridge import SafariError, SafariTab
@@ -45,8 +55,11 @@ _INTERRUPTED = 130
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """`lector read`: read the front Safari tab aloud. Answers the exit status."""
-    given = parse_args(argv)
+    """Run the command given: `lector app`, or `lector read` to read the front Safari tab
+    aloud. Answers the exit status."""
+    command, given = parse_args(argv)
+    if command == "app":
+        return _app()
     try:
         # One page is read at a time, by the app or here.
         with one_reading(READING_LOCK):
@@ -60,6 +73,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(remember.problem, file=sys.stderr)
             return exit_status
     except AlreadyReading as error:
+        return _failed(str(error))
+
+
+def _app() -> int:
+    """Lector in the menu bar, until it quits. Answers the exit status."""
+    try:
+        with one_app(APP_LOCK):
+            control = Control(
+                load_voice, SafariTab.front, settings_file=SETTINGS_FILE, reading_lock=READING_LOCK
+            )
+            run_app(control)
+            return 0
+    except AlreadyRunning as error:
         return _failed(str(error))
 
 
@@ -113,11 +139,13 @@ def load_voice(voice: str) -> KokoroSynth:
         return KokoroSynth(voice)
 
 
-def parse_args(argv: Sequence[str] | None = None) -> dict[str, Any]:
-    """The settings given on the command line, by name; one not given is left out, so the
-    saved one is used. Exits with a usage message, status 2, for anything it can't use."""
+def parse_args(argv: Sequence[str] | None = None) -> tuple[str, dict[str, Any]]:
+    """The command given, and the settings given with it by name; one not given is left
+    out, so the saved one is used. Exits with a usage message, status 2, for anything it
+    can't use."""
     parser = argparse.ArgumentParser(prog="lector", description="Reads Safari articles aloud.")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("app", help="put Lector in the menu bar, until it is quit")
     command = commands.add_parser("read", help="read the front Safari tab aloud")
     command.add_argument("--voice", type=_voice, help="default: the voice last used")
     command.add_argument(
@@ -130,8 +158,10 @@ def parse_args(argv: Sequence[str] | None = None) -> dict[str, Any]:
         " default: as last set",
     )
     args = parser.parse_args(argv)
+    if args.command == "app":
+        return "app", {}
     given = {"voice": args.voice, "speed": args.speed, "changes": args.changes}
-    return {name: value for name, value in given.items() if value is not None}
+    return "read", {name: value for name, value in given.items() if value is not None}
 
 
 class StatusLine:

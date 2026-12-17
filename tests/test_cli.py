@@ -2,6 +2,7 @@ import io
 import json
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -10,7 +11,8 @@ import pytest
 from sounddevice import PortAudioError
 
 from lector import cli
-from lector.app.lock import one_reading
+from lector.app.control import Control
+from lector.app.lock import one_app, one_reading
 from lector.app.menu import status_line
 from lector.app.reader import Ended, Reason
 from lector.app.settings import DEFAULTS, Loaded, load
@@ -81,11 +83,15 @@ def test_no_status_line_is_drawn_when_the_output_is_not_a_terminal() -> None:
 
 def test_read_takes_the_voice_the_speed_and_when_changes_apply() -> None:
     given = parse_args(["read", "--voice", "bf_emma", "--speed", "1.25", "--changes", "now"])
-    assert given == {"voice": "bf_emma", "speed": 1.25, "changes": "now"}
+    assert given == ("read", {"voice": "bf_emma", "speed": 1.25, "changes": "now"})
 
 
 def test_read_leaves_out_what_it_is_not_given() -> None:
-    assert parse_args(["read", "--speed", "1.25"]) == {"speed": 1.25}
+    assert parse_args(["read", "--speed", "1.25"]) == ("read", {"speed": 1.25})
+
+
+def test_app_takes_nothing() -> None:
+    assert parse_args(["app"]) == ("app", {})
 
 
 @pytest.mark.parametrize(
@@ -132,7 +138,8 @@ class FakeTab:
 
 @dataclass
 class Lector:
-    """`lector read` with Safari, Kokoro and the reading itself stood in for."""
+    """`lector read` and `lector app` with Safari, Kokoro, the reading and the menu bar
+    stood in for."""
 
     tab: FakeTab = field(default_factory=FakeTab)
     ended: Ended | BaseException = field(default_factory=lambda: Ended("finished"))
@@ -167,11 +174,21 @@ class Lector:
             raise self.ended
         return self.ended
 
+    def run_app(self, control: Control) -> None:
+        self.calls.append(("run_app",))
+        deadline = time.monotonic() + 5
+        while control.state.voice == "loading":
+            assert time.monotonic() < deadline, "the voice never loaded"
+            control.tick()
+            time.sleep(0.002)
+
 
 @pytest.fixture
 def lector(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Lector:
     stand_in = Lector()
     monkeypatch.setattr(cli, "READING_LOCK", tmp_path / "reading.lock")
+    monkeypatch.setattr(cli, "APP_LOCK", tmp_path / "app.lock")
+    monkeypatch.setattr(cli, "run_app", stand_in.run_app)
     monkeypatch.setattr(cli, "SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setattr(cli.SafariTab, "front", lambda: stand_in.front())
     monkeypatch.setattr(cli, "load_voice", stand_in.load_voice)
@@ -361,3 +378,19 @@ def test_the_voice_loads_without_torch_talking_about_itself() -> None:
     if result.returncode == NOT_DOWNLOADED_STATUS:
         pytest.skip("Kokoro's weights aren't downloaded")
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+
+def test_app_puts_lector_in_the_menu_bar_with_the_saved_voice(lector: Lector) -> None:
+    cli.SETTINGS_FILE.write_text(json.dumps(SAVED))
+    assert main(["app"]) == 0
+    # The voice loads on its own thread, as the app starts running.
+    assert sorted(lector.calls) == [("load_voice", "bf_emma"), ("run_app",)]
+
+
+def test_a_second_copy_of_the_app_quits_at_once(
+    lector: Lector, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with one_app(cli.APP_LOCK):
+        assert main(["app"]) == 1
+    assert capsys.readouterr().err == "Lector is already running.\n"
+    assert lector.calls == []
