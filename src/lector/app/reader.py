@@ -46,6 +46,21 @@ class Ended:
     message: str = ""
 
 
+_ENDINGS = {
+    "finished": "Finished.",
+    "stopped": "Stopped.",
+    "gone": "The page went away.",
+    "interrupted": "Stopped.",
+}
+
+
+def ending(ended: Ended) -> str:
+    """How the reading ended, in a sentence, for `lector read` to print and the menu to show."""
+    if ended.reason == "failed":
+        return f"Reading failed: {ended.message}"
+    return _ENDINGS[ended.reason]
+
+
 class Page(Protocol):
     def tick(self, state: TickState) -> str:
         """The page's answer: the commands pressed since the last tick, as JSON text, or

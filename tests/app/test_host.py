@@ -4,21 +4,18 @@ import os
 import signal
 import threading
 import time
-from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager, contextmanager
+from collections.abc import Iterator
 from pathlib import Path
 
-import numpy as np
 import pytest
 from AppKit import NSEventTrackingRunLoopMode
-from fakes import FakePage
+from fakes import FakePage, fake_output
 from Foundation import NSDate, NSRunLoop
 
 from lector.app.host import OpenReading, read, repeat
 from lector.app.reader import Ended
 from lector.core.engine import FakeSynth
-from lector.core.player import BLOCK_FRAMES, Player
-from lector.core.session import ReadingSettings, StopReading
+from lector.core.session import NextSentence, ReadingSettings, StopReading
 from lector.safari.contract import parse_init
 
 INIT_ANSWER = Path(__file__).parents[1] / "contract" / "init-answer.json"
@@ -33,32 +30,6 @@ def watchdog() -> Iterator[None]:
     timer.start()
     yield
     timer.cancel()
-
-
-def fake_output(log: list[str]) -> Callable[[Player], AbstractContextManager[None]]:
-    """Stands in for `output`: calls the player's callback from its own thread, as the audio
-    device does, about twenty times faster than real time."""
-
-    @contextmanager
-    def open_output(player: Player) -> Iterator[None]:
-        stopped = threading.Event()
-
-        def device() -> None:
-            block = np.zeros((BLOCK_FRAMES, 1), np.float32)
-            while not stopped.is_set():
-                player.callback(block, BLOCK_FRAMES, None, None)
-                time.sleep(0.001)
-
-        thread = threading.Thread(target=device, daemon=True)
-        thread.start()
-        try:
-            yield
-        finally:
-            stopped.set()
-            thread.join()
-            log.append("output closed")
-
-    return open_output
 
 
 def tick_to_its_end(reading: OpenReading) -> Ended:
@@ -80,6 +51,20 @@ def test_a_reading_closes_what_it_opened_in_the_tick_it_ends() -> None:
     reading.tick()
     assert reading.ended == Ended("stopped")
     assert log == ["destroy", "output closed"]
+
+
+def test_the_reading_is_where_its_last_tick_left_it() -> None:
+    log: list[str] = []
+    reading = OpenReading(
+        FakePage(log), FakeSynth(), ARTICLE, SETTINGS, open_output=fake_output(log)
+    )
+    assert reading.reading.current == 0
+    reading.give(NextSentence())
+    reading.tick()
+    assert reading.reading.current == 1
+    reading.give(StopReading())
+    reading.tick()
+    assert reading.ended == Ended("stopped")
 
 
 def test_one_synth_reads_one_reading_after_another() -> None:

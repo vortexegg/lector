@@ -4,9 +4,10 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 import numpy as np
+import pytest
 from fakes import FakePage
 
-from lector.app.reader import Ended, Reader
+from lector.app.reader import Ended, Reader, ending
 from lector.core.engine import Engine, FakeSynth, Speech, Synth
 from lector.core.player import BLOCK_FRAMES, Player
 from lector.core.session import (
@@ -275,3 +276,17 @@ def test_an_error_after_a_tick_ends_the_reading_and_is_kept_for_the_caller() -> 
         reader.tick()
     assert reader.ended == Ended("failed", "the terminal has gone")
     assert reader.error is failure
+
+
+@pytest.mark.parametrize(
+    ("ended", "said"),
+    [
+        (Ended("finished"), "Finished."),
+        (Ended("stopped"), "Stopped."),
+        (Ended("gone"), "The page went away."),
+        (Ended("interrupted"), "Stopped."),
+        (Ended("failed", "the engine broke"), "Reading failed: the engine broke"),
+    ],
+)
+def test_each_ending_is_a_sentence(ended: Ended, said: str) -> None:
+    assert ending(ended) == said

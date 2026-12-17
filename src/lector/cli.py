@@ -18,6 +18,7 @@ from sounddevice import PortAudioError
 from lector.app.host import read
 from lector.app.lock import READING_LOCK, AlreadyReading, one_reading
 from lector.app.menu import status_line
+from lector.app.reader import Ended, ending
 from lector.app.settings import (
     CHANGES,
     SETTINGS_FILE,
@@ -39,12 +40,6 @@ _LOAD_WARNINGS = (
     "`torch.jit.script` is not supported in Python 3.14+",
 )
 _LOAD_LOGGER = "torch.distributed.elastic.multiprocessing.redirects"
-_ENDINGS = {
-    "finished": "Finished.",
-    "stopped": "Stopped.",
-    "gone": "The page went away.",
-    "interrupted": "Stopped.",
-}
 # The exit status for Ctrl-C, by the shell's convention: 128 plus SIGINT's number.
 _INTERRUPTED = 130
 
@@ -90,7 +85,7 @@ def _read(settings: ReadingSettings, remember: Callable[[Reading], None]) -> int
         ended = read(tab, synth, sentences, settings, after_tick=after_tick)
     except KeyboardInterrupt:
         status.end()
-        print(_ENDINGS["interrupted"])
+        print(ending(Ended("interrupted")))
         return _INTERRUPTED
     except PortAudioError as error:
         status.end()
@@ -104,8 +99,8 @@ def _read(settings: ReadingSettings, remember: Callable[[Reading], None]) -> int
             tab.destroy()
     status.end()
     if ended.reason == "failed":
-        return _failed(f"Reading failed: {ended.message}")
-    print(_ENDINGS[ended.reason])
+        return _failed(ending(ended))
+    print(ending(ended))
     return _INTERRUPTED if ended.reason == "interrupted" else 0
 
 

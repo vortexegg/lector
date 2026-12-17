@@ -84,6 +84,11 @@ class OpenReading:
             self._reader = Reader(page, engine, player, tuple(sentences), settings, after_tick)
             self._opened = opened.pop_all()
 
+    @property
+    def reading(self) -> Reading:
+        """Where the reading stands, as its last tick left it."""
+        return self._reader.reading
+
     def give(self, command: Command) -> None:
         """Take a command from the app at the next tick."""
         self._reader.give(command)
