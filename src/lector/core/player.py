@@ -109,6 +109,20 @@ class Player:
             raise PlayerError("the audio callback failed") from self._failure
 
 
+def describe_output() -> str:
+    """The output device a reading opened now would play through, and the output devices
+    PortAudio knows of, for the log: PortAudio reads its device list when it starts, so a
+    long-running app can show a device that is no longer the one macOS has chosen."""
+    import sounddevice
+
+    try:
+        default = sounddevice.query_devices(kind="output")
+        known = [d["name"] for d in sounddevice.query_devices() if d["max_output_channels"] > 0]
+    except sounddevice.PortAudioError as error:
+        return f"no audio output ({error})"
+    return f"{default['name']} (PortAudio knows of: {', '.join(known)})"
+
+
 @contextmanager
 def output(player: Player) -> Iterator[None]:
     """Play through the default output device until the block ends. Open one per reading

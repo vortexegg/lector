@@ -24,7 +24,7 @@ from lector.app.menu import Choice, State, Voice
 from lector.app.reader import Page, ending
 from lector.app.settings import Remember, load
 from lector.core.engine import Synth
-from lector.core.player import Player, output
+from lector.core.player import Player, describe_output, output
 from lector.core.session import (
     Command,
     NextSentence,
@@ -77,12 +77,14 @@ class Control:
         settings_file: Path,
         reading_lock: Path,
         open_output: Callable[[Player], AbstractContextManager[None]] = output,
+        describe_output: Callable[[], str] = describe_output,
         log: TextIO = sys.stderr,
     ) -> None:
         self._front_tab = front_tab
         self._settings_file = settings_file
         self._reading_lock = reading_lock
         self._open_output = open_output
+        self._describe_output = describe_output
         self._log = log
         self._current: _Reading | None = None
         # A tab to read once the reading being ended has closed.
@@ -166,6 +168,8 @@ class Control:
         if current is None:
             return
         if current.opened is not None:
+            # The process is about to exit, so the sentence being made isn't waited for.
+            current.opened.abandon()
             current.opened.interrupt()
             # The tick that ends a reading closes what it opened.
             current.opened.tick()
@@ -223,6 +227,7 @@ class Control:
             self._open(self._current)
 
     def _open(self, current: _Reading) -> None:
+        print(f"Audio output: {self._describe_output()}", file=self._log, flush=True)
         try:
             current.opened = OpenReading(
                 current.tab,

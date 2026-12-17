@@ -151,6 +151,21 @@ def test_closing_waits_for_the_sentence_being_made_and_starts_no_more() -> None:
     assert spoken(synth) == [TEXTS[0]]
 
 
+def test_an_abandoned_engine_does_not_wait_for_the_sentence_being_made() -> None:
+    synth = GatedSynth()
+    engine = Engine(synth, TEXTS)
+    engine.request(Synthesize(rendition(0), (rendition(1),)))
+    synth.wait_until_started()
+    abandoning = threading.Thread(target=lambda: (engine.abandon(), engine.close()))
+    abandoning.start()
+    abandoning.join(1)
+    assert not abandoning.is_alive()
+    synth.let_through(1)
+    time.sleep(0.05)
+    # The sentence in hand is finished, and no other is started.
+    assert spoken(synth) == [TEXTS[0]]
+
+
 def test_the_least_recently_used_speech_is_dropped_past_the_cache_size() -> None:
     with Engine(FakeSynth(), TEXTS, cache_size=2) as engine:
         engine.request(Synthesize(rendition(0), (rendition(1),)))

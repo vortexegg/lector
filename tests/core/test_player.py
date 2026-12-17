@@ -5,7 +5,7 @@ import numpy.typing as npt
 import pytest
 
 from lector.core.engine import SAMPLE_RATE, FakeSynth, Speech
-from lector.core.player import BLOCK_FRAMES, Player, PlayerError, output
+from lector.core.player import BLOCK_FRAMES, Player, PlayerError, describe_output, output
 from lector.core.session import Rendition
 
 FIRST = Rendition(0, "af_heart", 1.0)
@@ -173,3 +173,30 @@ def test_plays_silence_through_the_default_output_device() -> None:
             assert time.monotonic() < deadline, "the device never asked for the audio"
             time.sleep(0.01)
     assert player.position_s == silence.duration_s == 0.2
+
+
+def test_the_output_described_is_the_default_one_with_the_outputs_known(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sounddevice = pytest.importorskip("sounddevice")
+    speakers = {"name": "MacBook Pro Speakers", "max_output_channels": 2}
+    headphones = {"name": "Headphones", "max_output_channels": 2}
+    microphone = {"name": "MacBook Pro Microphone", "max_output_channels": 0}
+
+    def query_devices(device: None = None, kind: str | None = None) -> object:
+        return headphones if kind == "output" else [microphone, speakers, headphones]
+
+    monkeypatch.setattr(sounddevice, "query_devices", query_devices)
+    assert describe_output() == (
+        "Headphones (PortAudio knows of: MacBook Pro Speakers, Headphones)"
+    )
+
+
+def test_no_output_device_is_described_as_such(monkeypatch: pytest.MonkeyPatch) -> None:
+    sounddevice = pytest.importorskip("sounddevice")
+
+    def query_devices(device: None = None, kind: str | None = None) -> object:
+        raise sounddevice.PortAudioError("Error querying device -1")
+
+    monkeypatch.setattr(sounddevice, "query_devices", query_devices)
+    assert describe_output() == "no audio output (Error querying device -1)"

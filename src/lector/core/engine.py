@@ -152,6 +152,7 @@ class Engine:
         self._cache: OrderedDict[Rendition, Speech] = OrderedDict()
         self._wanted: tuple[Rendition, ...] = ()
         self._closed = False
+        self._abandoned = False
         self._failure: tuple[Rendition, Exception] | None = None
         # Guards everything above, and wakes the worker when it changes.
         self._changed = threading.Condition()
@@ -181,11 +182,21 @@ class Engine:
             return speech
 
     def close(self) -> None:
-        """Stop the worker, waiting for the sentence it is making."""
+        """Stop the worker, waiting for the sentence it is making (unless abandoned)."""
         with self._changed:
             self._closed = True
             self._changed.notify()
-        self._worker.join()
+        if not self._abandoned:
+            self._worker.join()
+
+    def abandon(self) -> None:
+        """Stop the worker without waiting for the sentence it is making, for a process that
+        is about to exit: the worker is a daemon thread, so the exit doesn't wait for it
+        either. Nothing else may use the synth afterwards, and a later `close` doesn't wait."""
+        with self._changed:
+            self._abandoned = True
+            self._closed = True
+            self._changed.notify()
 
     def _work(self) -> None:
         while True:

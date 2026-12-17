@@ -14,9 +14,23 @@ from fakes import ANSWER, FakeTab, fake_output
 from lector.app.control import Control
 from lector.app.lock import one_reading
 from lector.app.menu import State
-from lector.core.engine import FakeSynth, KokoroNotDownloaded, Synth
+from lector.core.engine import FakeSynth, KokoroNotDownloaded, Speech, Synth
 from lector.safari.bridge import SafariError
 from lector.safari.contract import InitAnswer
+
+
+class StuckSynth(FakeSynth):
+    """Takes five seconds over each sentence, unless it is released."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.started = threading.Event()
+        self.release = threading.Event()
+
+    def synthesize(self, text: str, voice: str, speed: float) -> Speech:
+        self.started.set()
+        self.release.wait(5)
+        return super().synthesize(text, voice, speed)
 
 
 @dataclass
@@ -26,13 +40,14 @@ class Voice:
     ready: threading.Event = field(default_factory=threading.Event)
     failure: Exception | None = None
     loaded: list[str] = field(default_factory=list)
+    synth: Synth = field(default_factory=FakeSynth)
 
     def load(self, voice: str) -> Synth:
         self.ready.wait(5)
         self.loaded.append(voice)
         if self.failure is not None:
             raise self.failure
-        return FakeSynth()
+        return self.synth
 
 
 @dataclass
@@ -75,6 +90,7 @@ class Lector:
             settings_file=self.settings_file,
             reading_lock=self.reading_lock,
             open_output=fake_output(self.log),
+            describe_output=lambda: "Test Speakers",
             log=self.said,
         )
         if loaded:
@@ -294,6 +310,32 @@ def test_quit_closes_a_reading_in_order_at_once(lector: Lector) -> None:
     assert lector.log == ["start", "destroy", "output closed"]
     assert control.state.title is None
     assert lector.lock_is_free()
+
+
+def test_quit_does_not_wait_for_the_sentence_being_made(lector: Lector) -> None:
+    stuck = StuckSynth()
+    lector.voice.synth = stuck
+    control = lector.start()
+    lector.tab()
+    control.choose("listen")
+    control.tick()
+    assert stuck.started.wait(5), "no sentence was started"
+    began = time.monotonic()
+    try:
+        control.quit()
+        assert time.monotonic() - began < 2
+    finally:
+        stuck.release.set()
+    assert lector.log == ["start", "destroy", "output closed"]
+    assert lector.lock_is_free()
+
+
+def test_each_reading_logs_the_audio_output_it_opens(lector: Lector) -> None:
+    control = lector.start()
+    lector.tab()
+    control.choose("listen")
+    control.tick()
+    assert lector.said.getvalue() == "Audio output: Test Speakers\n"
 
 
 def test_an_error_the_reading_did_not_expect_is_said_and_written_out(lector: Lector) -> None:

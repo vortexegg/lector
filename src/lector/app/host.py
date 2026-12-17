@@ -58,8 +58,8 @@ class OpenReading:
     """One reading with its engine and audio output open, moved on by `tick` on the main
     run loop. In the tick that ends it, it closes what it opened: the page (unless it has
     gone), then the audio output, which drains, then the engine, which waits for the
-    sentence it is making. The synth isn't the reading's: it outlives the reading, so the
-    next one starts without loading Kokoro again."""
+    sentence it is making, unless the app is quitting. The synth isn't the reading's: it
+    outlives the reading, so the next one starts without loading Kokoro again."""
 
     def __init__(
         self,
@@ -81,6 +81,7 @@ class OpenReading:
             texts = [spoken(s).text for s in sentences]
             engine = opened.enter_context(Engine(synth, texts))
             opened.enter_context(open_output(player))
+            self._engine = engine
             self._reader = Reader(page, engine, player, tuple(sentences), settings, after_tick)
             self._opened = opened.pop_all()
 
@@ -96,6 +97,10 @@ class OpenReading:
     def interrupt(self) -> None:
         """End the reading at the next tick. Safe to call from a signal handler."""
         self._reader.interrupt()
+
+    def abandon(self) -> None:
+        """Don't wait for the sentence being made when the reading closes, as the app quits."""
+        self._engine.abandon()
 
     def tick(self) -> None:
         """Move the reading on, and close it in the tick it ends. This never raises, as a
