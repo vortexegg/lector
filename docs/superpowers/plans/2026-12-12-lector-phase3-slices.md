@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 3 (Menu bar app). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md](../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md).
 
-Last updated: 2026-12-18 — slice 3 done; slice 6 takes the App Nap check and the offline check of the app's start; slice numbers in the conventions corrected.
+Last updated: 2026-12-18 — slice 4 planned; slice 3 done; slice 6 takes the App Nap check and the offline check of the app's start; slice numbers in the conventions corrected.
 
 ## Conventions
 
@@ -46,6 +46,8 @@ Last updated: 2026-12-18 — slice 3 done; slice 6 takes the App Nap check and t
 - **Result (2026-12-18):** landed in five code tasks and a close-out, commits `608027e`, `791d44c`, `ffa0ea2`, `7a7b1b4`, `52f0e96` and `85882ac` (the sixth, Task 5b, added after the walk), plus the plan commit and the README's `fa2ab7c`. **What changed:** `InitAnswer(title, sentences)` through the contract on both sides; `lector.app.lock` has `one_app`/`APP_LOCK`; `lector.app.menu` is the menu as a pure function of `State`; `lector.app.control.Control` (no AppKit) loads Kokoro on a worker thread, starts, pauses, resumes, skips, stops, replaces and quits readings of the front tab and ends each in a tick; `lector.app.status_menu` draws it on a status item with a placeholder icon, ticks only while something is going, and quits by its menu, Ctrl-C or SIGTERM; `lector app` runs it. After the walk: Quit abandons the sentence being made instead of waiting for it (`Engine.abandon`), and each reading logs the audio output it opens (`describe_output`). **Gates:** 733 passed and 16 expected failures (674 on `main`), ruff clean, 89 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files. **The owner's check in their Safari:** the 12-step walk went as expected apart from three findings (below); the smoke script passed (16 sentences, a silent reading in 5.8 s, Safari's answer p50 4.1 ms); after the Quit change, Quit felt fast enough. **Findings from the walk:** Previous sentence only restarts the current sentence (by design, the 1.5 s rule; pinned to the roadmap's playback fine-tuning, after the panel has the shortcuts); the first launch played through the laptop speakers and ignored the system volume with headphones selected (not reproduced; the log now names the device, and slice 11 tries to reproduce it); Quit paused noticeably (fixed in this slice, Task 5b). **Deviations from the plan:** Task 5b is new. **Re-homed:** the shortcuts beside menu items to slice 4, notifications to slice 5, the log file, the App Nap check and the app-start offline check to slice 6, the icon and menu wording to slice 9, voice, speed and "when changes apply" to slice 10, the first-launch audio bug to slice 11, Previous-sentence fine-tuning to the roadmap's playback commands item.
 
 ### Slice 4 — The global shortcuts
+
+- **Plan:** [2026-12-18-lector-phase3-slice4-shortcuts.md](2026-12-18-lector-phase3-slice4-shortcuts.md)
 
 - **Goal:** ⌃⌥L and ⌃⌥⌘L, built in, drive the app from any app in front.
 - **Introduces:** the Carbon binding through `ctypes` (from `prototypes/hotkey`); registering the two chords at start; a chord that fails to register reported (a log line until slice 5); a shortcut pressed with Lector's menu open closing the menu and acting (spec §9).
