@@ -54,7 +54,7 @@ Specifically checked, rather than assumed:
 
 The page script answers `init` with the page's title as well as its sentences, so the menu can say what is being read. Both sides of the contract and its example change together, and everything that took sentences from `start` or `parse_init` takes `.sentences` from the answer. Nothing shows the title until Task 4.
 
-- [ ] **Step 1: Write the failing tests** in `tests/safari/test_contract.py`
+- [x] **Step 1: Write the failing tests** in `tests/safari/test_contract.py`
 
 ```diff
 @@ -17,6 +17,7 @@ from lector.core.session import (
@@ -180,7 +180,7 @@ The page script answers `init` with the page's title as well as its sentences, s
  def test_every_command_becomes_a_session_command() -> None:
 ```
 
-- [ ] **Step 2: Add the title to the example** in `tests/contract/init-answer.json`
+- [x] **Step 2: Add the title to the example** in `tests/contract/init-answer.json`
 
 ```diff
 @@ -1,4 +1,5 @@
@@ -191,7 +191,7 @@ The page script answers `init` with the page's title as well as its sentences, s
      { "t": "How an old orchard came back", "p": 1 },
 ```
 
-- [ ] **Step 3: Test the page's side** in `tests/page/test_page_script.py`
+- [x] **Step 3: Test the page's side** in `tests/page/test_page_script.py`
 
 ```diff
 @@ -135,7 +135,14 @@ def test_init_on_the_article_gives_its_contract_example(page: Page) -> None:
@@ -212,7 +212,7 @@ The page script answers `init` with the page's title as well as its sentences, s
  def test_a_page_with_no_article_element_is_read(page: Page) -> None:
 ```
 
-- [ ] **Step 4: Take the sentences from the answer** in `tests/app/test_host.py`
+- [x] **Step 4: Take the sentences from the answer** in `tests/app/test_host.py`
 
 ```diff
 @@ -22,7 +22,7 @@ from lector.core.session import ReadingSettings, StopReading
@@ -264,12 +264,12 @@ and in `tests/test_cli.py`, whose stand-in tab answers as the bridge now does:
          return "[]"
 ```
 
-- [ ] **Step 5: Run them and watch them fail**
+- [x] **Step 5: Run them and watch them fail**
 
 Run: `uv run pytest tests/safari/test_contract.py`
 Expected: FAIL, `ImportError: cannot import name 'InitAnswer' from 'lector.safari.contract'`
 
-- [ ] **Step 6: Implement** in `src/lector/safari/contract.py`
+- [x] **Step 6: Implement** in `src/lector/safari/contract.py`
 
 ```diff
 @@ -48,6 +48,15 @@ class InitRequest:
@@ -420,18 +420,18 @@ and in `scripts/smoke_safari.py`, whose first check now compares the whole answe
      highlighted = javascript(HIGHLIGHTED)
 ```
 
-- [ ] **Step 7: Run the gates**
+- [x] **Step 7: Run the gates**
 
 Run: the six gates
 Expected: 680 passed and 16 expected failures; ruff clean; 83 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files
 
-- [ ] **Step 8: Commit (owner)** — `Answer the page's title with its sentences, for the menu to show`
+- [x] **Step 8: Commit (owner)** — `Answer the page's title with its sentences, for the menu to show`
 
 ## Task 2: One copy of the app
 
 A second `lector app` must quit at once. The app gets a lock of its own, of the same kind as the reading lock and sharing its code, so that the running app doesn't hold the reading lock while nothing is being read.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_lock.py`
+- [x] **Step 1: Write the failing tests** in `tests/app/test_lock.py`
 
 ```diff
 @@ -4,7 +4,7 @@ from pathlib import Path
@@ -464,12 +464,12 @@ A second `lector app` must quit at once. The app gets a lock of its own, of the 
 +        pass
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_lock.py`
 Expected: FAIL, `ImportError: cannot import name 'AlreadyRunning' from 'lector.app.lock'`
 
-- [ ] **Step 3: Implement** in `src/lector/app/lock.py`
+- [x] **Step 3: Implement** in `src/lector/app/lock.py`
 
 ```diff
 @@ -1,7 +1,7 @@
@@ -528,18 +528,18 @@ Expected: FAIL, `ImportError: cannot import name 'AlreadyRunning' from 'lector.a
          yield
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: the six gates
 Expected: 682 passed and 16 expected failures; ruff clean; 83 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files
 
-- [ ] **Step 5: Commit (owner)** — `Add the app's own lock, so a second copy is refused while the first runs`
+- [x] **Step 5: Commit (owner)** — `Add the app's own lock, so a second copy is refused while the first runs`
 
 ## Task 3: What the menu shows
 
 The menu as a pure function of the app's state: its lines (title, where the reading is or "Loading the voice…", the last message), the reading's items, enabled only where they apply, and Quit. `lector read`'s status line moves here, so the terminal and the menu say the same thing. Nothing draws the menu until Task 5.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_menu.py` (new)
+- [x] **Step 1: Write the failing tests** in `tests/app/test_menu.py` (new)
 
 ```python
 """The menu's model: what it shows for each state of the app."""
@@ -640,12 +640,12 @@ def test_a_page_with_no_title_is_named_as_such() -> None:
     assert lines(menu(State("loading", title="")))[0] == "Untitled page"
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_menu.py`
 Expected: FAIL, `ModuleNotFoundError: No module named 'lector.app.menu'`
 
-- [ ] **Step 3: Implement** in `src/lector/app/menu.py` (new)
+- [x] **Step 3: Implement** in `src/lector/app/menu.py` (new)
 
 ```python
 """What Lector's menu shows, as a pure function of the app's state, so AppKit only draws it.
@@ -766,7 +766,7 @@ def _short(text: str) -> str:
     return text if len(text) <= LONGEST else text[: LONGEST - 1].rstrip() + "…"
 ```
 
-- [ ] **Step 4: Move `status_line` out of the CLI** in `src/lector/cli.py`
+- [x] **Step 4: Move `status_line` out of the CLI** in `src/lector/cli.py`
 
 ```diff
 @@ -17,6 +17,7 @@ from sounddevice import PortAudioError
@@ -819,18 +819,18 @@ and import it from its new home in `tests/test_cli.py`:
  from lector.safari.bridge import SafariError
 ```
 
-- [ ] **Step 5: Run the gates**
+- [x] **Step 5: Run the gates**
 
 Run: the six gates
 Expected: 692 passed and 16 expected failures; ruff clean; 85 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files
 
-- [ ] **Step 6: Commit (owner)** — `Describe the menu as a function of the app's state, sharing the status line with lector read`
+- [x] **Step 6: Commit (owner)** — `Describe the menu as a function of the app's state, sharing the status line with lector read`
 
 ## Task 4: What the app does
 
 `Control` loads the voice once on a thread of its own, starts a reading of the front tab (or keeps it waiting for the voice), gives the reading the menu's commands, ends it, replaces it with the tab in front, closes it on Quit, and keeps the last message. It is tested against a stand-in Safari tab, Kokoro and audio output; Task 5 puts it in the menu bar. The test fakes gain a tab, and the audio output stand-in moves into them from `test_host.py` so both test files share it.
 
-- [ ] **Step 1: Add a stand-in tab, and the shared audio output,** to `tests/app/fakes.py`
+- [x] **Step 1: Add a stand-in tab, and the shared audio output,** to `tests/app/fakes.py`
 
 ```diff
 @@ -1,6 +1,18 @@
@@ -900,7 +900,7 @@ Expected: 692 passed and 16 expected failures; ruff clean; 85 files already form
 +    return open_output
 ```
 
-- [ ] **Step 2: Use the shared output, and test the reading's new property,** in `tests/app/test_host.py`
+- [x] **Step 2: Use the shared output, and test the reading's new property,** in `tests/app/test_host.py`
 
 ```diff
 @@ -4,21 +4,18 @@ import os
@@ -984,7 +984,7 @@ Expected: 692 passed and 16 expected failures; ruff clean; 85 files already form
      synth = FakeSynth()
 ```
 
-- [ ] **Step 3: Test the endings' sentences** in `tests/app/test_reader.py`
+- [x] **Step 3: Test the endings' sentences** in `tests/app/test_reader.py`
 
 ```diff
 @@ -4,9 +4,10 @@ from collections.abc import Callable, Iterator
@@ -1019,7 +1019,7 @@ Expected: 692 passed and 16 expected failures; ruff clean; 85 files already form
 +    assert ending(ended) == said
 ```
 
-- [ ] **Step 4: Write the failing tests** in `tests/app/test_control.py` (new)
+- [x] **Step 4: Write the failing tests** in `tests/app/test_control.py` (new)
 
 ```python
 """The app's logic, against a stand-in Safari, Kokoro and audio output."""
@@ -1357,12 +1357,12 @@ def test_the_last_message_stays_until_the_next_reading_starts(lector: Lector) ->
     assert control.state.message is None
 ```
 
-- [ ] **Step 5: Run them and watch them fail**
+- [x] **Step 5: Run them and watch them fail**
 
 Run: `uv run pytest tests/app`
 Expected: FAIL, `ImportError: cannot import name 'ending' from 'lector.app.reader'`, and `tests/app/test_control.py` failing to import `lector.app.control`
 
-- [ ] **Step 6: Implement** the endings in `src/lector/app/reader.py`
+- [x] **Step 6: Implement** the endings in `src/lector/app/reader.py`
 
 ```diff
 @@ -46,6 +46,21 @@ class Ended:
@@ -1739,18 +1739,18 @@ and the endings' new home in `src/lector/cli.py`:
  
 ```
 
-- [ ] **Step 7: Run the gates**
+- [x] **Step 7: Run the gates**
 
 Run: the six gates
 Expected: 719 passed and 16 expected failures; ruff clean; 87 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files
 
-- [ ] **Step 8: Commit (owner)** — `Add the app's logic: the voice loaded once on its own thread, readings started, steered, replaced and closed, and the last message kept`
+- [x] **Step 8: Commit (owner)** — `Add the app's logic: the voice loaded once on its own thread, readings started, steered, replaced and closed, and the last message kept`
 
 ## Task 5: Lector in the menu bar
 
 The status item draws the menu from `Control`'s state, changing its items where they stand so an open menu updates in place, and hands each choice to `Control`. The main run loop ticks while something is going and stops on Quit, Ctrl-C or a kill. `lector app` runs it, holding the app's lock.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_status_menu.py` (new)
+- [x] **Step 1: Write the failing tests** in `tests/app/test_status_menu.py` (new)
 
 ```python
 # PyObjC makes its names at run time, so the type checker can't see them.
@@ -1928,12 +1928,12 @@ def test_a_kill_quits_as_quit_does_and_leaves_python_s_signal_handlers(tmp_path:
         time.sleep(1)
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_status_menu.py`
 Expected: FAIL, `ModuleNotFoundError: No module named 'lector.app.status_menu'`
 
-- [ ] **Step 3: Make the run loop's stop public** in `src/lector/app/host.py`
+- [x] **Step 3: Make the run loop's stop public** in `src/lector/app/host.py`
 
 ```diff
 @@ -127,7 +127,7 @@ def run(reading: OpenReading) -> Ended:
@@ -1956,7 +1956,7 @@ Expected: FAIL, `ModuleNotFoundError: No module named 'lector.app.status_menu'`
      app.stop_(None)
 ```
 
-- [ ] **Step 4: Implement** in `src/lector/app/status_menu.py` (new)
+- [x] **Step 4: Implement** in `src/lector/app/status_menu.py` (new)
 
 ```python
 # PyObjC makes its names at run time, so the type checker can't see them.
@@ -2142,7 +2142,7 @@ def _set_title(item: Any, title: str) -> None:
         item.setTitle_(title)
 ```
 
-- [ ] **Step 5: Write the failing tests for `lector app`** in `tests/test_cli.py`
+- [x] **Step 5: Write the failing tests for `lector app`** in `tests/test_cli.py`
 
 ```diff
 @@ -2,6 +2,7 @@ import io
@@ -2235,12 +2235,12 @@ def _set_title(item: Any, title: str) -> None:
 +    assert lector.calls == []
 ```
 
-- [ ] **Step 6: Run them and watch them fail**
+- [x] **Step 6: Run them and watch them fail**
 
 Run: `uv run pytest tests/test_cli.py`
 Expected: FAIL, 3 failed and 22 errors: the three `parse_args` tests, which get a dict where they expect a pair, and every test using the `lector` fixture, with `AttributeError: <module 'lector.cli' …> has no attribute 'APP_LOCK'`
 
-- [ ] **Step 7: Implement** in `src/lector/cli.py`
+- [x] **Step 7: Implement** in `src/lector/cli.py`
 
 ```diff
 @@ -1,7 +1,8 @@
@@ -2346,12 +2346,12 @@ Expected: FAIL, 3 failed and 22 errors: the three `parse_args` tests, which get 
  class StatusLine:
 ```
 
-- [ ] **Step 8: Run the gates**
+- [x] **Step 8: Run the gates**
 
 Run: the six gates
 Expected: 728 passed and 16 expected failures; ruff clean; 89 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files
 
-- [ ] **Step 9: Commit (owner)** — `Put Lector in the menu bar with lector app: a status item drawn from the app's state, ticked while something is going, quit by its menu, Ctrl-C or a kill`
+- [x] **Step 9: Commit (owner)** — `Put Lector in the menu bar with lector app: a status item drawn from the app's state, ticked while something is going, quit by its menu, Ctrl-C or a kill`
 
 ## Task 5b: Quit doesn't wait for the sentence being made, and the log names the audio output
 
@@ -2363,7 +2363,7 @@ Added after the owner's walk of Task 6 (2026-12-17). Three findings: Quit paused
 
 Scratch commit `aefb35b`: 733 passed and 16 expected failures; ruff clean; 89 files already formatted; basedpyright 0 errors. Single mutations, each caught for its reason: Quit not abandoning (took over 2 s), `close` still joining, no log line, and the line without the known outputs.
 
-- [ ] **Step 1: `src/lector/core/engine.py`.** `Engine.abandon`: stop the worker without waiting for the sentence it is making. A later `close` (the reading's exit stack) then doesn't wait either. The worker is a daemon thread, so the exit doesn't wait for it.
+- [x] **Step 1: `src/lector/core/engine.py`.** `Engine.abandon`: stop the worker without waiting for the sentence it is making. A later `close` (the reading's exit stack) then doesn't wait either. The worker is a daemon thread, so the exit doesn't wait for it.
 
 ```diff
 diff --git a/src/lector/core/engine.py b/src/lector/core/engine.py
@@ -2400,7 +2400,7 @@ index e47340d..d3d056a 100644
      def _work(self) -> None:
 ```
 
-- [ ] **Step 2: `src/lector/core/player.py`.** `describe_output`: the default output device's name and the outputs PortAudio knows of, for the log.
+- [x] **Step 2: `src/lector/core/player.py`.** `describe_output`: the default output device's name and the outputs PortAudio knows of, for the log.
 
 ```diff
 diff --git a/src/lector/core/player.py b/src/lector/core/player.py
@@ -2428,7 +2428,7 @@ index e7b6740..50d28c1 100644
  def output(player: Player) -> Iterator[None]:
 ```
 
-- [ ] **Step 3: `src/lector/app/host.py`.** `OpenReading.abandon`, and the docstring's account of what closing waits for.
+- [x] **Step 3: `src/lector/app/host.py`.** `OpenReading.abandon`, and the docstring's account of what closing waits for.
 
 ```diff
 diff --git a/src/lector/app/host.py b/src/lector/app/host.py
@@ -2461,7 +2461,7 @@ index 70d95e1..5b1255b 100644
          """Move the reading on, and close it in the tick it ends. This never raises, as a
 ```
 
-- [ ] **Step 4: `src/lector/app/control.py`.** `quit` abandons before it interrupts, and each reading logs the audio output as it opens.
+- [x] **Step 4: `src/lector/app/control.py`.** `quit` abandons before it interrupts, and each reading logs the audio output as it opens.
 
 ```diff
 diff --git a/src/lector/app/control.py b/src/lector/app/control.py
@@ -2502,7 +2502,7 @@ index d7fef30..5c4bb3a 100644
              current.opened = OpenReading(
 ```
 
-- [ ] **Step 5: `tests/core/test_engine.py`.** The abandoned engine returns at once from `close`.
+- [x] **Step 5: `tests/core/test_engine.py`.** The abandoned engine returns at once from `close`.
 
 ```diff
 diff --git a/tests/core/test_engine.py b/tests/core/test_engine.py
@@ -2531,7 +2531,7 @@ index 6960bd4..570f42b 100644
      with Engine(FakeSynth(), TEXTS, cache_size=2) as engine:
 ```
 
-- [ ] **Step 6: `tests/core/test_player.py`.** `describe_output`, with `sounddevice.query_devices` stood in for, for the normal and the no-output case.
+- [x] **Step 6: `tests/core/test_player.py`.** `describe_output`, with `sounddevice.query_devices` stood in for, for the normal and the no-output case.
 
 ```diff
 diff --git a/tests/core/test_player.py b/tests/core/test_player.py
@@ -2577,7 +2577,7 @@ index 3fa5aaa..fabe178 100644
 +    assert describe_output() == "no audio output (Error querying device -1)"
 ```
 
-- [ ] **Step 7: `tests/app/test_control.py`.** `StuckSynth` and `Voice.synth`; Quit not waiting; the log line.
+- [x] **Step 7: `tests/app/test_control.py`.** `StuckSynth` and `Voice.synth`; Quit not waiting; the log line.
 
 ```diff
 diff --git a/tests/app/test_control.py b/tests/app/test_control.py
@@ -2661,20 +2661,20 @@ index c5953c8..f86a13b 100644
      control = lector.start()
 ```
 
-- [ ] **Step 8: Run the gates**
+- [x] **Step 8: Run the gates**
 
 Run: the six gates
 Expected: 733 passed and 16 expected failures; ruff clean; 89 files already formatted; basedpyright 0 errors; tsc clean; Biome 17 files
 
-- [ ] **Step 9: Commit (owner)** — `Quit without waiting for the sentence being made, and log the audio output each reading opens`
+- [x] **Step 9: Commit (owner)** — `Quit without waiting for the sentence being made, and log the audio output each reading opens`
 
 ## Task 6: The owner's walk, and the docs
 
 The README gains `lector app`; then the owner checks the slice's done-when in their own Safari, and runs the smoke script, since the bridge's `start` changed. The agent lists every step in the chat turn (AGENTS.md); the steps are recorded here so the Result note can cite them.
 
-- [ ] **Step 1: Add `lector app` to the README** (agent), with what it does until the install slice: run from a terminal, Ctrl-C or Quit to stop, messages in the menu and on standard error.
+- [x] **Step 1: Add `lector app` to the README** (agent), with what it does until the install slice: run from a terminal, Ctrl-C or Quit to stop, messages in the menu and on standard error.
 
-- [ ] **Step 2: The walk (owner)**, with an article open in Safari:
+- [x] **Step 2: The walk (owner)**, with an article open in Safari:
 
 1. `uv run lector app`. A speaker icon appears in the menu bar. Its menu says "Not reading" and "Loading the voice…" for a few seconds, then only "Not reading".
 2. Choose **Listen to front Safari tab**. The article is read from its first sentence, highlighted; the menu's first lines are its title and "Sentence 1 of N · 1.10× · af_heart" (the saved speed and voice).
@@ -2689,13 +2689,13 @@ The README gains `lector app`; then the owner checks the slice's done-when in th
 11. `uv run lector app` again, and in the second terminal `uv run lector app`: "Lector is already running.", status 1.
 12. Ctrl-C in the first terminal: the icon goes and the prompt returns.
 
-- [ ] **Step 3: The smoke script (owner):** `uv run python scripts/smoke_safari.py`. It opens its own Safari window, checks the answer (title included), the highlight and a silent reading, and closes its window; it ends "Smoke test passed."
+- [x] **Step 3: The smoke script (owner):** `uv run python scripts/smoke_safari.py`. It opens its own Safari window, checks the answer (title included), the highlight and a silent reading, and closes its window; it ends "Smoke test passed."
 
 ## Task 7: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Amend the spec where the plan deviated from its letter, and record what was built: §4.1's contract and lock notes, §5.2's menu as built, §9's menu-slice question (agent)
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end (agent)
+- [x] Amend the spec where the plan deviated from its letter, and record what was built: §4.1's contract and lock notes, §5.2's menu as built, §9's menu-slice question (agent)
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase3-slice3-menu-bar-app`
 
 ## Done when
