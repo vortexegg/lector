@@ -2,7 +2,7 @@
 
 Guidance for anyone (human or agent) collaborating on this project. Read alongside [README.md](README.md) and [docs/roadmap.md](docs/roadmap.md). `CLAUDE.md` is a symlink to this file, so every harness reads the same rules.
 
-Last reviewed: 2026-12-07
+Last reviewed: 2026-12-18
 
 ## Project at a glance
 
@@ -142,3 +142,6 @@ Default to the latest stable version of any language, framework or tool unless t
 - **A walk step names the command that starts a reading.** Until the menu bar phase there is no app or login item: ⌃⌥L only works while `uv run lector read` is running, and that command starts the reading itself.
 - **`scripts/smoke_safari.py` broke silently when the contract example changed** (header slice): its step for an unplaced sentence ticked an index that had become a placed one. The note above on its fixed indices held; recheck them, and run the script, after any change to `tests/contract/init-answer.json`.
 - **Safari runs each `do JavaScript` as a classic script, so a top-level `const` or `let` stays declared for the next call.** A second call that declares the same name throws, and a probe made of several calls silently does nothing from then on (the highlight probe's red and blue steps, 2026-12-11). Wrap each call's code in a block. Playwright's indirect `eval` keeps top-level declarations local, so no test there shows it.
+- **Quit abandons the sentence being made; every other ending waits for it.** `Engine.close` joins the synth worker, because the next reading shares the Kokoro synth and the old worker must finish first. That join took 0.3–1.3 s mid-synthesis, a noticeable pause on Quit. `Engine.abandon` (through `OpenReading.abandon`, called by `Control.quit`) skips it: the worker is a daemon thread, and exiting while it was inside Kokoro was clean in 8 of 8 trials (status 0, no stderr). Don't use `abandon` anywhere the process carries on.
+- **PortAudio reads its device list once, when it starts.** A long-lived app may keep a stale list. It is the leading suspect, unconfirmed, for the first `lector app` launch playing through the laptop speakers with headphones selected and ignoring the system volume (never seen in `lector read`). Each reading logs `Audio output: <default> (PortAudio knows of: …)` to standard error (`describe_output`), so the next occurrence names the device; the audio-changes slice tries to reproduce it. This Mac also lists a virtual "Microsoft Teams Audio" output.
+- **`sed -i` on macOS needs an empty suffix argument** (`sed -i '' …`); a bare `sed -i` fails. Prefer a short Python replace for multi-line doc edits.
