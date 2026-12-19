@@ -2,7 +2,8 @@
 
 Its first lines say what is being read and where the reading is, then the last message;
 below them are the reading's controls, then Quit. A control that doesn't apply now is
-disabled; nothing that isn't built yet is shown.
+disabled; nothing that isn't built yet is shown. The global shortcuts are shown beside the
+items they choose.
 """
 
 from dataclasses import dataclass
@@ -14,6 +15,10 @@ from lector.core.session import Reading
 type Choice = Literal["listen", "stop", "next", "previous", "instead", "quit"]
 # Whether Kokoro is still loading, loaded, or failed to load.
 type Voice = Literal["loading", "ready", "failed"]
+type Modifier = Literal["control", "option", "shift", "command"]
+
+# Each modifier's symbol, in the order macOS shows them.
+_SYMBOLS: dict[Modifier, str] = {"control": "⌃", "option": "⌥", "shift": "⇧", "command": "⌘"}
 
 # The longest line the menu shows; a longer one is cut short with an ellipsis, so a long
 # title or message doesn't stretch the menu across the screen.
@@ -32,6 +37,27 @@ class State:
 
 
 @dataclass(frozen=True, slots=True)
+class Chord:
+    """A key pressed with modifiers, such as ⌃⌥L."""
+
+    # The key's character, in lower case.
+    key: str
+    modifiers: frozenset[Modifier]
+
+    @property
+    def label(self) -> str:
+        symbols = (symbol for modifier, symbol in _SYMBOLS.items() if modifier in self.modifiers)
+        return "".join(symbols) + self.key.upper()
+
+
+# The global shortcuts, built in until they can be changed, and what each chooses.
+SHORTCUTS: dict[Choice, Chord] = {
+    "listen": Chord("l", frozenset({"control", "option"})),
+    "instead": Chord("l", frozenset({"control", "option", "command"})),
+}
+
+
+@dataclass(frozen=True, slots=True)
 class Line:
     """A line that only shows something."""
 
@@ -45,6 +71,8 @@ class Item:
     title: str
     choice: Choice
     enabled: bool = True
+    # The shortcut shown beside it, which makes the same choice from any app.
+    chord: Chord | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,12 +94,13 @@ def menu(state: State) -> tuple[Entry, ...]:
     if state.message is not None:
         lines.append(Line(_short(state.message)))
     can_start = state.voice != "failed"
+    chord = SHORTCUTS["listen"]
     if reading is None:
-        listen = Item("Listen to front Safari tab", "listen", can_start and not waiting)
+        listen = Item("Listen to front Safari tab", "listen", can_start and not waiting, chord)
     elif reading.status == "paused":
-        listen = Item("Resume", "listen")
+        listen = Item("Resume", "listen", chord=chord)
     else:
-        listen = Item("Pause", "listen")
+        listen = Item("Pause", "listen", chord=chord)
     return (
         *lines,
         Separator(),
@@ -79,7 +108,7 @@ def menu(state: State) -> tuple[Entry, ...]:
         Item("Stop reading", "stop", state.title is not None),
         Item("Next sentence", "next", reading is not None),
         Item("Previous sentence", "previous", reading is not None),
-        Item("Read front tab instead", "instead", can_start),
+        Item("Read front tab instead", "instead", can_start, SHORTCUTS["instead"]),
         Separator(),
         Item("Quit Lector", "quit"),
     )

@@ -2,7 +2,18 @@
 
 from dataclasses import replace
 
-from lector.app.menu import LONGEST, Choice, Entry, Item, Line, Separator, State, menu
+from lector.app.menu import (
+    LONGEST,
+    SHORTCUTS,
+    Choice,
+    Chord,
+    Entry,
+    Item,
+    Line,
+    Separator,
+    State,
+    menu,
+)
 from lector.core.session import Reading, ReadingSettings, Rendition, Sentence
 
 SENTENCES = tuple(Sentence(f"Sentence {i}.", i) for i in range(307))
@@ -32,11 +43,11 @@ def test_with_nothing_reading_the_menu_offers_to_listen_and_quit() -> None:
     assert menu(State("ready")) == (
         Line("Not reading"),
         Separator(),
-        Item("Listen to front Safari tab", "listen"),
+        Item("Listen to front Safari tab", "listen", chord=SHORTCUTS["listen"]),
         Item("Stop reading", "stop", enabled=False),
         Item("Next sentence", "next", enabled=False),
         Item("Previous sentence", "previous", enabled=False),
-        Item("Read front tab instead", "instead"),
+        Item("Read front tab instead", "instead", chord=SHORTCUTS["instead"]),
         Separator(),
         Item("Quit Lector", "quit"),
     )
@@ -57,14 +68,33 @@ def test_a_reading_waiting_for_the_voice_can_be_stopped_or_replaced() -> None:
 def test_a_reading_shows_its_title_and_where_it_is() -> None:
     entries = menu(State("ready", title=TITLE, reading=playing()))
     assert lines(entries) == [TITLE, "Sentence 12 of 307 · 1.10× · af_heart"]
-    assert item(entries, "listen") == Item("Pause", "listen")
+    assert item(entries, "listen") == Item("Pause", "listen", chord=SHORTCUTS["listen"])
     assert enabled(entries) == {"listen", "stop", "next", "previous", "instead", "quit"}
 
 
 def test_a_paused_reading_says_so_and_offers_to_resume() -> None:
     entries = menu(State("ready", title=TITLE, reading=replace(playing(), status="paused")))
     assert lines(entries)[1] == "Sentence 12 of 307 · 1.10× · af_heart · paused"
-    assert item(entries, "listen") == Item("Resume", "listen")
+    assert item(entries, "listen") == Item("Resume", "listen", chord=SHORTCUTS["listen"])
+
+
+def test_the_shortcuts_are_shown_beside_the_items_they_choose_whatever_their_titles() -> None:
+    for state in (
+        State("ready"),
+        State("ready", title=TITLE, reading=playing()),
+        State("ready", title=TITLE, reading=replace(playing(), status="paused")),
+    ):
+        entries = menu(state)
+        chords = {entry.choice: entry.chord for entry in entries if isinstance(entry, Item)}
+        assert {choice: chord.label for choice, chord in chords.items() if chord} == {
+            "listen": "⌃⌥L",
+            "instead": "⌃⌥⌘L",
+        }
+
+
+def test_a_chord_is_labelled_with_its_modifiers_in_apple_s_order() -> None:
+    chord = Chord("l", frozenset({"command", "shift", "option", "control"}))
+    assert chord.label == "⌃⌥⇧⌘L"
 
 
 def test_a_speed_waiting_for_the_next_sentence_is_marked() -> None:
