@@ -88,19 +88,7 @@ class SafariTab:
     @classmethod
     def front(cls, run: Run = run_applescript) -> Self:
         """The current tab of Safari's front window. Refuses rather than launching Safari."""
-        if run('return (application "Safari" is running) as text') != "true":
-            raise SafariError("Safari isn't running.")
-        try:
-            answer = run(
-                'tell application "Safari" to return (id of front window as text) & " " & '
-                "(index of current tab of front window as text)"
-            )
-        except SafariError as error:
-            if error.number == NO_SUCH_OBJECT:
-                raise SafariError("Safari has no window open.", error.number) from error
-            raise
-        window_id, tab_index = str(answer).split()
-        return cls(int(window_id), int(tab_index), run)
+        return cls(*_front_place(run), run)
 
     def start(self) -> InitAnswer:
         """Put the page script in the tab, and find the page's title and its article's
@@ -112,6 +100,11 @@ class SafariTab:
         answer = parse_init(self._ask(self._place, f"init({request})", mine=False))
         self._address = dict(self._tabs()).get(self._place, "")
         return answer
+
+    def in_front(self) -> bool:
+        """Whether this reading's page is in the current tab of Safari's front window: that
+        tab's page script is this reading's. Refuses rather than launching Safari."""
+        return self._ask(_front_place(self._run), "token") != GONE
 
     def tick(self, state: TickState) -> str:
         """Highlight the current sentence and take the commands given since the last tick,
@@ -188,6 +181,23 @@ class SafariTab:
             f'tell application "Safari" to do JavaScript {literal(script)}'
             f" in tab {tab_index} of window id {window_id}"
         )
+
+
+def _front_place(run: Run) -> Place:
+    """Where the current tab of Safari's front window is."""
+    if run('return (application "Safari" is running) as text') != "true":
+        raise SafariError("Safari isn't running.")
+    try:
+        answer = run(
+            'tell application "Safari" to return (id of front window as text) & " " & '
+            "(index of current tab of front window as text)"
+        )
+    except SafariError as error:
+        if error.number == NO_SUCH_OBJECT:
+            raise SafariError("Safari has no window open.", error.number) from error
+        raise
+    window_id, tab_index = str(answer).split()
+    return int(window_id), int(tab_index)
 
 
 def _without_fragment(address: str) -> str:

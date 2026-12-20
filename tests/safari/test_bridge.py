@@ -21,6 +21,8 @@ from lector.safari.contract import GONE, TickState, parse_init
 FIXTURES = Path(__file__).parents[1] / "page" / "fixtures"
 OTHER_PAGE = (FIXTURES / "headings.html").as_uri()
 INIT_ANSWER = Path(__file__).parents[1] / "contract" / "init-answer.json"
+IS_RUNNING = 'return (application "Safari" is running) as text'
+FRONT_TAB = "(index of current tab of front window as text)"
 DO_JAVASCRIPT = re.compile(
     r'tell application "Safari" to do JavaScript (".*") in tab (\d+) of window id (\d+)', re.S
 )
@@ -31,11 +33,12 @@ class WebKitSafari:
     window's id and a place in that window. It runs each `do JavaScript` in the page at its
     tab, after real AppleScript has read the JavaScript back out of its string literal, and
     answers the list of every tab as Safari would. The reading's page starts in tab 2 of
-    window 77."""
+    window 77, which is the current tab of the front window until `front` is moved."""
 
     def __init__(self, page: Page) -> None:
         self.page = page
         self.tabs: dict[tuple[int, int], Page] = {(77, 2): page}
+        self.front = (77, 2)
         self.places: list[tuple[int, int]] = []
         self.listings = 0
 
@@ -57,6 +60,11 @@ class WebKitSafari:
         if source == LIST_TABS:
             self.listings += 1
             return "\n".join(f"{w}\t{i}\t{page.url}" for (w, i), page in sorted(self.tabs.items()))
+        if source == IS_RUNNING:
+            return "true"
+        if source.endswith(FRONT_TAB):
+            window_id, tab_index = self.front
+            return f"{window_id} {tab_index}"
         match = DO_JAVASCRIPT.fullmatch(source)
         assert match is not None, source
         tab_index, window_id = int(match[2]), int(match[3])
@@ -131,6 +139,33 @@ def test_a_tick_highlights_and_hands_over_the_keys(safari: WebKitSafari) -> None
     assert tab.tick(TickState(3)) == '[{"cmd":"next"}]'
     assert tab.tick(TickState(3)) == "[]"
     assert lector_globals(safari.page) == ["object", 1]
+
+
+def test_a_reading_whose_page_is_in_the_front_tab_is_in_front(safari: WebKitSafari) -> None:
+    assert started(safari).in_front()
+
+
+def test_a_reading_is_not_in_front_while_another_page_is(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.open(77, 3, OTHER_PAGE)
+    # The other page has a page script too, another reading's.
+    SafariTab(77, 3, run=safari).start()
+    safari.front = (77, 3)
+    assert not tab.in_front()
+
+
+def test_the_same_page_open_in_the_front_tab_is_not_the_reading_s(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.open(77, 3, safari.page.url)
+    safari.front = (77, 3)
+    assert not tab.in_front()
+
+
+def test_a_reading_whose_tab_moved_to_the_front_is_in_front(safari: WebKitSafari) -> None:
+    tab = started(safari)
+    safari.move(88, 1)
+    safari.front = (88, 1)
+    assert tab.in_front()
 
 
 def test_a_page_reloaded_since_start_has_gone(safari: WebKitSafari) -> None:
@@ -318,6 +353,14 @@ def test_front_refuses_rather_than_launching_safari() -> None:
     safari = Scripted("false")
     with pytest.raises(SafariError, match="Safari isn't running"):
         SafariTab.front(run=safari)
+    assert len(safari.sources) == 1
+    assert "tell" not in safari.sources[0]
+
+
+def test_in_front_refuses_rather_than_launching_safari() -> None:
+    safari = Scripted("false")
+    with pytest.raises(SafariError, match="Safari isn't running"):
+        SafariTab(77, 2, run=safari).in_front()
     assert len(safari.sources) == 1
     assert "tell" not in safari.sources[0]
 
