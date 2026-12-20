@@ -19,6 +19,10 @@ from typing import Any, Protocol
 from AppKit import (
     NSApplication,
     NSApplicationActivationPolicyAccessory,
+    NSEventModifierFlagCommand,
+    NSEventModifierFlagControl,
+    NSEventModifierFlagOption,
+    NSEventModifierFlagShift,
     NSImage,
     NSMenu,
     NSMenuItem,
@@ -30,11 +34,17 @@ from PyObjCTools import MachSignals
 
 from lector.app.control import Control
 from lector.app.host import TICK_S, repeat, stop_app
-from lector.app.menu import Choice, Entry, Item, Line, Separator, menu
+from lector.app.menu import Choice, Chord, Entry, Item, Line, Modifier, Separator, menu
 
 # The status item's icon, an SF Symbol, until Lector has an icon of its own.
 ICON = "speaker.wave.2"
 QUIT_SIGNALS = (signal.SIGINT, signal.SIGTERM)
+_MODIFIER_FLAGS: dict[Modifier, int] = {
+    "control": NSEventModifierFlagControl,
+    "option": NSEventModifierFlagOption,
+    "shift": NSEventModifierFlagShift,
+    "command": NSEventModifierFlagCommand,
+}
 
 
 class StatusMenu(Protocol):
@@ -90,10 +100,11 @@ def draw(nsmenu: Any, entries: Sequence[Entry], target: Any) -> None:
         match entry:
             case Line(text):
                 _set_title(item, text)
-            case Item(title, choice, enabled):
+            case Item(title, choice, enabled, chord):
                 _set_title(item, title)
                 item.setRepresentedObject_(choice)
                 item.setEnabled_(enabled)
+                _set_chord(item, chord)
             case Separator():
                 pass
 
@@ -179,3 +190,14 @@ def _new_item(entry: Entry, target: Any) -> Any:
 def _set_title(item: Any, title: str) -> None:
     if item.title() != title:
         item.setTitle_(title)
+
+
+def _set_chord(item: Any, chord: Chord | None) -> None:
+    """Show the chord beside the item, as its key equivalent: an open menu given the chord
+    chooses the item, as a click would."""
+    key = chord.key if chord is not None else ""
+    flags = sum(_MODIFIER_FLAGS[modifier] for modifier in chord.modifiers) if chord else 0
+    if item.keyEquivalent() != key:
+        item.setKeyEquivalent_(key)
+    if item.keyEquivalentModifierMask() != flags:
+        item.setKeyEquivalentModifierMask_(flags)

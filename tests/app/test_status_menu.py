@@ -11,12 +11,21 @@ from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 
 import pytest
-from AppKit import NSApplication, NSMenu
+from AppKit import (
+    NSApplication,
+    NSEvent,
+    NSEventModifierFlagCommand,
+    NSEventModifierFlagControl,
+    NSEventModifierFlagOption,
+    NSEventTypeKeyDown,
+    NSMenu,
+)
 from fakes import FakeTab, fake_output
+from Foundation import NSPoint
 
 from lector.app.control import Control
 from lector.app.host import repeat
-from lector.app.menu import Choice, Entry, Item, Line, Separator
+from lector.app.menu import SHORTCUTS, Choice, Entry, Item, Line, Separator
 from lector.app.status_menu import chooser, draw, run_app
 from lector.core.engine import FakeSynth
 
@@ -97,6 +106,45 @@ def test_a_menu_redrawn_with_another_shape_is_made_again() -> None:
     draw(nsmenu, ENTRIES, target)
     draw(nsmenu, (Line("The Quiet Orchard"), Line("Finished."), *ENTRIES[1:]), target)
     assert [title for title, _, _ in shown(nsmenu)][:3] == ["The Quiet Orchard", "Finished.", "-"]
+
+
+CHORDS = (
+    Item("Listen to front Safari tab", "listen", chord=SHORTCUTS["listen"]),
+    Item("Read front tab instead", "instead", chord=SHORTCUTS["instead"]),
+    Item("Quit Lector", "quit"),
+)
+CONTROL_OPTION = NSEventModifierFlagControl | NSEventModifierFlagOption
+
+
+def key_down(modifiers: int) -> object:
+    """L pressed with the modifiers, as AppKit reports it."""
+    return NSEvent.keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode_(  # noqa: E501
+        NSEventTypeKeyDown, NSPoint(0, 0), modifiers, 0, 0, None, "¬", "l", False, 0x25
+    )
+
+
+def test_an_item_shows_its_chord_beside_it() -> None:
+    nsmenu = NSMenu.alloc().init()
+    draw(nsmenu, CHORDS, chooser(lambda _: None))
+    assert [
+        (item.keyEquivalent(), item.keyEquivalentModifierMask()) for item in nsmenu.itemArray()
+    ] == [
+        ("l", CONTROL_OPTION),
+        ("l", CONTROL_OPTION | NSEventModifierFlagCommand),
+        ("", 0),
+    ]
+
+
+def test_a_chord_the_open_menu_is_given_chooses_the_item_showing_it() -> None:
+    NSApplication.sharedApplication()
+    chosen: list[Choice] = []
+    nsmenu = NSMenu.alloc().init()
+    target = chooser(chosen.append)
+    draw(nsmenu, CHORDS, target)
+    assert nsmenu.performKeyEquivalent_(key_down(CONTROL_OPTION | NSEventModifierFlagCommand))
+    assert nsmenu.performKeyEquivalent_(key_down(CONTROL_OPTION))
+    assert not nsmenu.performKeyEquivalent_(key_down(NSEventModifierFlagControl))
+    assert chosen == ["instead", "listen"]
 
 
 class StandIn:
