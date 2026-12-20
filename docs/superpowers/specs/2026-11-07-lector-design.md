@@ -93,12 +93,13 @@ The page never initiates contact with the app. Everything flows through the app'
 ### 5.1 Starting and stopping (owner-approved proposal)
 
 - **A reading** is one page being read, from start until it **ends**. It ends when it reads past the last sentence, the owner presses **Stop reading**, or its page closes, reloads or navigates away. Pausing doesn't end it.
-- **⌃⌥L, Listen** (owner):
+- **Amended 2026-12-20 (owner, menu bar slice 4b).** The two shortcuts below, Listen and Read this tab instead, were built as designed and then replaced, after the owner used them, by **Read page** (⌃⌥L) and **Pause / Resume** (⌃⌥P), with Stop reading, Next sentence and Previous sentence on ⌃⌥S, ⌃⌥] and ⌃⌥[. **Read page** reads the front Safari tab when nothing is reading; pauses or resumes the reading when the front tab is its page; and in front of another page, checks that page first and replaces the reading only if it has something to read. **Pause / Resume** pauses or resumes whichever page or app is in front, and never changes pages. The menu bar phase's spec §5.3 has the details; the original design follows, for the record.
+- **⌃⌥L, Listen** (owner; replaced 2026-12-20, above):
   - **No reading in progress:** start reading the front Safari tab.
   - **A reading in progress, playing or paused:** toggle pause, whichever tab or app is in front. A stray press is undone by pressing again, and this shortcut never discards a reading.
-- **⌃⌥⇧L, Read this tab instead** (owner; the exact chord is Claude's call): end any reading in progress and start reading the front Safari tab. With nothing reading, it does the same as ⌃⌥L.
-- **Stop reading** (owner) is a separate control from pause. It's in the popover and in the menu. Afterwards the next ⌃⌥L starts fresh on the front tab.
-- Both shortcuts can be changed in settings. The menu offers **Listen to front Safari tab** (nothing reading) or **Read front tab instead** (reading in progress), mirroring the shortcuts.
+- **⌃⌥⇧L, Read this tab instead** (owner; the exact chord is Claude's call; replaced 2026-12-20, above): end any reading in progress and start reading the front Safari tab. With nothing reading, it does the same as ⌃⌥L.
+- **Stop reading** (owner) is a separate control from pause. It's in the popover and in the menu. Afterwards the next Read page starts fresh on the front tab.
+- The shortcuts can be changed in settings (built in until the shortcut recorder; roadmap). The menu offers each command with its shortcut beside it.
 - **Where reading starts:** if text is selected, at the sentence containing the selection's start. Otherwise at the first sentence.
 - **Only one page reads at a time.**
 - Audio continues while the owner switches tabs or apps.

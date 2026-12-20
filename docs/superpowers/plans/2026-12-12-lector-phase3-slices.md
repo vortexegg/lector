@@ -2,7 +2,7 @@
 
 A living overview of the slices that make up Phase 3 (Menu bar app). This is **not** the detailed implementation: each slice's step-by-step plan is written just-in-time (see [../../../AGENTS.md](../../../AGENTS.md)). Source of truth for the design is [../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md](../specs/2026-12-12-lector-phase-3-menu-bar-app-design.md).
 
-Last updated: 2026-12-20 — slice 4b added before messages (the commands' paradigm and the other commands' chords); slice 4 done; slice 3 done; slice 6 takes the App Nap check and the offline check of the app's start; slice numbers in the conventions corrected.
+Last updated: 2026-12-20 — slice 4b designed with the owner (Read page, Pause / Resume and five chords; spec §5.3); slice 4b added before messages (the commands' paradigm and the other commands' chords); slice 4 done; slice 3 done; slice 6 takes the App Nap check and the offline check of the app's start; slice numbers in the conventions corrected.
 
 ## Conventions
 
@@ -58,9 +58,9 @@ Last updated: 2026-12-20 — slice 4b added before messages (the commands' parad
 ### Slice 4b — The commands' paradigm and the other commands' shortcuts
 
 - **Goal:** the owner changes what Listen and Read front tab instead do, and every other reading command (pause, stop, next sentence, previous sentence) gets a fixed global chord, shown beside its menu item. Added 2026-12-20, after the owner's walk of slice 4, so the commands are judged together before messages and the install build on them.
-- **Starts with a brainstorm, not a plan.** The roadmap records that the owner wants the paradigm changed and no decision about what it becomes, so the slice's first step is deciding it with the owner (design §5.1's rules, "never lose your place", and the roadmap's *Shortcut behaviour* thread are the inputs). It may be an interactive design session if the owner wants to try behaviours. Chords for the other commands are chosen there too; Carbon can't say whether another app holds a chord, so the owner's own apps are the check.
-- **Introduces (to confirm at planning):** the new meaning of the existing commands in `Control` and the menu's model; one built-in chord per remaining command in `SHORTCUTS`, drawn beside its item by the existing mechanism; the spec's §5.3 and design §5.1 amended for the result.
-- **Also decides, or re-homes:** the *Fine-tune the playback commands* item (Previous sentence's 1.5 s rule), since next and previous get chords here, and the panel isn't there yet to judge all three places together; the owner says which.
+- **Decided with the owner (2026-12-20, spec §5.3):** **Read page** (⌃⌥L) merges Listen and Read front tab instead: it reads the front tab with nothing reading, pauses or resumes when the front tab is the page being read (its page script holds the reading's token), and in front of another page starts that page first and ends the reading only if the new page has something to read. **Pause / Resume** (⌃⌥P) never changes pages and is disabled with nothing reading. Stop reading ⌃⌥S, Next sentence ⌃⌥], Previous sentence ⌃⌥[; ⌃⌥⌘L is let go. "Never lose your place" reworded for it (spec §2, AGENTS.md, design §5.1).
+- **Introduces:** the commands' new choices in the menu's model and `Control`; a bridge call asking the front tab whether it holds a reading's token; check-then-swap replacement; five chords in `SHORTCUTS` and their key codes; the README's description of `lector app`.
+- **Previous sentence's 1.5 s rule:** kept, the same from the chord and the menu (owner, 2026-12-20); the roadmap's *Fine-tune the playback commands* item is closed.
 - **Deliberately not here:** a recorder for changing chords (a later phase, with the chords' place in the settings file) and global versions of the page's ⌥-keys (roadmap).
 - **Tests:** each command's new behaviour through `Control`; every chord mapped to its choice and shown beside its item; no two chords alike.
 - **Done when:** in the owner's Safari, each command does what the owner decided from its shortcut and its menu item, with any app in front and with the menu open; all gates green.

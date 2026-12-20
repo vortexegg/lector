@@ -1,6 +1,6 @@
 # Lector Phase 3 — Menu bar app
 
-Status: design agreed 2026-12-12 (brainstormed through `start-phase`, 2026-12-11 to 12); amended 2026-12-13 (the shortcuts built in, the settings file Lector's to write) and 2026-12-20 (the shortcuts as built).
+Status: design agreed 2026-12-12 (brainstormed through `start-phase`, 2026-12-11 to 12); amended 2026-12-13 (the shortcuts built in, the settings file Lector's to write) 2026-12-20 (the shortcuts as built) and 2026-12-20 again (slice 4b: Read page and Pause / Resume in place of Listen and Read front tab instead, and a chord for every reading command).
 
 Companion documents: [roadmap](../../roadmap.md); [the product design](2026-11-07-lector-design.md), whose §5.1 (starting and stopping), §5.2 (the menu bar) and §5.5 (first run) this phase builds and cites as "design §N"; [the first phase's spec](2026-11-07-lector-phase-1-read-the-front-tab-design.md), which built the session, engine, player, tick, host and bridge this phase reuses, and whose invariants still hold; [the any-article phase's spec](2026-11-12-lector-phase-2-reading-any-article-design.md), which settled what gets read and how a reading follows its tab; [AGENTS.md](../../../AGENTS.md); and the spikes behind this spec, [prototypes/hotkey](../../../prototypes/hotkey/README.md) and [prototypes/login-item](../../../prototypes/login-item/README.md).
 
@@ -11,7 +11,7 @@ Lector today is a terminal command: `uv run lector read` reads the front Safari 
 In scope:
 
 - **The app:** one long-running process (`lector app`) with a status item and its menu, Kokoro loaded once, and at most one reading at a time.
-- **The global shortcuts** (design §5.1): ⌃⌥L Listen and ⌃⌥⌘L Read front tab instead, built in; changing them waits for the shortcut recorder (§7).
+- **The global shortcuts** (design §5.1): ⌃⌥L Read page, ⌃⌥P Pause / Resume, ⌃⌥S Stop reading, ⌃⌥] Next sentence and ⌃⌥[ Previous sentence, built in; changing them waits for the shortcut recorder (§7). (Slice 4 built ⌃⌥L Listen and ⌃⌥⌘L Read front tab instead; slice 4b replaced them, §5.3.)
 - **Stop reading**, from the menu (moved in from the on-page controls phase).
 - **Saved settings:** one JSON file, the last value used wins (moved in from the on-page controls phase).
 - **Messages without a terminal:** notifications for what needs acting on, and the last message as a line in the menu.
@@ -30,7 +30,7 @@ In scope:
 All the project principles in [AGENTS.md](../../../AGENTS.md) apply. This phase leans hardest on four:
 
 - **Nothing leaves the Mac.** `lector install` is the only command that reaches the network, for the one-time downloads. The app's start, its readings and its menu make no network connection.
-- **Never lose your place.** ⌃⌥L only starts a reading or toggles its pause. Only Stop reading, Read front tab instead, the end of the page, the page going away, or quitting Lector ends one. A change of audio output pauses rather than ends, and never plays an article out loud unannounced.
+- **Never lose your place.** Read page on the page being read only pauses or resumes it, and Pause / Resume never changes pages, so a stray press of either is undone by pressing again. Only Stop reading, Read page in front of another page that has something to read, the end of the page, the page going away, or quitting Lector ends a reading; a page with nothing to read, or a Safari error, leaves it as it was. A change of audio output pauses rather than ends, and never plays an article out loud unannounced.
 - **The voice doesn't know about Safari.** Stop reading and the pause on an output change are session commands in `lector.core`, so a later front end (media keys, a PDF reader) sends the same ones. The settings file, the menu, the shortcuts and the install live outside `lector.core`.
 - **How it reads waits; where it reads acts now.** A speed or voice change from the menu follows the next-sentence rule like one from the page.
 
@@ -76,7 +76,7 @@ No database. Two files the app owns (settings, flags) and one bundle it builds (
 - **Lector writes the file; the owner isn't expected to** (owner, 2026-12-13). Every setting in it is changed from the menu or the page, and the file only keeps the choices between runs.
 - One value per setting; the last one used wins (design §5.3). A change made from the menu, or during a reading from the page (⌥= or ⌥−, in the app or under `lector read`), is written when it is made. `lector read` starts from the file too; its `--voice`, `--speed` and `--changes` apply to that run only and aren't written.
 - **Two writers share the file** (the app and `lector read`, and the owner can still open it), so a change re-reads the file and writes only the key that changed, keeping every other value as it stands, including one the app can't use. The app reads the file at start and again at each reading's start.
-- **The shortcuts aren't in the file this phase** (owner, 2026-12-13): ⌃⌥L and ⌃⌥⌘L are built in, and the shortcut recorder (roadmap) brings their setting together with the menu item that changes it, so no setting is ever changed by typing into the file.
+- **The shortcuts aren't in the file this phase** (owner, 2026-12-13): the chords are built in, and the shortcut recorder (roadmap) brings their setting together with the menu item that changes it, so no setting is ever changed by typing into the file.
 - A missing file means the defaults, written on the first change. A missing key takes its default; an unknown key is ignored. A file that can't be read, or a value out of range (a speed outside 0.5–2.0, an unknown voice), never stops the app: that value takes its default and a notification says which. A change to a file that can't be read isn't written, so nothing in it is lost; the change holds for that reading only, and a message says it wasn't saved.
 - Written to a temporary file and renamed over the old one, so a crash never leaves half a file.
 - Follow along arrives with the on-page controls phase; the file's shape takes new keys without a version number.
@@ -108,7 +108,7 @@ The first phase's invariants 1–8 and the any-article phase's 1–6 all still h
 2. **Only the main thread touches the session or calls `NSAppleScript`.** A shortcut or menu action becomes a command the next tick takes in its command step; Kokoro's load on its worker thread touches neither.
 3. **Every run-loop timer is in the common modes**, so the tick keeps running while the menu is open.
 4. **Only `lector install` reaches the network.** A warm app start, every reading and every menu action make no connection (`scripts/check_offline.py` covers the app).
-5. **One reading at a time.** ⌃⌥L never ends a reading; only Stop reading, Read front tab instead, the end, the page going away or Quit end one.
+5. **One reading at a time.** Pause / Resume, and Read page on the page being read, never end a reading; only Stop reading, Read page in front of another page with something to read, the end, the page going away or Quit end one.
 6. **Quit closes everything the reading opened**, in the first phase's order, through `stop:` and never `terminate:`, so no `finally` is skipped.
 7. **The audio output is open only while a reading is playing or paused for under a minute.** An idle app holds no output, so the Mac can sleep.
 8. **An unusable settings file never stops the app**, and a change rewrites only its own key, so no value the owner typed is lost.
@@ -140,10 +140,11 @@ The look, and the icon, are settled in an interactive design session; this is wh
  Sentence 12 of 58 · 1.10× · af_heart           "Not reading" when idle; a pending value marked
  Nothing to read on this page.                  the last message, until the next reading
  ─────────────────────────────
- Pause                              ⌃⌥L         "Listen to front Safari tab" when idle
- Stop reading
- Next sentence / Previous sentence
- Read front tab instead             ⌃⌥⌘L
+ Read page                          ⌃⌥L         the label never changes (§5.3)
+ Pause                              ⌃⌥P         "Resume" when paused; disabled with nothing reading
+ Stop reading                       ⌃⌥S
+ Next sentence                      ⌃⌥]
+ Previous sentence                  ⌃⌥[
  ─────────────────────────────
  Voice                                  ▸       the downloaded English voices
  Speed   −  ━━━━●━━━━━  +   1.10×               a slider in 0.05 steps, 0.5–2.0
@@ -157,13 +158,27 @@ The look, and the icon, are settled in an interactive design session; this is wh
 - The menu's first lines are redrawn from the reading in the tick, as the terminal's status line is today. Items that don't apply (Stop reading with nothing reading) are disabled, and built controls only: nothing unbuilt is shown greyed out.
 - **Not in the menu this phase:** follow along (nothing to follow until the on-page controls phase), the debug panel (dropped; the log does its job), and changing the shortcuts (built in until the recorder).
 - The status item is a monochrome template image; it doesn't change for an error. Whether it changes while reading is the design session's.
-- **As built (slice 3):** `lector.app.menu` is the pure model (`State` in, a tuple of `Line`, `Item` and `Separator` out); `lector.app.control.Control` holds the logic and no AppKit; `lector.app.status_menu` draws it on an `NSStatusItem` with the placeholder SF Symbol `speaker.wave.2`. The menu has the title line, the status line (or "Loading the voice…"), the last message, then Listen / Pause / Resume, Stop reading, Next sentence, Previous sentence, Read front tab instead, and Quit Lector. A title or message over 60 characters is cut with an ellipsis. The shortcuts are shown beside their items from slice 4 (§5.3), and messages go to the menu and standard error until the messages slice. A choice acts at once on the main thread; steering (pause, skip, stop) is a command the reading takes at its next tick. The 40 ms tick runs only while the voice loads or a reading exists, in the common run-loop modes so the lines redraw while the menu is open. Listening while the voice loads puts the page script in at once and starts reading when the voice is ready. SIGINT and SIGTERM quit through PyObjC's `MachSignals`. Each reading logs `Audio output: <default device> (PortAudio knows of: …)` to standard error.
+- **As built (slice 3):** `lector.app.menu` is the pure model (`State` in, a tuple of `Line`, `Item` and `Separator` out); `lector.app.control.Control` holds the logic and no AppKit; `lector.app.status_menu` draws it on an `NSStatusItem` with the placeholder SF Symbol `speaker.wave.2`. The menu has the title line, the status line (or "Loading the voice…"), the last message, then Listen / Pause / Resume, Stop reading, Next sentence, Previous sentence, Read front tab instead, and Quit Lector. A title or message over 60 characters is cut with an ellipsis. The shortcuts are shown beside their items from slice 4 (§5.3), and messages go to the menu and standard error until the messages slice. A choice acts at once on the main thread; steering (pause, skip, stop) is a command the reading takes at its next tick. The 40 ms tick runs only while the voice loads or a reading exists, in the common run-loop modes so the lines redraw while the menu is open. Listening while the voice loads puts the page script in at once and starts reading when the voice is ready. SIGINT and SIGTERM quit through PyObjC's `MachSignals`. Each reading logs `Audio output: <default device> (PortAudio knows of: …)` to standard error. Slice 4b replaced Listen / Pause / Resume and Read front tab instead with Read page and Pause / Resume (§5.3).
 
 ### 5.3 The shortcuts (design §5.1)
 
-- **⌃⌥L, Listen:** with nothing reading, start reading the front Safari tab; with a reading, playing or paused, toggle its pause, whichever app is in front.
-- **⌃⌥⌘L, Read front tab instead:** end any reading and start reading the front Safari tab; with nothing reading, the same as ⌃⌥L.
-- The press is taken before the front app sees it. Both chords are built in this phase (§4.1). Carbon can't tell Lector that another app holds the same chord, so a clash shows only as both apps acting; the default avoids the owner's one known clash.
+**The commands (owner, slice 4b, 2026-12-20).** After slice 4's walk the owner merged Listen and Read front tab instead into one command, Read page, and gave pause its own command, so that every reading command has one job and its own chord:
+
+| Command | Chord | What it does |
+|---|---|---|
+| **Read page** | ⌃⌥L | **Nothing reading:** start reading the front Safari tab. **The front tab is the page being read:** pause the reading, or resume it if paused. **The front tab is another page:** put the page script in it and find its sentences while the reading carries on; if it has something to read, end the reading and read the new page from its first sentence; if not, leave the new page as it was, keep the reading, and say "Nothing to read on this page." A Safari error also leaves the reading as it was. |
+| **Pause / Resume** | ⌃⌥P | Pause the reading, or resume it if paused, whichever page or app is in front. It never changes pages. Disabled, and its chord does nothing, with nothing reading. |
+| **Stop reading** | ⌃⌥S | End the reading. |
+| **Next sentence** | ⌃⌥] | Skip to the next sentence. |
+| **Previous sentence** | ⌃⌥[ | Design §5.3's rule, the same from the chord and the menu (owner, 2026-12-20): more than 1.5 s into a sentence it restarts the sentence, otherwise it goes back one. |
+
+- **"The front tab"** is the current tab of Safari's front window, even when another app is in front. Pressing Read page from an editor while Safari shows a different page replaces the reading; Pause / Resume is the command that never does.
+- **The same page** is the one whose page script holds the reading's token: Read page asks the front tab for it in one `do JavaScript` call (about 3 ms). Comparing window and tab numbers was decided against (the reading's position goes stale when tabs move), and so was comparing addresses (wrong when the same article is open twice).
+- **Check, then swap:** a replacement starts the new page (page script in, sentences found) before the old reading is ended, so a page with nothing to read costs nothing. Ending first, as Read front tab instead did, lost the old reading; checking a page and then starting it again would put the page script in twice.
+- **Read page's label never changes**, because knowing what it would do means asking Safari each time the menu opens. ⌃⌥⌘L is no longer held.
+- **While a reading waits for the voice** (the first seconds after launch), Read page on its page does nothing, since there is nothing to pause yet, and on another page replaces it as above; Pause / Resume is disabled.
+- **Chords on the owner's layout:** Carbon registers a key by its position, and the menu shows a key equivalent by its character; on the owner's US layout P, S, [ and ] agree. Carbon can't tell Lector that another app holds a chord, so the owner checked these against their own apps (2026-12-20); ⌃⌥ with the arrows (Rectangle's defaults) and ⌃⌥Space (macOS's next input source) were avoided.
+- The press is taken before the front app sees it. The chords are built in this phase (§4.1). Carbon can't tell Lector that another app holds the same chord, so a clash shows only as both apps acting; the default avoids the owner's one known clash.
 - **With Lector's menu open,** a shortcut closes the menu and acts at once, as Amethyst's do (owner's check, 2026-12-11). The spike's handler held presses until the menu closed. **As built (slice 4):** each chord is shown beside its item as the item's key equivalent, and the menu's delegate unregisters the hot keys in `menuWillOpen:` and registers them again in `menuDidClose:` (before a chosen item's action runs). With the hot keys let go, a press reaches the open menu as an ordinary key press, AppKit matches it to the item showing the chord, and the menu closes and chooses it as a click would (a disabled item ignores it, as it does with the menu closed). Checked in the owner's menu bar by the prototype (`prototypes/hotkey/menu_open.py`) and the walk. None of the Swift libraries closes its menu on a press; KeyboardShortcuts also lets go of its hot keys while a menu tracks, and matches raw key-downs itself instead.
 - **Where reading starts:** at the first sentence. Starting at the selection stays with the on-page controls phase.
 
@@ -176,8 +191,8 @@ The look, and the icon, are settled in an interactive design session; this is wh
 ### 5.5 A reading in the app
 
 - **It starts** as `lector read` starts one today: the front tab is found and the page script injected before anything else, so the tab is the one in front when the shortcut was pressed, and a Safari problem shows at once.
-- **It ends** at the end of the page, by Stop reading, by Read front tab instead, when its page goes away (the any-article phase's tab search still finds a moved tab), or by Quit. The page is left as it was, and the audio output and engine close; Kokoro stays loaded.
-- **The audio output changes** (headphones unplugged, AirPods disconnected, the default output switched): the reading pauses, and a notification says so. ⌃⌥L resumes it on the new output. It never carries on out loud unannounced.
+- **It ends** at the end of the page, by Stop reading, by Read page in front of another page with something to read, when its page goes away (the any-article phase's tab search still finds a moved tab), or by Quit. The page is left as it was, and the audio output and engine close; Kokoro stays loaded.
+- **The audio output changes** (headphones unplugged, AirPods disconnected, the default output switched): the reading pauses, and a notification says so. ⌃⌥P (or ⌃⌥L with its page in front) resumes it on the new output. It never carries on out loud unannounced.
 - **A long pause:** after a minute paused, the output closes so the Mac can sleep; resuming opens it again.
 - **Settings during a reading:** a voice or speed change from the menu is the session's `SetVoice` or `SetSpeed`, applied by the next-sentence rule (or at once, with "Immediately"), and written to the settings file.
 
@@ -223,9 +238,9 @@ Under `uv run pytest`, as before; nothing touches the owner's Safari, plays soun
 ## 8. Exit criteria
 
 1. `lector install`, run by the owner, builds Lector.app and its LaunchAgent; Lector starts at login, appears in System Settings as Lector, and macOS asks for Safari's Automation permission as Lector.
-2. Both shortcuts and the menu start, pause, skip and stop readings on articles from the owner's corpus, in the owner's Safari, with any app in front; Read front tab instead replaces a reading; a speed or voice change from the menu follows the next-sentence rule and is still there after Lector restarts.
+2. The shortcuts and the menu start, pause, skip and stop readings on articles from the owner's corpus, in the owner's Safari, with any app in front; Read page in front of another article replaces a reading; a speed or voice change from the menu follows the next-sentence rule and is still there after Lector restarts.
 3. With "Allow JavaScript from Apple Events" switched off by the owner, ⌃⌥L gets a notification saying exactly what to turn on; a page with nothing to read gets its notification and menu line.
-4. Unplugging headphones mid-reading pauses it with a notification, and ⌃⌥L resumes it on the speakers.
+4. Unplugging headphones mid-reading pauses it with a notification, and ⌃⌥P resumes it on the speakers.
 5. A flagged page is saved under `data/flags/` and shows in the review view with what was read.
 6. A warm start and a reading make no network connection (`scripts/check_offline.py`).
 7. The security review's findings are each fixed or homed.
@@ -236,6 +251,7 @@ Under `uv run pytest`, as before; nothing touches the owner's Safari, plays soun
 
 - **The reading's lifetime (first slice, settled 2026-12-13):** `OpenReading` (§4.1) is what a caller starts and the tick ends; `lector read` runs the loop around one and the app will tick several; the lock is an `flock` the system frees when its holder dies (§4.1).
 - **The shortcuts slice (settled 2026-12-20):** how a shortcut acts at once while Lector's menu is open: the chords as key equivalents, and the hot keys let go while the menu is open (§5.3).
+- **Slice 4b (settled 2026-12-20, owner):** what the commands are and their chords: Read page and Pause / Resume in place of Listen and Read front tab instead, a chord for each reading command, and Previous sentence's 1.5 s rule kept everywhere (§5.3).
 - **The menu slice:** how the menu redraws its first lines while open (settled in slice 3: a timer in the common run-loop modes, checked by the owner with the menu held open); the slider as a menu item's view (slice 10); where the list of downloaded voices comes from (the Hugging Face cache's `voices/` folder, English only; slice 10).
 - **The messages slice:** whether a notification posted by Python started from Lector's launcher counts as Lector for macOS's notification permission and centre. If not, the fallback is the menu line plus a sound, or the notification posted through the launcher; checked first, with the owner answering the prompt.
 - **The install slice:** whether `clang` gives a byte-identical launcher from the same source and paths (so a reinstall keeps the grant), and what the install does when it doesn't; the downloads' commands and their check; what `lector uninstall` leaves (the settings, the log).
