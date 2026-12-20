@@ -57,6 +57,8 @@ Last updated: 2026-12-20 — slice 4b designed with the owner (Read page, Pause 
 
 ### Slice 4b — The commands' paradigm and the other commands' shortcuts
 
+- **Plan:** [2026-12-20-lector-phase3-slice4b-commands.md](2026-12-20-lector-phase3-slice4b-commands.md)
+
 - **Goal:** the owner changes what Listen and Read front tab instead do, and every other reading command (pause, stop, next sentence, previous sentence) gets a fixed global chord, shown beside its menu item. Added 2026-12-20, after the owner's walk of slice 4, so the commands are judged together before messages and the install build on them.
 - **Decided with the owner (2026-12-20, spec §5.3):** **Read page** (⌃⌥L) merges Listen and Read front tab instead: it reads the front tab with nothing reading, pauses or resumes when the front tab is the page being read (its page script holds the reading's token), and in front of another page starts that page first and ends the reading only if the new page has something to read. **Pause / Resume** (⌃⌥P) never changes pages and is disabled with nothing reading. Stop reading ⌃⌥S, Next sentence ⌃⌥], Previous sentence ⌃⌥[; ⌃⌥⌘L is let go. "Never lose your place" reworded for it (spec §2, AGENTS.md, design §5.1).
 - **Introduces:** the commands' new choices in the menu's model and `Control`; a bridge call asking the front tab whether it holds a reading's token; check-then-swap replacement; five chords in `SHORTCUTS` and their key codes; the README's description of `lector app`.
