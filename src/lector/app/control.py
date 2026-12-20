@@ -40,6 +40,7 @@ from lector.safari.contract import ContractError, InitAnswer
 # What the reading's commands in the menu ask of a reading that has started.
 _COMMANDS: dict[Choice, Command] = {
     "listen": Toggle(),
+    "pause": Toggle(),
     "next": NextSentence(),
     "previous": PreviousSentence(),
 }
@@ -48,6 +49,10 @@ _COMMANDS: dict[Choice, Command] = {
 class Tab(Page, Protocol):
     def start(self) -> InitAnswer:
         """Put the page script in the tab, and find the page's title and sentences."""
+        ...
+
+    def in_front(self) -> bool:
+        """Whether the tab's page is in the current tab of Safari's front window."""
         ...
 
 
@@ -120,7 +125,9 @@ class Control:
             case "listen" if current is None:
                 if (tab := self._front()) is not None:
                     self._start(tab)
-            case "listen" | "next" | "previous":
+            case "read":
+                self._read(current)
+            case "listen" | "pause" | "next" | "previous":
                 if current is not None and current.opened is not None:
                     current.opened.give(_COMMANDS[choice])
             case "stop":
@@ -164,16 +171,8 @@ class Control:
     def quit(self) -> None:
         """End any reading and close what it opened, at once, before the app stops."""
         self._instead = None
-        current = self._current
-        if current is None:
-            return
-        if current.opened is not None:
-            # The process is about to exit, so the sentence being made isn't waited for.
-            current.opened.abandon()
-            current.opened.interrupt()
-            # The tick that ends a reading closes what it opened.
-            current.opened.tick()
-        self._close(current)
+        if self._current is not None:
+            self._close_now(self._current, abandon=True)
 
     def _load(self, load_voice: Callable[[str], Synth], voice: str) -> None:
         try:
@@ -193,17 +192,42 @@ class Control:
             self.say(str(error))
             return None
 
-    def _start(self, tab: Tab) -> None:
+    def _read(self, current: _Reading | None) -> None:
+        """Read the front tab: with nothing reading, start it; with its page in front, pause
+        or resume the reading; with another page in front, read that page in its place, if
+        it has something to read. A Safari problem leaves the reading as it was."""
+        if current is None:
+            if (tab := self._front()) is not None:
+                self._start(tab)
+            return
+        try:
+            in_front = current.tab.in_front()
+        except SafariError as error:
+            self.say(str(error))
+            return
+        if in_front:
+            # A reading still waiting for the voice has nothing to pause yet.
+            if current.opened is not None:
+                current.opened.give(Toggle())
+        elif (tab := self._front()) is not None:
+            self._start(tab, replacing=current)
+
+    def _start(self, tab: Tab, replacing: _Reading | None = None) -> None:
         """Put the page script in the tab and find its sentences, now, then read them once
-        the voice has loaded."""
+        the voice has loaded. A reading it replaces is closed only once the tab is known to
+        have something to read."""
+        if self._voice_state() == "failed":
+            self.say(str(self._voice.exception()))
+            return
         # The last message stays until the next reading starts.
         self.message = None
         held = ExitStack()
-        try:
-            held.enter_context(one_reading(self._reading_lock))
-        except AlreadyReading as error:
-            self.say(str(error))
-            return
+        if replacing is None:
+            try:
+                held.enter_context(one_reading(self._reading_lock))
+            except AlreadyReading as error:
+                self.say(str(error))
+                return
         loaded = load(self._settings_file)
         self.say(*loaded.problems)
         try:
@@ -219,6 +243,11 @@ class Control:
             held.close()
             self.say("Nothing to read on this page.")
             return
+        if replacing is not None:
+            # The reading lock passes from the reading replaced, so `lector read` can't take
+            # it between the two.
+            held = replacing.held.pop_all()
+            self._close_now(replacing)
         remember = Remember(self._settings_file, loaded.settings)
         self._current = _Reading(
             tab, answer.title, answer.sentences, loaded.settings, remember, held
@@ -248,6 +277,20 @@ class Control:
             current.opened.give(StopReading())
         else:
             self._close(current, "Stopped.")
+
+    def _close_now(self, current: _Reading, *, abandon: bool = False) -> None:
+        """End the reading and close what it opened now, rather than at the next tick, without
+        saying how it ended. With `abandon`, as the app quits, the sentence being made isn't
+        waited for."""
+        if current.opened is not None:
+            if abandon:
+                current.opened.abandon()
+            current.opened.interrupt()
+            # The tick that ends a reading closes what it opened.
+            current.opened.tick()
+            if (error := current.opened.error) is not None:
+                self._trace(error)
+        self._close(current)
 
     def _close(self, current: _Reading, said: str | None = None) -> None:
         """Let go of a reading that has ended, or never opened: leave its page if it never

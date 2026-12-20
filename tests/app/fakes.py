@@ -46,12 +46,20 @@ class FakePage:
 
 
 class FakeTab(FakePage):
-    """Stands in for a Safari tab: `start` answers as the page script would on its page."""
+    """Stands in for a Safari tab: `start` answers as the page script would on its page, and
+    `in_front` says whether its page is Safari's front tab, as `front` says."""
 
     def __init__(self, answer: InitAnswer = ANSWER, log: list[str] | None = None) -> None:
         super().__init__(log)
         self.answer = answer
         self.start_failure: Exception | None = None
+        self.front = False
+        self.front_failure: Exception | None = None
+
+    def in_front(self) -> bool:
+        if self.front_failure is not None:
+            raise self.front_failure
+        return self.front
 
     def start(self) -> InitAnswer:
         self._log.append("start")

@@ -12,7 +12,7 @@ from typing import Literal
 from lector.core.session import Reading
 
 # What choosing a menu item asks the app to do.
-type Choice = Literal["listen", "stop", "next", "previous", "instead", "quit"]
+type Choice = Literal["listen", "read", "pause", "stop", "next", "previous", "instead", "quit"]
 # Whether Kokoro is still loading, loaded, or failed to load.
 type Voice = Literal["loading", "ready", "failed"]
 type Modifier = Literal["control", "option", "shift", "command"]

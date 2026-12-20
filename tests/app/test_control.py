@@ -139,10 +139,10 @@ def test_the_voice_loaded_is_the_saved_one(lector: Lector) -> None:
     assert lector.voice.loaded == ["bf_emma"]
 
 
-def test_listen_reads_the_front_tab_to_its_end_and_lets_go_of_it(lector: Lector) -> None:
+def test_read_page_reads_the_front_tab_to_its_end_and_lets_go_of_it(lector: Lector) -> None:
     control = lector.start()
     tab = lector.tab()
-    control.choose("listen")
+    control.choose("read")
     assert control.state.title == "The Quiet Orchard"
     assert control.busy
     tick_until(control, lambda: reading_ended(control))
@@ -157,18 +157,18 @@ def test_one_voice_reads_one_reading_after_another(lector: Lector) -> None:
     control = lector.start()
     for _ in range(2):
         lector.tab()
-        control.choose("listen")
+        control.choose("read")
         tick_until(control, lambda: reading_ended(control))
     assert lector.voice.loaded == ["af_heart"]
     assert lector.log == ["start", "destroy", "output closed"] * 2
 
 
-def test_listen_while_the_voice_loads_starts_the_page_now_and_reads_it_once_loaded(
+def test_read_page_while_the_voice_loads_starts_the_page_now_and_reads_it_once_loaded(
     lector: Lector,
 ) -> None:
     control = lector.start(loaded=False)
     lector.tab()
-    control.choose("listen")
+    control.choose("read")
     control.tick()
     assert lector.log == ["start"]
     assert control.state == State("loading", title="The Quiet Orchard")
@@ -176,24 +176,166 @@ def test_listen_while_the_voice_loads_starts_the_page_now_and_reads_it_once_load
     tick_until(control, lambda: control.state.reading is not None)
 
 
-def test_listen_during_a_reading_pauses_it_and_again_resumes_it(lector: Lector) -> None:
+def status(control: Control) -> str:
+    reading = control.state.reading
+    assert reading is not None
+    return reading.status
+
+
+def test_read_page_on_the_page_being_read_pauses_it_and_again_resumes_it(lector: Lector) -> None:
+    control = lector.start()
+    lector.tab().front = True
+    control.choose("read")
+    control.tick()
+    control.choose("read")
+    assert status(control) == "playing"
+    control.tick()
+    assert status(control) == "paused"
+    control.choose("read")
+    control.tick()
+    assert status(control) == "playing"
+    assert lector.log == ["start"]
+
+
+def test_pause_pauses_and_resumes_the_reading_without_asking_safari(lector: Lector) -> None:
+    control = lector.start()
+    lector.tab().front_failure = SafariError("Safari isn't running.")
+    control.choose("read")
+    control.tick()
+    control.choose("pause")
+    control.tick()
+    assert status(control) == "paused"
+    control.choose("pause")
+    control.tick()
+    assert status(control) == "playing"
+    assert control.state.message is None
+
+
+def test_pause_with_nothing_reading_does_nothing(lector: Lector) -> None:
     control = lector.start()
     lector.tab()
-    control.choose("listen")
+    control.choose("pause")
+    assert control.state == State("ready")
+    assert lector.log == []
+
+
+def test_read_page_on_its_page_while_the_voice_loads_does_nothing(lector: Lector) -> None:
+    control = lector.start(loaded=False)
+    lector.tab().front = True
+    control.choose("read")
+    control.choose("read")
+    assert control.state == State("loading", title="The Quiet Orchard")
+    assert lector.log == ["start"]
+
+
+def test_read_page_in_front_of_another_page_reads_that_page_instead_at_once(
+    lector: Lector,
+) -> None:
+    control = lector.start()
+    lector.tab()
+    control.choose("read")
     control.tick()
-    control.choose("listen")
-    assert control.state.reading is not None and control.state.reading.status == "playing"
+    second = lector.tab(InitAnswer("Another page", ANSWER.sentences))
+    control.choose("read")
+    # The new page is started before the reading it replaces is closed.
+    assert lector.log == ["start", "start", "destroy", "output closed"]
+    assert control.state.title == "Another page"
+    # How the reading replaced ended isn't said.
+    assert control.state.message is None
     control.tick()
-    assert control.state.reading is not None and control.state.reading.status == "paused"
-    control.choose("listen")
+    assert second.highlighted == [0]
+    assert not lector.lock_is_free()
+    tick_until(control, lambda: reading_ended(control))
+    assert lector.lock_is_free()
+
+
+def test_an_error_leaving_the_page_replaced_is_written_out(lector: Lector) -> None:
+    control = lector.start()
+    lector.tab().destroy_failure = RuntimeError("leaving broke")
+    control.choose("read")
     control.tick()
-    assert control.state.reading is not None and control.state.reading.status == "playing"
+    lector.tab(InitAnswer("Another page", ANSWER.sentences))
+    control.choose("read")
+    assert control.state.title == "Another page"
+    assert "RuntimeError: leaving broke" in lector.said.getvalue()
+
+
+def test_another_page_with_nothing_to_read_leaves_the_reading_as_it_was(lector: Lector) -> None:
+    control = lector.start()
+    first = lector.tab()
+    control.choose("read")
+    control.tick()
+    lector.tab(InitAnswer("Empty", ()))
+    control.choose("read")
+    assert lector.log == ["start", "start", "destroy"]
+    assert control.state.title == "The Quiet Orchard"
+    assert control.state.message == "Nothing to read on this page."
+    control.tick()
+    assert first.highlighted == [0, 0]
+
+
+def test_another_page_whose_page_script_fails_leaves_the_reading_as_it_was(
+    lector: Lector,
+) -> None:
+    control = lector.start()
+    lector.tab()
+    control.choose("read")
+    control.tick()
+    lector.tab().start_failure = SafariError("the page script didn't load")
+    control.choose("read")
+    assert lector.log == ["start", "start", "destroy"]
+    assert control.state.title == "The Quiet Orchard"
+    assert control.state.message == "the page script didn't load"
+
+
+def test_a_safari_problem_asking_what_is_in_front_leaves_the_reading_as_it_was(
+    lector: Lector,
+) -> None:
+    control = lector.start()
+    lector.tab().front_failure = SafariError("Safari has no window open.")
+    control.choose("read")
+    control.tick()
+    control.choose("read")
+    assert lector.log == ["start"]
+    assert status(control) == "playing"
+    assert control.state.message == "Safari has no window open."
+
+
+def test_a_safari_problem_finding_the_front_tab_leaves_the_reading_as_it_was(
+    lector: Lector,
+) -> None:
+    control = lector.start()
+    lector.tab()
+    control.choose("read")
+    control.tick()
+    lector.safari_failure = SafariError("Safari has no window open.")
+    control.choose("read")
+    assert lector.log == ["start"]
+    assert control.state.title == "The Quiet Orchard"
+    assert control.state.message == "Safari has no window open."
+
+
+def test_read_page_in_front_of_another_page_replaces_a_reading_waiting_for_the_voice(
+    lector: Lector,
+) -> None:
+    control = lector.start(loaded=False)
+    lector.tab()
+    control.choose("read")
+    second = lector.tab(InitAnswer("Another page", ANSWER.sentences))
+    control.choose("read")
+    assert lector.log == ["start", "start", "destroy"]
+    assert control.state == State("loading", title="Another page")
+    assert not lector.lock_is_free()
+    lector.voice.ready.set()
+    tick_until(control, lambda: control.state.reading is not None)
+    control.tick()
+    assert second.highlighted == [0]
 
 
 def test_next_and_previous_sentence_move_the_reading(lector: Lector) -> None:
     control = lector.start()
     lector.tab()
-    control.choose("listen")
+    control.choose("read")
     control.tick()
     control.choose("next")
     control.tick()
@@ -206,7 +348,7 @@ def test_next_and_previous_sentence_move_the_reading(lector: Lector) -> None:
 def test_stop_reading_ends_the_reading_at_its_next_tick_and_closes_it(lector: Lector) -> None:
     control = lector.start()
     lector.tab()
-    control.choose("listen")
+    control.choose("read")
     control.tick()
     control.choose("stop")
     control.tick()
@@ -218,7 +360,7 @@ def test_stop_reading_ends_the_reading_at_its_next_tick_and_closes_it(lector: Le
 def test_stop_reading_while_waiting_for_the_voice_leaves_the_page_at_once(lector: Lector) -> None:
     control = lector.start(loaded=False)
     lector.tab()
-    control.choose("listen")
+    control.choose("read")
     control.choose("stop")
     assert control.state == State("loading", message="Stopped.")
     assert lector.log == ["start", "destroy"]
@@ -254,7 +396,7 @@ def test_read_instead_with_nothing_reading_reads_the_front_tab(lector: Lector) -
 def test_a_page_with_nothing_to_read_is_left_and_said(lector: Lector) -> None:
     control = lector.start()
     lector.tab(InitAnswer("Empty", ()))
-    control.choose("listen")
+    control.choose("read")
     assert control.state == State("ready", message="Nothing to read on this page.")
     assert lector.log == ["start", "destroy"]
     assert lector.lock_is_free()
@@ -263,7 +405,7 @@ def test_a_page_with_nothing_to_read_is_left_and_said(lector: Lector) -> None:
 def test_a_safari_problem_is_said_and_nothing_is_read(lector: Lector) -> None:
     control = lector.start()
     lector.safari_failure = SafariError("Safari isn't running.")
-    control.choose("listen")
+    control.choose("read")
     assert control.state == State("ready", message="Safari isn't running.")
     assert lector.said.getvalue() == "Safari isn't running.\n"
 
@@ -271,7 +413,7 @@ def test_a_safari_problem_is_said_and_nothing_is_read(lector: Lector) -> None:
 def test_a_page_script_that_fails_is_said_and_the_page_left(lector: Lector) -> None:
     control = lector.start()
     lector.tab().start_failure = SafariError("the page script didn't load")
-    control.choose("listen")
+    control.choose("read")
     assert control.state == State("ready", message="the page script didn't load")
     assert lector.log == ["start", "destroy"]
     assert lector.lock_is_free()
@@ -283,7 +425,7 @@ def test_a_reading_while_lector_read_holds_the_lock_is_refused_before_the_page_i
     control = lector.start()
     lector.tab()
     with one_reading(lector.reading_lock):
-        control.choose("listen")
+        control.choose("read")
     assert control.state == State("ready", message="Lector is already reading a page.")
     assert lector.log == []
 
@@ -292,7 +434,7 @@ def test_a_voice_that_fails_to_load_is_said_and_a_waiting_reading_left(lector: L
     lector.voice.failure = KokoroNotDownloaded("Kokoro isn't fully downloaded.")
     control = lector.start(loaded=False)
     lector.tab()
-    control.choose("listen")
+    control.choose("read")
     lector.voice.ready.set()
     tick_until(control, lambda: control.state.voice == "failed")
     assert control.state == State("failed", message="Kokoro isn't fully downloaded.")
@@ -301,10 +443,26 @@ def test_a_voice_that_fails_to_load_is_said_and_a_waiting_reading_left(lector: L
     assert not control.busy
 
 
+def test_read_page_after_the_voice_failed_to_load_says_why_and_leaves_the_page(
+    lector: Lector,
+) -> None:
+    # The menu disables Read page then, but its shortcut still reaches `choose`.
+    lector.voice.failure = KokoroNotDownloaded("Kokoro isn't fully downloaded.")
+    control = lector.start(loaded=False)
+    lector.voice.ready.set()
+    tick_until(control, lambda: control.state.voice == "failed")
+    control.say("Something else.")
+    lector.tab()
+    control.choose("read")
+    assert control.state == State("failed", message="Kokoro isn't fully downloaded.")
+    assert lector.log == []
+    assert not control.busy
+
+
 def test_quit_closes_a_reading_in_order_at_once(lector: Lector) -> None:
     control = lector.start()
     lector.tab()
-    control.choose("listen")
+    control.choose("read")
     control.tick()
     control.quit()
     assert lector.log == ["start", "destroy", "output closed"]
@@ -317,7 +475,7 @@ def test_quit_does_not_wait_for_the_sentence_being_made(lector: Lector) -> None:
     lector.voice.synth = stuck
     control = lector.start()
     lector.tab()
-    control.choose("listen")
+    control.choose("read")
     control.tick()
     assert stuck.started.wait(5), "no sentence was started"
     began = time.monotonic()
@@ -333,7 +491,7 @@ def test_quit_does_not_wait_for_the_sentence_being_made(lector: Lector) -> None:
 def test_each_reading_logs_the_audio_output_it_opens(lector: Lector) -> None:
     control = lector.start()
     lector.tab()
-    control.choose("listen")
+    control.choose("read")
     control.tick()
     assert lector.said.getvalue() == "Audio output: Test Speakers\n"
 
@@ -341,7 +499,7 @@ def test_each_reading_logs_the_audio_output_it_opens(lector: Lector) -> None:
 def test_an_error_the_reading_did_not_expect_is_said_and_written_out(lector: Lector) -> None:
     control = lector.start()
     lector.tab().failure = RuntimeError("the page broke")
-    control.choose("listen")
+    control.choose("read")
     control.tick()
     assert control.state == State("ready", message="Reading failed: the page broke")
     assert "RuntimeError: the page broke" in lector.said.getvalue()
@@ -351,7 +509,7 @@ def test_an_error_the_reading_did_not_expect_is_said_and_written_out(lector: Lec
 def test_a_speed_changed_on_the_page_during_a_reading_is_saved(lector: Lector) -> None:
     control = lector.start()
     lector.tab().press({"cmd": "speed", "delta": 0.05})
-    control.choose("listen")
+    control.choose("read")
     control.tick()
     assert json.loads(lector.settings_file.read_text())["speed"] == 1.05
 
@@ -366,12 +524,12 @@ def test_what_the_saved_settings_get_wrong_is_said(lector: Lector) -> None:
 def test_the_last_message_stays_until_the_next_reading_starts(lector: Lector) -> None:
     control = lector.start()
     lector.tab(InitAnswer("Empty", ()))
-    control.choose("listen")
+    control.choose("read")
     assert control.state.message == "Nothing to read on this page."
     control.choose("next")
     assert control.state.message == "Nothing to read on this page."
     lector.tab()
-    control.choose("listen")
+    control.choose("read")
     assert control.state.message is None
 
 
@@ -387,6 +545,6 @@ def test_a_message_from_elsewhere_in_the_app_is_the_menu_s_line_and_is_logged(
 def test_saying_nothing_leaves_the_last_message(lector: Lector) -> None:
     control = lector.start()
     lector.tab(InitAnswer("Empty", ()))
-    control.choose("listen")
+    control.choose("read")
     control.say()
     assert control.state.message == "Nothing to read on this page."
