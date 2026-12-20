@@ -373,3 +373,20 @@ def test_the_last_message_stays_until_the_next_reading_starts(lector: Lector) ->
     lector.tab()
     control.choose("listen")
     assert control.state.message is None
+
+
+def test_a_message_from_elsewhere_in_the_app_is_the_menu_s_line_and_is_logged(
+    lector: Lector,
+) -> None:
+    control = lector.start()
+    control.say("Couldn't set up the shortcut ⌃⌥L (error -9878).")
+    assert control.state.message == "Couldn't set up the shortcut ⌃⌥L (error -9878)."
+    assert lector.said.getvalue().endswith("Couldn't set up the shortcut ⌃⌥L (error -9878).\n")
+
+
+def test_saying_nothing_leaves_the_last_message(lector: Lector) -> None:
+    control = lector.start()
+    lector.tab(InitAnswer("Empty", ()))
+    control.choose("listen")
+    control.say()
+    assert control.state.message == "Nothing to read on this page."

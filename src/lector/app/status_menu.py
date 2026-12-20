@@ -9,11 +9,16 @@ no timer, so an idle Lector doesn't wake the Mac. Ctrl-C and a kill, such as lau
 logout, quit as Quit does, closing any reading first. They reach the app through a Mach
 port on the run loop, which wakes it as a timer would; Python's own signal handler would
 wait for the next timer to run.
+
+The global shortcuts are held while the app runs, and act as their items do. While the
+menu is open they are let go: Carbon would keep a press until the menu closed, whereas the
+open menu takes the chord as a key press and chooses the item showing it, closing as it
+would for a click.
 """
 
 import signal
 import traceback
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Protocol
 
 from AppKit import (
@@ -34,7 +39,18 @@ from PyObjCTools import MachSignals
 
 from lector.app.control import Control
 from lector.app.host import TICK_S, repeat, stop_app
-from lector.app.menu import Choice, Chord, Entry, Item, Line, Modifier, Separator, menu
+from lector.app.menu import (
+    SHORTCUTS,
+    Choice,
+    Chord,
+    Entry,
+    Item,
+    Line,
+    Modifier,
+    Separator,
+    menu,
+)
+from lector.app.shortcuts import Shortcuts
 
 # The status item's icon, an SF Symbol, until Lector has an icon of its own.
 ICON = "speaker.wave.2"
@@ -51,6 +67,18 @@ class StatusMenu(Protocol):
     def draw(self, entries: Sequence[Entry]) -> None: ...
 
 
+class GlobalShortcuts(Protocol):
+    def hold(self) -> tuple[str, ...]: ...
+    def let_go(self) -> None: ...
+    def close(self) -> None: ...
+
+
+# Each is given what to do with a choice; the status menu also what to tell as it opens
+# and closes, and the shortcuts the chords to hold.
+type MakeStatusMenu = Callable[[Callable[[Choice], None], Callable[[bool], None]], StatusMenu]
+type MakeShortcuts = Callable[[Mapping[Choice, Chord], Callable[[Choice], None]], GlobalShortcuts]
+
+
 class Chooser(NSObject):
     """The target of the menu's items: hands each choice on to `choose`."""
 
@@ -64,13 +92,27 @@ def chooser(choose: Callable[[Choice], None]) -> Any:
     return target
 
 
-class StatusItem:
-    """Lector's status item in the menu bar, with its menu."""
+class Watcher(NSObject):
+    """The menu's delegate: says when the menu opens and once it has closed."""
 
-    def __init__(self, choose: Callable[[Choice], None]) -> None:
-        # Kept here, since a menu item doesn't keep its target alive.
+    def menuWillOpen_(self, _menu: Any) -> None:
+        self.menu_open(True)
+
+    def menuDidClose_(self, _menu: Any) -> None:
+        self.menu_open(False)
+
+
+class StatusItem:
+    """Lector's status item in the menu bar, with its menu. `menu_open` is told when the
+    menu opens and once it has closed, before the action of an item chosen from it."""
+
+    def __init__(self, choose: Callable[[Choice], None], menu_open: Callable[[bool], None]) -> None:
+        # Kept here, since neither a menu item nor a menu keeps its target or delegate alive.
         self._chooser = chooser(choose)
+        self._watcher = Watcher.alloc().init()
+        self._watcher.menu_open = menu_open
         self._menu = NSMenu.alloc().init()
+        self._menu.setDelegate_(self._watcher)
         # Each item is enabled or not as the menu's model says.
         self._menu.setAutoenablesItems_(False)
         icon = NSImage.imageWithSystemSymbolName_accessibilityDescription_(ICON, "Lector")
@@ -110,9 +152,10 @@ def draw(nsmenu: Any, entries: Sequence[Entry], target: Any) -> None:
 
 
 def run_app(
-    control: Control, status_menu: Callable[[Callable[[Choice], None]], StatusMenu] = StatusItem
+    control: Control, status_menu: MakeStatusMenu = StatusItem, shortcuts: MakeShortcuts = Shortcuts
 ) -> None:
-    """Show Lector in the menu bar and run the main run loop until Quit, Ctrl-C or a kill."""
+    """Show Lector in the menu bar, hold the global shortcuts, and run the main run loop
+    until Quit, Ctrl-C or a kill."""
     app = NSApplication.sharedApplication()
     # No Dock icon and no menu bar of its own.
     app.setActivationPolicy_(NSApplicationActivationPolicyAccessory)
@@ -151,14 +194,27 @@ def run_app(
         control.quit()
         stop()
 
-    shown = status_menu(choose)
+    def hold() -> None:
+        control.say(*held.hold())
+
+    def menu_open(is_open: bool) -> None:
+        if is_open:
+            held.let_go()
+        else:
+            hold()
+            refresh()
+
+    held = shortcuts(SHORTCUTS, choose)
+    shown = status_menu(choose, menu_open)
     handlers = {number: signal.getsignal(number) for number in QUIT_SIGNALS}
     for number in QUIT_SIGNALS:
         MachSignals.signal(number, quit_on)
     try:
+        hold()
         refresh()
         app.run()
     finally:
+        held.close()
         # Python's own handlers, which the Mach port's replaced.
         for number, handler in handlers.items():
             if handler is not None:

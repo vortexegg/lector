@@ -91,7 +91,7 @@ class Control:
         self._instead: Tab | None = None
         self.message: str | None = None
         loaded = load(settings_file)
-        self._say(*loaded.problems)
+        self.say(*loaded.problems)
         # Set from the loading thread; read on the main thread, which notices it in a tick.
         self._voice: Future[Synth] = Future()
         self._voice_noticed = False
@@ -144,7 +144,7 @@ class Control:
         if not self._voice_noticed and self._voice.done():
             self._voice_noticed = True
             if (error := self._voice.exception()) is not None:
-                self._say(str(error))
+                self.say(str(error))
                 if self._current is not None:
                     self._close(self._current)
         current = self._current
@@ -190,7 +190,7 @@ class Control:
         try:
             return self._front_tab()
         except SafariError as error:
-            self._say(str(error))
+            self.say(str(error))
             return None
 
     def _start(self, tab: Tab) -> None:
@@ -202,10 +202,10 @@ class Control:
         try:
             held.enter_context(one_reading(self._reading_lock))
         except AlreadyReading as error:
-            self._say(str(error))
+            self.say(str(error))
             return
         loaded = load(self._settings_file)
-        self._say(*loaded.problems)
+        self.say(*loaded.problems)
         try:
             answer = tab.start()
         except Exception as error:
@@ -217,7 +217,7 @@ class Control:
         if not answer.sentences:
             self._leave(tab)
             held.close()
-            self._say("Nothing to read on this page.")
+            self.say("Nothing to read on this page.")
             return
         remember = Remember(self._settings_file, loaded.settings)
         self._current = _Reading(
@@ -257,7 +257,7 @@ class Control:
             self._leave(current.tab)
         current.held.close()
         self._current = None
-        self._say(*(text for text in (said, current.remember.problem) if text is not None))
+        self.say(*(text for text in (said, current.remember.problem) if text is not None))
         if self._instead is not None:
             tab, self._instead = self._instead, None
             self._start(tab)
@@ -270,14 +270,15 @@ class Control:
 
     def _fail(self, error: Exception) -> None:
         if isinstance(error, SafariError | ContractError):
-            self._say(str(error))
+            self.say(str(error))
         elif isinstance(error, PortAudioError):
-            self._say(f"No audio output: {error}")
+            self.say(f"No audio output: {error}")
         else:
             self._trace(error)
-            self._say(f"Reading failed: {error}")
+            self.say(f"Reading failed: {error}")
 
-    def _say(self, *texts: str) -> None:
+    def say(self, *texts: str) -> None:
+        """Make the texts the menu's message, and log each. Nothing said leaves the message."""
         if texts:
             self.message = " ".join(texts)
             for text in texts:

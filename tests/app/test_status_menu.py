@@ -7,7 +7,7 @@ import os
 import signal
 import threading
 import time
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 
 import pytest
@@ -25,7 +25,7 @@ from Foundation import NSPoint
 
 from lector.app.control import Control
 from lector.app.host import repeat
-from lector.app.menu import SHORTCUTS, Choice, Entry, Item, Line, Separator
+from lector.app.menu import SHORTCUTS, Choice, Chord, Entry, Item, Line, Separator
 from lector.app.status_menu import chooser, draw, run_app
 from lector.core.engine import FakeSynth
 
@@ -149,17 +149,51 @@ def test_a_chord_the_open_menu_is_given_chooses_the_item_showing_it() -> None:
 
 class StandIn:
     """Stands in for the status item: keeps what it is asked to draw, and lets a test
-    choose from it."""
+    choose from it and open and close it."""
 
     made: StandIn | None = None
 
-    def __init__(self, choose: Callable[[Choice], None]) -> None:
+    def __init__(self, choose: Callable[[Choice], None], menu_open: Callable[[bool], None]) -> None:
         self.choose = choose
+        self.menu_open = menu_open
         self.drawn: list[tuple[Entry, ...]] = []
         StandIn.made = self
 
     def draw(self, entries: Sequence[Entry]) -> None:
         self.drawn.append(tuple(entries))
+
+
+class FakeShortcuts:
+    """Stands in for the global shortcuts: keeps what the app asks of them, refuses to hold
+    the chords in `refused`, and lets a test press one."""
+
+    made: FakeShortcuts | None = None
+    refused: tuple[str, ...] = ()
+
+    def __init__(self, chords: Mapping[Choice, Chord], press: Callable[[Choice], None]) -> None:
+        self.chords = dict(chords)
+        self.press = press
+        self.asked: list[str] = []
+        FakeShortcuts.made = self
+
+    def hold(self) -> tuple[str, ...]:
+        self.asked.append("hold")
+        return tuple(
+            f"Couldn't set up the shortcut {self.chords[choice].label} (error -9878)."
+            for choice in self.chords
+            if choice in self.refused
+        )
+
+    def let_go(self) -> None:
+        self.asked.append("let go")
+
+    def close(self) -> None:
+        self.asked.append("close")
+
+
+@pytest.fixture(autouse=True)
+def nothing_refused() -> None:
+    FakeShortcuts.refused = ()
 
 
 def later(call: Callable[[], None], after_s: float) -> None:
@@ -194,13 +228,23 @@ def choose_later(choice: Choice, after_s: float) -> None:
     later(call, after_s)
 
 
+def stand_in() -> StandIn:
+    assert StandIn.made is not None
+    return StandIn.made
+
+
+def shortcuts() -> FakeShortcuts:
+    assert FakeShortcuts.made is not None
+    return FakeShortcuts.made
+
+
 def test_quit_closes_the_reading_and_stops_the_app(tmp_path: Path) -> None:
     log: list[str] = []
     control = paused_reading(tmp_path, log)
     choose_later("listen", 0.1)
     choose_later("quit", 0.3)
     started = time.monotonic()
-    run_app(control, StandIn)
+    run_app(control, StandIn, FakeShortcuts)
     # Quit stopped it, not the watchdog.
     assert time.monotonic() - started < 2
     assert log == ["start", "destroy", "output closed"]
@@ -213,9 +257,45 @@ def test_a_kill_quits_as_quit_does_and_leaves_python_s_signal_handlers(tmp_path:
     control = paused_reading(tmp_path, log)
     choose_later("listen", 0.1)
     threading.Timer(0.3, os.kill, (os.getpid(), signal.SIGTERM)).start()
-    run_app(control, StandIn)
+    run_app(control, StandIn, FakeShortcuts)
     assert log == ["start", "destroy", "output closed"]
     # Ctrl-C reaches Python again, as it did before the app ran.
     with pytest.raises(KeyboardInterrupt):
         os.kill(os.getpid(), signal.SIGINT)
         time.sleep(1)
+
+
+def test_the_app_holds_the_global_shortcuts_until_it_quits(tmp_path: Path) -> None:
+    control = paused_reading(tmp_path, [])
+    choose_later("quit", 0.1)
+    run_app(control, StandIn, FakeShortcuts)
+    assert shortcuts().chords == SHORTCUTS
+    assert shortcuts().asked == ["hold", "close"]
+
+
+def test_a_shortcut_pressed_acts_as_its_item_chosen_does(tmp_path: Path) -> None:
+    log: list[str] = []
+    control = paused_reading(tmp_path, log)
+    later(lambda: shortcuts().press("listen"), 0.1)
+    later(lambda: stand_in().choose("quit"), 0.3)
+    run_app(control, StandIn, FakeShortcuts)
+    assert log == ["start", "destroy", "output closed"]
+    # The menu was drawn again after the press, with the reading in it.
+    assert any(entries[0] == Line("The Quiet Orchard") for entries in stand_in().drawn)
+
+
+def test_the_shortcuts_let_go_while_the_menu_is_open(tmp_path: Path) -> None:
+    control = paused_reading(tmp_path, [])
+    later(lambda: stand_in().menu_open(True), 0.1)
+    later(lambda: stand_in().menu_open(False), 0.2)
+    choose_later("quit", 0.3)
+    run_app(control, StandIn, FakeShortcuts)
+    assert shortcuts().asked == ["hold", "let go", "hold", "close"]
+
+
+def test_a_shortcut_that_cannot_be_held_is_the_menu_s_message(tmp_path: Path) -> None:
+    FakeShortcuts.refused = ("listen",)
+    control = paused_reading(tmp_path, [])
+    choose_later("quit", 0.1)
+    run_app(control, StandIn, FakeShortcuts)
+    assert Line("Couldn't set up the shortcut ⌃⌥L (error -9878).") in stand_in().drawn[0]
