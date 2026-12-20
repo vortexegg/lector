@@ -48,7 +48,7 @@ Specifically checked, rather than assumed:
 
 The menu's model learns what a chord is and which two are built in, and the Listen and Read front tab instead items carry theirs. Nothing draws or registers them yet (Tasks 3 and 4), so the app looks the same after this task.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_menu.py` (several regions: one whole-file Write)
+- [x] **Step 1: Write the failing tests** in `tests/app/test_menu.py` (several regions: one whole-file Write)
 
 ```diff
 @@ -2,7 +2,18 @@
@@ -123,12 +123,12 @@ The menu's model learns what a chord is and which two are built in, and the List
  def test_a_speed_waiting_for_the_next_sentence_is_marked() -> None:
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_menu.py`
 Expected: collection error, `ImportError: cannot import name 'SHORTCUTS' from 'lector.app.menu'`
 
-- [ ] **Step 3: Implement** in `src/lector/app/menu.py` (several regions: one whole-file Write)
+- [x] **Step 3: Implement** in `src/lector/app/menu.py` (several regions: one whole-file Write)
 
 ```diff
 @@ -2,7 +2,8 @@
@@ -217,18 +217,18 @@ Expected: collection error, `ImportError: cannot import name 'SHORTCUTS' from 'l
      )
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 735 passed and 16 expected failures; ruff clean; 90 files already formatted; basedpyright 0 errors, 0 warnings, 0 notes; tsc clean; Biome 17 files, no fixes.
 
-- [ ] **Step 5: Commit (owner)** — `Give the menu's model the two built-in chords, ⌃⌥L beside Listen and ⌃⌥⌘L beside Read front tab instead`
+- [x] **Step 5: Commit (owner)** — `Give the menu's model the two built-in chords, ⌃⌥L beside Listen and ⌃⌥⌘L beside Read front tab instead`
 
 ## Task 2: The Carbon binding
 
 `lector.app.shortcuts.Shortcuts` registers chords as Carbon hot keys through `ctypes` and calls back with the choice a press makes. Its tests press a hot key by sending the handler the event Carbon sends, and register only ⌃⌥⇧⌘L, for a moment. Nothing in the app uses it until Task 4.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_shortcuts.py` (new)
+- [x] **Step 1: Write the failing tests** in `tests/app/test_shortcuts.py` (new)
 
 ```python
 """The global shortcuts through Carbon's hot keys. A press is the event Carbon sends when a
@@ -336,12 +336,12 @@ def test_a_chord_let_go_can_be_held_again() -> None:
         assert first.hold() == ()
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_shortcuts.py`
 Expected: collection error, `ModuleNotFoundError: No module named 'lector.app.shortcuts'`
 
-- [ ] **Step 3: Implement** in `src/lector/app/shortcuts.py` (new)
+- [x] **Step 3: Implement** in `src/lector/app/shortcuts.py` (new)
 
 ```python
 """Lector's global shortcuts, as Carbon hot keys: a chord pressed in any app reaches Lector
@@ -509,18 +509,18 @@ class Shortcuts:
         return 0
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 741 passed and 16 expected failures; ruff clean; 92 files already formatted; basedpyright 0 errors, 0 warnings, 0 notes; tsc clean; Biome 17 files, no fixes.
 
-- [ ] **Step 5: Commit (owner)** — `Register chords as Carbon hot keys through ctypes, held and let go, with a press calling back with its choice`
+- [x] **Step 5: Commit (owner)** — `Register chords as Carbon hot keys through ctypes, held and let go, with a press calling back with its choice`
 
 ## Task 3: The chords beside the menu's items
 
 The status item's menu shows each item's chord as its key equivalent, so ⌃⌥L appears beside Listen (or Pause, or Resume) and ⌃⌥⌘L beside Read front tab instead, and an open menu given the chord chooses the item. **The shortcuts don't work from other apps until Task 4**, and the app isn't run in this task.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_status_menu.py` (two regions: one whole-file Write)
+- [x] **Step 1: Write the failing tests** in `tests/app/test_status_menu.py` (two regions: one whole-file Write)
 
 ```diff
 @@ -11,12 +11,21 @@ from collections.abc import Callable, Iterator, Sequence
@@ -595,12 +595,12 @@ The status item's menu shows each item's chord as its key equivalent, so ⌃⌥L
      choose from it."""
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_status_menu.py`
 Expected: 2 failed, 6 passed: `test_an_item_shows_its_chord_beside_it` (no item has a key equivalent) and `test_a_chord_the_open_menu_is_given_chooses_the_item_showing_it` (`assert False` from `performKeyEquivalent_`)
 
-- [ ] **Step 3: Implement** in `src/lector/app/status_menu.py` (several regions: one whole-file Write)
+- [x] **Step 3: Implement** in `src/lector/app/status_menu.py` (several regions: one whole-file Write)
 
 ```diff
 @@ -19,6 +19,10 @@ from typing import Any, Protocol
@@ -663,12 +663,12 @@ Expected: 2 failed, 6 passed: `test_an_item_shows_its_chord_beside_it` (no item 
 +        item.setKeyEquivalentModifierMask_(flags)
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 743 passed and 16 expected failures; ruff clean; 92 files already formatted; basedpyright 0 errors, 0 warnings, 0 notes; tsc clean; Biome 17 files, no fixes.
 
-- [ ] **Step 5: Commit (owner)** — `Show each shortcut beside its menu item as a key equivalent, which an open menu chooses the item for`
+- [x] **Step 5: Commit (owner)** — `Show each shortcut beside its menu item as a key equivalent, which an open menu chooses the item for`
 
 ## Task 4: The app holds the shortcuts
 
@@ -676,7 +676,7 @@ Expected: 743 passed and 16 expected failures; ruff clean; 92 files already form
 
 Files in this order: `tests/app/test_control.py`, `src/lector/app/control.py`, `tests/app/test_status_menu.py`, `src/lector/app/status_menu.py`.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_control.py` (added at the end: one edit)
+- [x] **Step 1: Write the failing tests** in `tests/app/test_control.py` (added at the end: one edit)
 
 ```diff
 @@ -373,3 +373,20 @@ def test_the_last_message_stays_until_the_next_reading_starts(lector: Lector) ->
@@ -702,12 +702,12 @@ Files in this order: `tests/app/test_control.py`, `src/lector/app/control.py`, `
 +    assert control.state.message == "Nothing to read on this page."
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_control.py -k "elsewhere or saying"`
 Expected: 2 failed, `AttributeError: 'Control' object has no attribute 'say'`
 
-- [ ] **Step 3: Implement** in `src/lector/app/control.py` (eleven calls renamed: one whole-file Write)
+- [x] **Step 3: Implement** in `src/lector/app/control.py` (eleven calls renamed: one whole-file Write)
 
 ```diff
 @@ -91,7 +91,7 @@ class Control:
@@ -790,12 +790,12 @@ Expected: 2 failed, `AttributeError: 'Control' object has no attribute 'say'`
              for text in texts:
 ```
 
-- [ ] **Step 4: Run them and watch them pass**
+- [x] **Step 4: Run them and watch them pass**
 
 Run: `uv run pytest tests/app/test_control.py`
 Expected: 25 passed
 
-- [ ] **Step 5: Write the failing tests** in `tests/app/test_status_menu.py` (several regions: one whole-file Write)
+- [x] **Step 5: Write the failing tests** in `tests/app/test_status_menu.py` (several regions: one whole-file Write)
 
 ```diff
 @@ -7,7 +7,7 @@ import os
@@ -946,12 +946,12 @@ Expected: 25 passed
 +    assert Line("Couldn't set up the shortcut ⌃⌥L (error -9878).") in stand_in().drawn[0]
 ```
 
-- [ ] **Step 6: Run them and watch them fail**
+- [x] **Step 6: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_status_menu.py`
 Expected: 6 failed, 6 passed; every run-loop test fails with `TypeError: run_app() takes from 1 to 2 positional arguments but 3 were given`
 
-- [ ] **Step 7: Implement** in `src/lector/app/status_menu.py` (several regions: one whole-file Write)
+- [x] **Step 7: Implement** in `src/lector/app/status_menu.py` (several regions: one whole-file Write)
 
 ```diff
 @@ -9,11 +9,16 @@ no timer, so an idle Lector doesn't wake the Mac. Ctrl-C and a kill, such as lau
@@ -1086,20 +1086,20 @@ Expected: 6 failed, 6 passed; every run-loop test fails with `TypeError: run_app
              if handler is not None:
 ```
 
-- [ ] **Step 8: Run the gates**
+- [x] **Step 8: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 749 passed and 16 expected failures; ruff clean; 92 files already formatted; basedpyright 0 errors, 0 warnings, 0 notes; tsc clean; Biome 17 files, no fixes.
 
-- [ ] **Step 9: Commit (owner)** — `Hold ⌃⌥L and ⌃⌥⌘L while lector app runs, letting go while its menu is open, and say a chord that won't register`
+- [x] **Step 9: Commit (owner)** — `Hold ⌃⌥L and ⌃⌥⌘L while lector app runs, letting go while its menu is open, and say a chord that won't register`
 
 ## Task 5: The README, and the owner's walk
 
 The README says what the shortcuts do in `lector app`; then the owner checks them in their own Safari, which is the slice's done-when.
 
-- [ ] **Step 1: Amend the README (agent, committed directly)**: in the `lector app` paragraph, after the sentence listing the menu's choices, add: "From any app, ⌃⌥L starts reading the front Safari tab, or pauses and resumes the reading, and ⌃⌥⌘L reads the front tab instead; both are shown beside their items in the menu and work with it open, and neither needs a permission." Commit: `Describe lector app's two shortcuts in the README`.
+- [x] **Step 1: Amend the README (agent, committed directly)**: in the `lector app` paragraph, after the sentence listing the menu's choices, add: "From any app, ⌃⌥L starts reading the front Safari tab, or pauses and resumes the reading, and ⌃⌥⌘L reads the front tab instead; both are shown beside their items in the menu and work with it open, and neither needs a permission." Commit: `Describe lector app's two shortcuts in the README`.
 
-- [ ] **Step 2: The walk (owner)**, with an article open in Safari and a second article in another tab of the same window. Each step is in the chat turn when it is run; what to judge is marked.
+- [x] **Step 2: The walk (owner)**, with an article open in Safari and a second article in another tab of the same window. Each step is in the chat turn when it is run; what to judge is marked.
   1. Run `uv run lector app` in a terminal. Open Lector's menu: ⌃⌥L shows beside "Listen to front Safari tab" and ⌃⌥⌘L beside "Read front tab instead". Close the menu.
   2. With the first article's tab in front in Safari, press ⌃⌥L. The reading starts (at once, or when "Loading the voice…" has gone).
   3. Bring the editor (VS Code) to the front and press ⌃⌥L: the reading pauses; press it again: it resumes. **Judge:** nothing is typed into the editor.
@@ -1114,10 +1114,10 @@ The README says what the shortcuts do in `lector app`; then the owner checks the
 
 ## Task 6: Close out the slice
 
-- [ ] Review the slice's diffs end to end, against the spec and the index's Slice 4 entry, and sweep for anything deferred with no home (agent)
-- [ ] Amend the spec (agent): §4.1's *shortcut binding* and §5.3 as built (the chords beside the items, let go while the menu is open, a refused chord as the menu's message), and §9's shortcuts question as answered
-- [ ] Add AGENTS.md stack notes (agent): a Carbon hot key pressed while the app's own menu is open is held until the menu closes, and an item showing the chord as its key equivalent takes the press instead; a synthetic hot-key event tests the binding without pressing keys; an exception out of a ctypes callback hands its C caller a garbage status
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end, against the spec and the index's Slice 4 entry, and sweep for anything deferred with no home (agent)
+- [x] Amend the spec (agent): §4.1's *shortcut binding* and §5.3 as built (the chords beside the items, let go while the menu is open, a refused chord as the menu's message), and §9's shortcuts question as answered
+- [x] Add AGENTS.md stack notes (agent): a Carbon hot key pressed while the app's own menu is open is held until the menu closes, and an item showing the chord as its key equivalent takes the press instead; a synthetic hot-key event tests the binding without pressing keys; an exception out of a ctypes callback hands its C caller a garbage status
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase3-slice4-shortcuts`
 
 ## Done when
