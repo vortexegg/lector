@@ -11,7 +11,7 @@ Lector today is a terminal command: `uv run lector read` reads the front Safari 
 In scope:
 
 - **The app:** one long-running process (`lector app`) with a status item and its menu, Kokoro loaded once, and at most one reading at a time.
-- **The global shortcuts** (design §5.1): ⌃⌥L Read page, ⌃⌥P Pause / Resume, ⌃⌥S Stop reading, ⌃⌥] Next sentence and ⌃⌥[ Previous sentence, built in; changing them waits for the shortcut recorder (§7). (Slice 4 built ⌃⌥L Listen and ⌃⌥⌘L Read front tab instead; slice 4b replaced them, §5.3.)
+- **The global shortcuts** (design §5.1): ⌃⌥L Read page, ⌃⌥R Pause / Resume, ⌃⌥S Stop reading, ⌃⌥] Next sentence and ⌃⌥[ Previous sentence, built in; changing them waits for the shortcut recorder (§7). (Slice 4 built ⌃⌥L Listen and ⌃⌥⌘L Read front tab instead; slice 4b replaced them, §5.3.)
 - **Stop reading**, from the menu (moved in from the on-page controls phase).
 - **Saved settings:** one JSON file, the last value used wins (moved in from the on-page controls phase).
 - **Messages without a terminal:** notifications for what needs acting on, and the last message as a line in the menu.
@@ -141,7 +141,7 @@ The look, and the icon, are settled in an interactive design session; this is wh
  Nothing to read on this page.                  the last message, until the next reading
  ─────────────────────────────
  Read page                          ⌃⌥L         the label never changes (§5.3)
- Pause                              ⌃⌥P         "Resume" when paused; disabled with nothing reading
+ Pause                              ⌃⌥R         "Resume" when paused; disabled with nothing reading
  Stop reading                       ⌃⌥S
  Next sentence                      ⌃⌥]
  Previous sentence                  ⌃⌥[
@@ -167,7 +167,7 @@ The look, and the icon, are settled in an interactive design session; this is wh
 | Command | Chord | What it does |
 |---|---|---|
 | **Read page** | ⌃⌥L | **Nothing reading:** start reading the front Safari tab. **The front tab is the page being read:** pause the reading, or resume it if paused. **The front tab is another page:** put the page script in it and find its sentences while the reading carries on; if it has something to read, end the reading and read the new page from its first sentence; if not, leave the new page as it was, keep the reading, and say "Nothing to read on this page." A Safari error also leaves the reading as it was. |
-| **Pause / Resume** | ⌃⌥P | Pause the reading, or resume it if paused, whichever page or app is in front. It never changes pages. Disabled, and its chord does nothing, with nothing reading. |
+| **Pause / Resume** | ⌃⌥R | Pause the reading, or resume it if paused, whichever page or app is in front. It never changes pages. Disabled, and its chord does nothing, with nothing reading. |
 | **Stop reading** | ⌃⌥S | End the reading. |
 | **Next sentence** | ⌃⌥] | Skip to the next sentence. |
 | **Previous sentence** | ⌃⌥[ | Design §5.3's rule, the same from the chord and the menu (owner, 2026-12-20): more than 1.5 s into a sentence it restarts the sentence, otherwise it goes back one. |
@@ -177,6 +177,7 @@ The look, and the icon, are settled in an interactive design session; this is wh
 - **Check, then swap:** a replacement starts the new page (page script in, sentences found) before the old reading is ended, so a page with nothing to read costs nothing. Ending first, as Read front tab instead did, lost the old reading; checking a page and then starting it again would put the page script in twice.
 - **Read page's label never changes**, because knowing what it would do means asking Safari each time the menu opens. ⌃⌥⌘L is no longer held.
 - **While a reading waits for the voice** (the first seconds after launch), Read page on its page does nothing, since there is nothing to pause yet, and on another page replaces it as above; Pause / Resume is disabled.
+- **Pause / Resume is ⌃⌥R, not ⌃⌥P (owner's walk, 2026-12-21).** An open menu takes Control-P and Control-N as navigation, the Emacs-style "previous line" and "next line", before it tries a key equivalent: with the menu open, ⌃⌥P moved the highlight to the first line and ⌃⌥N to the last, and chose nothing, while ⌃⌥L, K, J, R and U (probe, `prototypes/hotkey/menu_keys.py`) and ⌃⌥S, ⌃⌥] and ⌃⌥[ (the app's menu) chose their items. Both worked with the menu closed. So the built-in chords avoid P and N, and a test pins that. The cause is inferred from the pair, not measured. **Fixing it properly waits for the shortcut recorder** (roadmap, *Shortcut behaviour*): a chord the owner picks could be any Emacs key, so the recorder's phase either takes the key before the menu's tracking does (a local event monitor, or the run-loop observer KeyboardShortcuts uses) or refuses those keys.
 - **Chords on the owner's layout:** Carbon registers a key by its position, and the menu shows a key equivalent by its character; on the owner's US layout P, S, [ and ] agree. Carbon can't tell Lector that another app holds a chord, so the owner checked these against their own apps (2026-12-20); ⌃⌥ with the arrows (Rectangle's defaults) and ⌃⌥Space (macOS's next input source) were avoided.
 - The press is taken before the front app sees it. The chords are built in this phase (§4.1). Carbon can't tell Lector that another app holds the same chord, so a clash shows only as both apps acting; the default avoids the owner's one known clash.
 - **With Lector's menu open,** a shortcut closes the menu and acts at once, as Amethyst's do (owner's check, 2026-12-11). The spike's handler held presses until the menu closed. **As built (slice 4):** each chord is shown beside its item as the item's key equivalent, and the menu's delegate unregisters the hot keys in `menuWillOpen:` and registers them again in `menuDidClose:` (before a chosen item's action runs). With the hot keys let go, a press reaches the open menu as an ordinary key press, AppKit matches it to the item showing the chord, and the menu closes and chooses it as a click would (a disabled item ignores it, as it does with the menu closed). Checked in the owner's menu bar by the prototype (`prototypes/hotkey/menu_open.py`) and the walk. None of the Swift libraries closes its menu on a press; KeyboardShortcuts also lets go of its hot keys while a menu tracks, and matches raw key-downs itself instead.
@@ -192,7 +193,7 @@ The look, and the icon, are settled in an interactive design session; this is wh
 
 - **It starts** as `lector read` starts one today: the front tab is found and the page script injected before anything else, so the tab is the one in front when the shortcut was pressed, and a Safari problem shows at once.
 - **It ends** at the end of the page, by Stop reading, by Read page in front of another page with something to read, when its page goes away (the any-article phase's tab search still finds a moved tab), or by Quit. The page is left as it was, and the audio output and engine close; Kokoro stays loaded.
-- **The audio output changes** (headphones unplugged, AirPods disconnected, the default output switched): the reading pauses, and a notification says so. ⌃⌥P (or ⌃⌥L with its page in front) resumes it on the new output. It never carries on out loud unannounced.
+- **The audio output changes** (headphones unplugged, AirPods disconnected, the default output switched): the reading pauses, and a notification says so. ⌃⌥R (or ⌃⌥L with its page in front) resumes it on the new output. It never carries on out loud unannounced.
 - **A long pause:** after a minute paused, the output closes so the Mac can sleep; resuming opens it again.
 - **Settings during a reading:** a voice or speed change from the menu is the session's `SetVoice` or `SetSpeed`, applied by the next-sentence rule (or at once, with "Immediately"), and written to the settings file.
 
@@ -240,7 +241,7 @@ Under `uv run pytest`, as before; nothing touches the owner's Safari, plays soun
 1. `lector install`, run by the owner, builds Lector.app and its LaunchAgent; Lector starts at login, appears in System Settings as Lector, and macOS asks for Safari's Automation permission as Lector.
 2. The shortcuts and the menu start, pause, skip and stop readings on articles from the owner's corpus, in the owner's Safari, with any app in front; Read page in front of another article replaces a reading; a speed or voice change from the menu follows the next-sentence rule and is still there after Lector restarts.
 3. With "Allow JavaScript from Apple Events" switched off by the owner, ⌃⌥L gets a notification saying exactly what to turn on; a page with nothing to read gets its notification and menu line.
-4. Unplugging headphones mid-reading pauses it with a notification, and ⌃⌥P resumes it on the speakers.
+4. Unplugging headphones mid-reading pauses it with a notification, and ⌃⌥R resumes it on the speakers.
 5. A flagged page is saved under `data/flags/` and shows in the review view with what was read.
 6. A warm start and a reading make no network connection (`scripts/check_offline.py`).
 7. The security review's findings are each fixed or homed.

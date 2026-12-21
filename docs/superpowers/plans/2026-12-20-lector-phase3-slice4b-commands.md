@@ -1283,16 +1283,99 @@ The README describes the new commands (the agent's doc, committed by the agent).
 1. Run `uv run lector app`, wait for the voice to load, and open Lector's menu. **Expect:** Read page ⌃⌥L; Pause ⌃⌥P, Stop reading ⌃⌥S, Next sentence ⌃⌥] and Previous sentence ⌃⌥[, all greyed; Quit Lector. Nothing shows ⌃⌥⌘L.
 2. Bring an article (A) to the front in Safari and press ⌃⌥L. **Expect:** A reads from its first sentence.
 3. With A still in front, press ⌃⌥L, then again. **Expect:** it pauses, then resumes where it was.
-4. Switch to a terminal or editor, leaving A as Safari's front tab, and press ⌃⌥P, then again. **Expect:** pauses, then resumes. Then press ⌃⌥L from there. **Expect:** pauses too, since A is still Safari's front tab; press ⌃⌥P to resume.
+4. Switch to a terminal or editor, leaving A as Safari's front tab, and press ⌃⌥R, then again. **Expect:** pauses, then resumes. Then press ⌃⌥L from there. **Expect:** pauses too, since A is still Safari's front tab; press ⌃⌥R to resume.
 5. Press ⌃⌥] twice. **Expect:** skips two sentences. Press ⌃⌥[ twice quickly. **Expect:** back two (the first press restarts the sentence). Wait a few seconds into a sentence and press ⌃⌥[ once. **Expect:** that sentence restarts.
 6. Open another article (B) in a new tab, in front, and press ⌃⌥L. **Expect:** A stops and its highlight goes; B reads from its first sentence; the menu shows B's title and no message.
 7. Open a page with nothing to read in a new tab (`about:blank`) and press ⌃⌥L. **Expect:** B keeps reading; the menu's message line says why nothing was read. **Judge:** is that message clear?
-8. Go back to B's tab. Open Lector's menu and press ⌃⌥P. **Expect:** the menu closes and B pauses. Open it again and press ⌃⌥P. **Expect:** closes and resumes. Open it again and press ⌃⌥S. **Expect:** closes and B stops; the menu says "Stopped." with Pause, Stop and the sentence items greyed.
-9. Press ⌃⌥P and ⌃⌥S with nothing reading. **Expect:** nothing happens.
+8. Go back to B's tab. Open Lector's menu and press ⌃⌥R. **Expect:** the menu closes and B pauses. Open it again and press ⌃⌥R. **Expect:** closes and resumes. Open it again and press ⌃⌥S. **Expect:** closes and B stops; the menu says "Stopped." with Pause, Stop and the sentence items greyed.
+9. Press ⌃⌥R and ⌃⌥S with nothing reading. **Expect:** nothing happens.
 10. From the menu, click Read page with B in front, then Pause, Resume, Next sentence, Previous sentence and Stop reading. **Expect:** each does what its chord did.
 11. Quit Lector from its menu.
 
 - [ ] **Step 3: Record the walk's findings** (agent): anything that went other than expected becomes an added task here, test first, or is homed with the owner's agreement.
+
+## Task 4b: Pause / Resume moves to ⌃⌥R (added after the walk)
+
+The owner's walk (2026-12-21) found that with Lector's menu open, ⌃⌥P didn't pause: it moved the menu's highlight to the first line. The probe (`prototypes/hotkey/menu_keys.py`, committed with this task) showed ⌃⌥N does the same, moving it to the last line, while ⌃⌥L, K, J, R and U chose their items, so an open menu takes Control-P and Control-N as navigation before it matches a key equivalent (inferred from the pair, not measured). The owner chose to change the letter now and fix it properly with the shortcut recorder (roadmap, *Shortcut behaviour*). Pause / Resume becomes ⌃⌥R; the agent chose R, for Resume, from the letters the probe showed working, and the owner's apps are the check for a clash. The spec §5.3, the README, AGENTS.md and the roadmap are amended for it (agent, committed).
+
+- [ ] **Step 1: Write the failing tests** in `tests/app/test_menu.py` (two regions: one whole-file Write) and `tests/app/test_shortcuts.py` (one region: an Edit). The new test pins that no chord is P or N.
+
+```diff
+@@ -88,7 +88,7 @@ def test_the_shortcuts_are_shown_beside_the_items_they_choose_whatever_their_tit
+         chords = {entry.choice: entry.chord for entry in entries if isinstance(entry, Item)}
+         assert {choice: chord.label for choice, chord in chords.items() if chord} == {
+             "read": "⌃⌥L",
+-            "pause": "⌃⌥P",
++            "pause": "⌃⌥R",
+             "stop": "⌃⌥S",
+             "next": "⌃⌥]",
+             "previous": "⌃⌥[",
+@@ -99,6 +99,12 @@ def test_no_two_shortcuts_are_alike() -> None:
+     assert len(set(SHORTCUTS.values())) == len(SHORTCUTS)
+ 
+ 
++def test_no_shortcut_is_a_key_an_open_menu_takes_as_navigation() -> None:
++    # Control-P and Control-N move an open menu's highlight, the Emacs-style previous and
++    # next line, before the menu tries a key equivalent (the owner's walk, 2026-12-21).
++    assert {chord.key for chord in SHORTCUTS.values()}.isdisjoint({"p", "n"})
++
++
+ def test_a_chord_is_labelled_with_its_modifiers_in_apple_s_order() -> None:
+     chord = Chord("l", frozenset({"command", "shift", "option", "control"}))
+     assert chord.label == "⌃⌥⇧⌘L"
+```
+
+```diff
+@@ -64,7 +64,7 @@ def test_a_press_makes_the_choice_of_its_chord() -> None:
+ def test_every_shortcut_s_key_has_its_key_code() -> None:
+     # Carbon's codes for the keys' places on a US keyboard, from Events.h.
+     keys = {chord.key: KEY_CODES[chord.key] for chord in SHORTCUTS.values()}
+-    assert keys == {"l": 0x25, "p": 0x23, "s": 0x01, "]": 0x1E, "[": 0x21}
++    assert keys == {"l": 0x25, "r": 0x0F, "s": 0x01, "]": 0x1E, "[": 0x21}
+ 
+ 
+ def test_a_press_of_a_hot_key_that_is_not_lector_s_is_left_alone() -> None:
+```
+
+- [ ] **Step 2: Run them and watch them fail**
+
+Run: `uv run pytest tests/app/test_menu.py tests/app/test_shortcuts.py`
+Expected: 3 failed, 18 passed: the labels (`{'pause': '⌃⌥P'} != {'pause': '⌃⌥R'}`), the key-code table (`'p'` against `'r'`) and the new test (`isdisjoint` false).
+
+- [ ] **Step 3: Implement** in `src/lector/app/menu.py` and `src/lector/app/shortcuts.py` (one region each: an Edit each). R's key code is Carbon's `kVK_ANSI_R`, `0x0F` (Events.h).
+
+```diff
+@@ -55,7 +55,7 @@ _CONTROL_OPTION: frozenset[Modifier] = frozenset({"control", "option"})
+ # The global shortcuts, built in until they can be changed, and what each chooses.
+ SHORTCUTS: dict[Choice, Chord] = {
+     "read": Chord("l", _CONTROL_OPTION),
+-    "pause": Chord("p", _CONTROL_OPTION),
++    "pause": Chord("r", _CONTROL_OPTION),
+     "stop": Chord("s", _CONTROL_OPTION),
+     "next": Chord("]", _CONTROL_OPTION),
+     "previous": Chord("[", _CONTROL_OPTION),
+```
+
+```diff
+@@ -23,7 +23,7 @@ def fourcc(text: str) -> int:
+ 
+ # From Carbon's headers: Events.h for the keys and modifiers, CarbonEvents.h for the rest.
+ # A key code is the key's place on a US keyboard, whatever the layout types there.
+-KEY_CODES = {"l": 0x25, "p": 0x23, "s": 0x01, "]": 0x1E, "[": 0x21}
++KEY_CODES = {"l": 0x25, "r": 0x0F, "s": 0x01, "]": 0x1E, "[": 0x21}
+ _MODIFIERS: dict[Modifier, int] = {
+     "command": 1 << 8,
+     "shift": 1 << 9,
+```
+
+- [ ] **Step 4: Run the gates**
+
+Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
+Expected: 766 passed and 16 expected failures; ruff clean; 93 files already formatted; basedpyright 0 errors; tsc clean; Biome checked 17 files. (A pause chord put back on N fails 2 tests.)
+
+- [ ] **Step 5: Commit (owner)** — `Move Pause / Resume to ⌃⌥R, since an open menu takes ⌃⌥P and ⌃⌥N as navigation`
+
+- [ ] **Step 6: The owner repeats walk steps 4 and 8 with ⌃⌥R** (Pause from another app, then every chord with the menu open), and the rest of the walk's steps stand.
 
 ## Task 5: Close out the slice
 
