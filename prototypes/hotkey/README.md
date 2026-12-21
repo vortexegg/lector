@@ -41,3 +41,15 @@ uv run python prototypes/hotkey/menu_open.py --keep   # held while it is open
 **What it showed (owner's Mac, 2026-12-18):** with the menu closed, both chords arrived as hot keys with Safari in front. With the menu open, ⌃⌥L and ⌃⌥⌘L each closed the menu at once and chose their item, once, with nothing delivered afterwards, and the hot key worked again once the menu had closed. A menu action arrives after `menuDidClose:`, so the hot keys are back before it runs. **With `--keep` the result was the same** (the menu closed and acted once, nothing held back): once an item shows the chord, the open menu takes the press either way. Why the held hot key then isn't also delivered wasn't found, so the app lets go while the menu is open, which has a known mechanism.
 
 **Checked headlessly as well:** an `NSMenu` matches a key-down to an item's key equivalent only with exactly its modifiers (⌃⌥L picks the ⌃⌥L item, ⌃⌥⌘L the ⌃⌥⌘L item, ⌃L neither), through `performKeyEquivalent:`; and a synthetic hot-key event (`CreateEvent` with an `'hkid'` parameter, `SendEventToEventTarget` to the dispatcher target) reaches the installed handler with no `NSApplication` running, so the binding can be tested without pressing keys.
+
+## Follow-up: which ⌃⌥ keys an open menu takes (`menu_keys.py`, 2026-12-21)
+
+```bash
+uv run python prototypes/hotkey/menu_keys.py
+```
+
+The menu bar slice 4b walk found that with Lector's menu open, ⌃⌥P moved the menu's highlight to the first line and chose nothing, though it paused with the menu closed. The probe is a "Probe" status item whose menu has one item per key equivalent, ⌃⌥ with L, P, N, K, J, R and U, and prints each item chosen. No hot keys are registered.
+
+**What it showed (owner's Mac, 2026-12-21):** ⌃⌥L, K, J, R and U chose their items. **⌃⌥P moved the highlight to the first line and ⌃⌥N to the last, and chose nothing.** (The owner first misread N as K; corrected the same session.) Control-P and Control-N are Cocoa's Emacs-style previous and next line, so the likely cause is the open menu taking them as navigation before it tries a key equivalent. That is inferred from the pair, not measured; the other Emacs keys (A, B, D, E, F, H, T, Y) weren't tried. `NSMenu.performKeyEquivalent:` called directly matches ⌃⌥P to its item, so the matching is fine and the difference is in live menu tracking.
+
+**What Lector did:** moved Pause / Resume to ⌃⌥R and pinned a test that no built-in chord is P or N. **Left for the shortcut recorder** (roadmap, *Shortcut behaviour*): a chord the owner records could be any such key, so that phase tries a local event monitor (does it see the key before the menu does?), the run-loop observer KeyboardShortcuts uses, or refuses the keys.
