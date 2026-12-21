@@ -12,7 +12,7 @@ from typing import Literal
 from lector.core.session import Reading
 
 # What choosing a menu item asks the app to do.
-type Choice = Literal["listen", "read", "pause", "stop", "next", "previous", "instead", "quit"]
+type Choice = Literal["read", "pause", "stop", "next", "previous", "quit"]
 # Whether Kokoro is still loading, loaded, or failed to load.
 type Voice = Literal["loading", "ready", "failed"]
 type Modifier = Literal["control", "option", "shift", "command"]
@@ -50,10 +50,15 @@ class Chord:
         return "".join(symbols) + self.key.upper()
 
 
+_CONTROL_OPTION: frozenset[Modifier] = frozenset({"control", "option"})
+
 # The global shortcuts, built in until they can be changed, and what each chooses.
 SHORTCUTS: dict[Choice, Chord] = {
-    "listen": Chord("l", frozenset({"control", "option"})),
-    "instead": Chord("l", frozenset({"control", "option", "command"})),
+    "read": Chord("l", _CONTROL_OPTION),
+    "pause": Chord("p", _CONTROL_OPTION),
+    "stop": Chord("s", _CONTROL_OPTION),
+    "next": Chord("]", _CONTROL_OPTION),
+    "previous": Chord("[", _CONTROL_OPTION),
 }
 
 
@@ -85,7 +90,6 @@ type Entry = Line | Item | Separator
 
 def menu(state: State) -> tuple[Entry, ...]:
     reading = state.reading
-    waiting = state.title is not None and reading is None
     lines = [Line(_short(_title(state.title)))]
     if reading is not None:
         lines.append(Line(_short(_capitalized(status_line(reading)))))
@@ -93,22 +97,18 @@ def menu(state: State) -> tuple[Entry, ...]:
         lines.append(Line("Loading the voice…"))
     if state.message is not None:
         lines.append(Line(_short(state.message)))
-    can_start = state.voice != "failed"
-    chord = SHORTCUTS["listen"]
-    if reading is None:
-        listen = Item("Listen to front Safari tab", "listen", can_start and not waiting, chord)
-    elif reading.status == "paused":
-        listen = Item("Resume", "listen", chord=chord)
+    if reading is not None and reading.status == "paused":
+        pause = Item("Resume", "pause", chord=SHORTCUTS["pause"])
     else:
-        listen = Item("Pause", "listen", chord=chord)
+        pause = Item("Pause", "pause", reading is not None, SHORTCUTS["pause"])
     return (
         *lines,
         Separator(),
-        listen,
-        Item("Stop reading", "stop", state.title is not None),
-        Item("Next sentence", "next", reading is not None),
-        Item("Previous sentence", "previous", reading is not None),
-        Item("Read front tab instead", "instead", can_start, SHORTCUTS["instead"]),
+        Item("Read page", "read", state.voice != "failed", SHORTCUTS["read"]),
+        pause,
+        Item("Stop reading", "stop", state.title is not None, SHORTCUTS["stop"]),
+        Item("Next sentence", "next", reading is not None, SHORTCUTS["next"]),
+        Item("Previous sentence", "previous", reading is not None, SHORTCUTS["previous"]),
         Separator(),
         Item("Quit Lector", "quit"),
     )

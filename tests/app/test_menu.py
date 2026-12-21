@@ -39,15 +39,15 @@ def enabled(entries: tuple[Entry, ...]) -> set[Choice]:
     return {entry.choice for entry in entries if isinstance(entry, Item) and entry.enabled}
 
 
-def test_with_nothing_reading_the_menu_offers_to_listen_and_quit() -> None:
+def test_with_nothing_reading_the_menu_offers_to_read_the_page_and_quit() -> None:
     assert menu(State("ready")) == (
         Line("Not reading"),
         Separator(),
-        Item("Listen to front Safari tab", "listen", chord=SHORTCUTS["listen"]),
-        Item("Stop reading", "stop", enabled=False),
-        Item("Next sentence", "next", enabled=False),
-        Item("Previous sentence", "previous", enabled=False),
-        Item("Read front tab instead", "instead", chord=SHORTCUTS["instead"]),
+        Item("Read page", "read", chord=SHORTCUTS["read"]),
+        Item("Pause", "pause", enabled=False, chord=SHORTCUTS["pause"]),
+        Item("Stop reading", "stop", enabled=False, chord=SHORTCUTS["stop"]),
+        Item("Next sentence", "next", enabled=False, chord=SHORTCUTS["next"]),
+        Item("Previous sentence", "previous", enabled=False, chord=SHORTCUTS["previous"]),
         Separator(),
         Item("Quit Lector", "quit"),
     )
@@ -56,26 +56,26 @@ def test_with_nothing_reading_the_menu_offers_to_listen_and_quit() -> None:
 def test_while_the_voice_loads_the_menu_says_so_and_a_reading_can_still_be_asked_for() -> None:
     entries = menu(State("loading"))
     assert lines(entries) == ["Not reading", "Loading the voice…"]
-    assert enabled(entries) == {"listen", "instead", "quit"}
+    assert enabled(entries) == {"read", "quit"}
 
 
 def test_a_reading_waiting_for_the_voice_can_be_stopped_or_replaced() -> None:
     entries = menu(State("loading", title=TITLE))
     assert lines(entries) == [TITLE, "Loading the voice…"]
-    assert enabled(entries) == {"stop", "instead", "quit"}
+    assert enabled(entries) == {"read", "stop", "quit"}
 
 
 def test_a_reading_shows_its_title_and_where_it_is() -> None:
     entries = menu(State("ready", title=TITLE, reading=playing()))
     assert lines(entries) == [TITLE, "Sentence 12 of 307 · 1.10× · af_heart"]
-    assert item(entries, "listen") == Item("Pause", "listen", chord=SHORTCUTS["listen"])
-    assert enabled(entries) == {"listen", "stop", "next", "previous", "instead", "quit"}
+    assert item(entries, "pause") == Item("Pause", "pause", chord=SHORTCUTS["pause"])
+    assert enabled(entries) == {"read", "pause", "stop", "next", "previous", "quit"}
 
 
 def test_a_paused_reading_says_so_and_offers_to_resume() -> None:
     entries = menu(State("ready", title=TITLE, reading=replace(playing(), status="paused")))
     assert lines(entries)[1] == "Sentence 12 of 307 · 1.10× · af_heart · paused"
-    assert item(entries, "listen") == Item("Resume", "listen", chord=SHORTCUTS["listen"])
+    assert item(entries, "pause") == Item("Resume", "pause", chord=SHORTCUTS["pause"])
 
 
 def test_the_shortcuts_are_shown_beside_the_items_they_choose_whatever_their_titles() -> None:
@@ -87,9 +87,16 @@ def test_the_shortcuts_are_shown_beside_the_items_they_choose_whatever_their_tit
         entries = menu(state)
         chords = {entry.choice: entry.chord for entry in entries if isinstance(entry, Item)}
         assert {choice: chord.label for choice, chord in chords.items() if chord} == {
-            "listen": "⌃⌥L",
-            "instead": "⌃⌥⌘L",
+            "read": "⌃⌥L",
+            "pause": "⌃⌥P",
+            "stop": "⌃⌥S",
+            "next": "⌃⌥]",
+            "previous": "⌃⌥[",
         }
+
+
+def test_no_two_shortcuts_are_alike() -> None:
+    assert len(set(SHORTCUTS.values())) == len(SHORTCUTS)
 
 
 def test_a_chord_is_labelled_with_its_modifiers_in_apple_s_order() -> None:

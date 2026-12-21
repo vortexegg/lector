@@ -22,7 +22,8 @@ def fourcc(text: str) -> int:
 
 
 # From Carbon's headers: Events.h for the keys and modifiers, CarbonEvents.h for the rest.
-_KEY_CODES = {"l": 0x25}
+# A key code is the key's place on a US keyboard, whatever the layout types there.
+KEY_CODES = {"l": 0x25, "p": 0x23, "s": 0x01, "]": 0x1E, "[": 0x21}
 _MODIFIERS: dict[Modifier, int] = {
     "command": 1 << 8,
     "shift": 1 << 9,
@@ -114,7 +115,7 @@ class Shortcuts:
                 continue
             ref = c_void_p()
             status = _carbon.RegisterEventHotKey(
-                _KEY_CODES[chord.key],
+                KEY_CODES[chord.key],
                 sum(_MODIFIERS[modifier] for modifier in chord.modifiers),
                 EventHotKeyID(SIGNATURE, number),
                 _carbon.GetEventDispatcherTarget(),

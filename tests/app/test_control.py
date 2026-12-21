@@ -367,32 +367,6 @@ def test_stop_reading_while_waiting_for_the_voice_leaves_the_page_at_once(lector
     assert lector.lock_is_free()
 
 
-def test_read_instead_reads_the_tab_in_front_when_chosen_once_the_reading_has_closed(
-    lector: Lector,
-) -> None:
-    control = lector.start()
-    lector.tab()
-    control.choose("listen")
-    control.tick()
-    second = lector.tab(InitAnswer("Another page", ANSWER.sentences))
-    control.choose("instead")
-    assert lector.tabs == []
-    assert lector.log == ["start"]
-    control.tick()
-    assert lector.log == ["start", "destroy", "output closed", "start"]
-    assert control.state.title == "Another page"
-    tick_until(control, lambda: control.state.reading is not None)
-    control.tick()
-    assert second.highlighted == [0]
-
-
-def test_read_instead_with_nothing_reading_reads_the_front_tab(lector: Lector) -> None:
-    control = lector.start()
-    lector.tab()
-    control.choose("instead")
-    assert control.state.title == "The Quiet Orchard"
-
-
 def test_a_page_with_nothing_to_read_is_left_and_said(lector: Lector) -> None:
     control = lector.start()
     lector.tab(InitAnswer("Empty", ()))

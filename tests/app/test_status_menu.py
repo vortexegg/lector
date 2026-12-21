@@ -14,7 +14,6 @@ import pytest
 from AppKit import (
     NSApplication,
     NSEvent,
-    NSEventModifierFlagCommand,
     NSEventModifierFlagControl,
     NSEventModifierFlagOption,
     NSEventTypeKeyDown,
@@ -32,7 +31,7 @@ from lector.core.engine import FakeSynth
 ENTRIES = (
     Line("Not reading"),
     Separator(),
-    Item("Listen to front Safari tab", "listen"),
+    Item("Read page", "read"),
     Item("Stop reading", "stop", enabled=False),
 )
 
@@ -62,7 +61,7 @@ def test_the_menu_shows_its_lines_items_and_separators() -> None:
     assert shown(nsmenu) == [
         ("Not reading", False, None),
         ("-", False, None),
-        ("Listen to front Safari tab", True, "listen"),
+        ("Read page", True, "read"),
         ("Stop reading", False, "stop"),
     ]
 
@@ -75,7 +74,7 @@ def test_an_item_chosen_hands_its_choice_on() -> None:
     target = chooser(chosen.append)
     draw(nsmenu, ENTRIES, target)
     nsmenu.performActionForItemAtIndex_(2)
-    assert chosen == ["listen"]
+    assert chosen == ["read"]
 
 
 def test_a_menu_redrawn_with_the_same_shape_changes_its_items_where_they_stand() -> None:
@@ -89,14 +88,14 @@ def test_a_menu_redrawn_with_the_same_shape_changes_its_items_where_they_stand()
         (
             Line("The Quiet Orchard"),
             Separator(),
-            Item("Pause", "listen"),
+            Item("Pause", "pause"),
             Item("Stop reading", "stop"),
         ),
         target,
     )
     assert list(nsmenu.itemArray()) == before
     assert shown(nsmenu)[0] == ("The Quiet Orchard", False, None)
-    assert shown(nsmenu)[2:] == [("Pause", True, "listen"), ("Stop reading", True, "stop")]
+    assert shown(nsmenu)[2:] == [("Pause", True, "pause"), ("Stop reading", True, "stop")]
 
 
 def test_a_menu_redrawn_with_another_shape_is_made_again() -> None:
@@ -109,17 +108,18 @@ def test_a_menu_redrawn_with_another_shape_is_made_again() -> None:
 
 
 CHORDS = (
-    Item("Listen to front Safari tab", "listen", chord=SHORTCUTS["listen"]),
-    Item("Read front tab instead", "instead", chord=SHORTCUTS["instead"]),
+    Item("Read page", "read", chord=SHORTCUTS["read"]),
+    Item("Next sentence", "next", chord=SHORTCUTS["next"]),
     Item("Quit Lector", "quit"),
 )
 CONTROL_OPTION = NSEventModifierFlagControl | NSEventModifierFlagOption
 
 
-def key_down(modifiers: int) -> object:
-    """L pressed with the modifiers, as AppKit reports it."""
+def key_down(key: str, typed: str, code: int, modifiers: int) -> object:
+    """A key pressed with the modifiers, as AppKit reports it: `typed` is what it types with
+    them, on a US keyboard."""
     return NSEvent.keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode_(  # noqa: E501
-        NSEventTypeKeyDown, NSPoint(0, 0), modifiers, 0, 0, None, "¬", "l", False, 0x25
+        NSEventTypeKeyDown, NSPoint(0, 0), modifiers, 0, 0, None, typed, key, False, code
     )
 
 
@@ -130,7 +130,7 @@ def test_an_item_shows_its_chord_beside_it() -> None:
         (item.keyEquivalent(), item.keyEquivalentModifierMask()) for item in nsmenu.itemArray()
     ] == [
         ("l", CONTROL_OPTION),
-        ("l", CONTROL_OPTION | NSEventModifierFlagCommand),
+        ("]", CONTROL_OPTION),
         ("", 0),
     ]
 
@@ -141,10 +141,10 @@ def test_a_chord_the_open_menu_is_given_chooses_the_item_showing_it() -> None:
     nsmenu = NSMenu.alloc().init()
     target = chooser(chosen.append)
     draw(nsmenu, CHORDS, target)
-    assert nsmenu.performKeyEquivalent_(key_down(CONTROL_OPTION | NSEventModifierFlagCommand))
-    assert nsmenu.performKeyEquivalent_(key_down(CONTROL_OPTION))
-    assert not nsmenu.performKeyEquivalent_(key_down(NSEventModifierFlagControl))
-    assert chosen == ["instead", "listen"]
+    assert nsmenu.performKeyEquivalent_(key_down("]", "‘", 0x1E, CONTROL_OPTION))
+    assert nsmenu.performKeyEquivalent_(key_down("l", "¬", 0x25, CONTROL_OPTION))
+    assert not nsmenu.performKeyEquivalent_(key_down("l", "l", 0x25, NSEventModifierFlagControl))
+    assert chosen == ["next", "read"]
 
 
 class StandIn:
@@ -241,7 +241,7 @@ def shortcuts() -> FakeShortcuts:
 def test_quit_closes_the_reading_and_stops_the_app(tmp_path: Path) -> None:
     log: list[str] = []
     control = paused_reading(tmp_path, log)
-    choose_later("listen", 0.1)
+    choose_later("read", 0.1)
     choose_later("quit", 0.3)
     started = time.monotonic()
     run_app(control, StandIn, FakeShortcuts)
@@ -255,7 +255,7 @@ def test_quit_closes_the_reading_and_stops_the_app(tmp_path: Path) -> None:
 def test_a_kill_quits_as_quit_does_and_leaves_python_s_signal_handlers(tmp_path: Path) -> None:
     log: list[str] = []
     control = paused_reading(tmp_path, log)
-    choose_later("listen", 0.1)
+    choose_later("read", 0.1)
     threading.Timer(0.3, os.kill, (os.getpid(), signal.SIGTERM)).start()
     run_app(control, StandIn, FakeShortcuts)
     assert log == ["start", "destroy", "output closed"]
@@ -276,7 +276,7 @@ def test_the_app_holds_the_global_shortcuts_until_it_quits(tmp_path: Path) -> No
 def test_a_shortcut_pressed_acts_as_its_item_chosen_does(tmp_path: Path) -> None:
     log: list[str] = []
     control = paused_reading(tmp_path, log)
-    later(lambda: shortcuts().press("listen"), 0.1)
+    later(lambda: shortcuts().press("read"), 0.1)
     later(lambda: stand_in().choose("quit"), 0.3)
     run_app(control, StandIn, FakeShortcuts)
     assert log == ["start", "destroy", "output closed"]
@@ -294,7 +294,7 @@ def test_the_shortcuts_let_go_while_the_menu_is_open(tmp_path: Path) -> None:
 
 
 def test_a_shortcut_that_cannot_be_held_is_the_menu_s_message(tmp_path: Path) -> None:
-    FakeShortcuts.refused = ("listen",)
+    FakeShortcuts.refused = ("read",)
     control = paused_reading(tmp_path, [])
     choose_later("quit", 0.1)
     run_app(control, StandIn, FakeShortcuts)

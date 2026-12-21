@@ -39,7 +39,6 @@ from lector.safari.contract import ContractError, InitAnswer
 
 # What the reading's commands in the menu ask of a reading that has started.
 _COMMANDS: dict[Choice, Command] = {
-    "listen": Toggle(),
     "pause": Toggle(),
     "next": NextSentence(),
     "previous": PreviousSentence(),
@@ -92,8 +91,6 @@ class Control:
         self._describe_output = describe_output
         self._log = log
         self._current: _Reading | None = None
-        # A tab to read once the reading being ended has closed.
-        self._instead: Tab | None = None
         self.message: str | None = None
         loaded = load(settings_file)
         self.say(*loaded.problems)
@@ -122,26 +119,14 @@ class Control:
         """Act on a choice from the menu."""
         current = self._current
         match choice:
-            case "listen" if current is None:
-                if (tab := self._front()) is not None:
-                    self._start(tab)
             case "read":
                 self._read(current)
-            case "listen" | "pause" | "next" | "previous":
+            case "pause" | "next" | "previous":
                 if current is not None and current.opened is not None:
                     current.opened.give(_COMMANDS[choice])
             case "stop":
                 if current is not None:
                     self._end(current)
-            case "instead":
-                # The tab is the one in front now, though it is read once the reading
-                # being ended has closed.
-                if (tab := self._front()) is not None:
-                    if current is None:
-                        self._start(tab)
-                    else:
-                        self._instead = tab
-                        self._end(current)
             case "quit":
                 self.quit()
 
@@ -170,7 +155,6 @@ class Control:
 
     def quit(self) -> None:
         """End any reading and close what it opened, at once, before the app stops."""
-        self._instead = None
         if self._current is not None:
             self._close_now(self._current, abandon=True)
 
@@ -294,16 +278,12 @@ class Control:
 
     def _close(self, current: _Reading, said: str | None = None) -> None:
         """Let go of a reading that has ended, or never opened: leave its page if it never
-        opened (an opened one leaves its own), let go of the lock, say how it ended, and
-        start the reading asked for instead."""
+        opened (an opened one leaves its own), let go of the lock, and say how it ended."""
         if current.opened is None:
             self._leave(current.tab)
         current.held.close()
         self._current = None
         self.say(*(text for text in (said, current.remember.problem) if text is not None))
-        if self._instead is not None:
-            tab, self._instead = self._instead, None
-            self._start(tab)
 
     def _leave(self, tab: Tab) -> None:
         try:

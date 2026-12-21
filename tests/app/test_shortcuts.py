@@ -12,6 +12,7 @@ from lector.app.shortcuts import (
     EVENT_CLASS_KEYBOARD,
     EVENT_HOTKEY_PRESSED,
     EVENT_NOT_HANDLED,
+    KEY_CODES,
     PARAM_DIRECT_OBJECT,
     SIGNATURE,
     TYPE_HOTKEY_ID,
@@ -57,14 +58,20 @@ def test_a_press_makes_the_choice_of_its_chord() -> None:
     with Shortcuts(SHORTCUTS, pressed.append):
         assert press(2) == 0
         assert press(1) == 0
-    assert pressed == ["instead", "listen"]
+    assert pressed == ["pause", "read"]
+
+
+def test_every_shortcut_s_key_has_its_key_code() -> None:
+    # Carbon's codes for the keys' places on a US keyboard, from Events.h.
+    keys = {chord.key: KEY_CODES[chord.key] for chord in SHORTCUTS.values()}
+    assert keys == {"l": 0x25, "p": 0x23, "s": 0x01, "]": 0x1E, "[": 0x21}
 
 
 def test_a_press_of_a_hot_key_that_is_not_lector_s_is_left_alone() -> None:
     pressed: list[Choice] = []
     with Shortcuts(SHORTCUTS, pressed.append):
         assert press(1, signature=fourcc("Othr")) == EVENT_NOT_HANDLED
-        assert press(3) == EVENT_NOT_HANDLED
+        assert press(len(SHORTCUTS) + 1) == EVENT_NOT_HANDLED
     assert pressed == []
 
 
@@ -86,18 +93,18 @@ def test_a_press_that_fails_is_printed_and_still_taken(capsys: pytest.CaptureFix
 
 
 def test_a_chord_held_is_refused_to_a_second_holder_in_the_same_process() -> None:
-    with Shortcuts({"listen": UNUSED}, lambda _: None) as first:
+    with Shortcuts({"read": UNUSED}, lambda _: None) as first:
         assert first.hold() == ()
         # Holding again what is held already registers nothing more.
         assert first.hold() == ()
-        with Shortcuts({"listen": UNUSED}, lambda _: None) as second:
+        with Shortcuts({"read": UNUSED}, lambda _: None) as second:
             assert second.hold() == ("Couldn't set up the shortcut ⌃⌥⇧⌘L (error -9878).",)
 
 
 def test_a_chord_let_go_can_be_held_again() -> None:
-    with Shortcuts({"listen": UNUSED}, lambda _: None) as first:
+    with Shortcuts({"read": UNUSED}, lambda _: None) as first:
         assert first.hold() == ()
         first.let_go()
-        with Shortcuts({"listen": UNUSED}, lambda _: None) as second:
+        with Shortcuts({"read": UNUSED}, lambda _: None) as second:
             assert second.hold() == ()
         assert first.hold() == ()
