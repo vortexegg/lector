@@ -72,6 +72,7 @@ Last updated: 2026-12-20 — slice 4b designed with the owner (Read page, Pause 
 - **Goal:** what needs the owner's attention is a notification, and the last message is a line in the menu.
 - **Introduces:** first, the check that a notification from Python under Lector's launcher counts as Lector (spec §9), with the fallback if not; then the messages of spec §5.4, each event mapped to a notification, a menu line or both; errors to the log.
 - **Tests:** which events notify and which only set the menu line; each message's text; the menu line kept until the next reading.
+- **From slice 4b's walk (2026-12-21):** a message that arrives while a reading carries on (Read page in front of a page with nothing to read) never clears, since the menu's line lasts until the next reading starts. The owner left it for now; this slice decides every message's lifetime, with the on-page controls phase as a candidate home for this one (roadmap).
 - **Done when:** in the owner's Safari, a page with nothing to read and a reading whose tab closes each give the message the spec names; all gates green.
 
 ### Slice 6 — Install and launch at login
