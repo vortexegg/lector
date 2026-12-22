@@ -46,7 +46,7 @@ Specifically checked, rather than assumed:
 
 The bridge learns to answer "is this reading's page the one in front?", which Read page needs to tell pausing from replacing. Nothing calls it yet, so the app behaves as before.
 
-- [ ] **Step 1: Write the failing tests** in `tests/safari/test_bridge.py` (five regions: one whole-file Write; mind its `\u2028 \u2029` escapes). The stand-in Safari answers the front-tab lookup from a `front` place, and five tests pin `in_front`.
+- [x] **Step 1: Write the failing tests** in `tests/safari/test_bridge.py` (five regions: one whole-file Write; mind its `\u2028 \u2029` escapes). The stand-in Safari answers the front-tab lookup from a `front` place, and five tests pin `in_front`.
 
 ```diff
 @@ -21,6 +21,8 @@ from lector.safari.contract import GONE, TickState, parse_init
@@ -135,12 +135,12 @@ The bridge learns to answer "is this reading's page the one in front?", which Re
      with pytest.raises(SafariError, match="Safari has no window open"):
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/safari/test_bridge.py`
 Expected: 5 failed, 35 passed; each `AttributeError: 'SafariTab' object has no attribute 'in_front'`.
 
-- [ ] **Step 3: Implement** in `src/lector/safari/bridge.py` (three regions: one whole-file Write). `front`'s lookup moves into `_front_place`, which `in_front` shares.
+- [x] **Step 3: Implement** in `src/lector/safari/bridge.py` (three regions: one whole-file Write). `front`'s lookup moves into `_front_place`, which `in_front` shares.
 
 ```diff
 @@ -88,19 +88,7 @@ class SafariTab:
@@ -201,18 +201,18 @@ Expected: 5 failed, 35 passed; each `AttributeError: 'SafariTab' object has no a
      return address.split("#", 1)[0]
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 754 passed and 16 expected failures; ruff clean; 93 files already formatted; basedpyright 0 errors; tsc clean; Biome checked 17 files.
 
-- [ ] **Step 5: Commit (owner)** — `Ask whether a reading's page is in Safari's front tab, by its page script's token`
+- [x] **Step 5: Commit (owner)** — `Ask whether a reading's page is in Safari's front tab, by its page script's token`
 
 ## Task 2: Read page and Pause / Resume in the app's logic
 
 `Control` learns the two new choices: Read page starts, toggles or replaces as spec §5.3's table says, checking a new page before ending the old reading, and Pause / Resume only toggles. The menu and the chords still offer the old commands until Task 3, so nothing changes in the app yet; the tests drive `choose` directly.
 
-- [ ] **Step 1: Give the stand-in tab `in_front`** in `tests/app/fakes.py` (one region: an Edit).
+- [x] **Step 1: Give the stand-in tab `in_front`** in `tests/app/fakes.py` (one region: an Edit).
 
 ```diff
 @@ -46,12 +46,20 @@ class FakePage:
@@ -239,7 +239,7 @@ Expected: 754 passed and 16 expected failures; ruff clean; 93 files already form
          self._log.append("start")
 ```
 
-- [ ] **Step 2: Write the failing tests** in `tests/app/test_control.py` (many regions: one whole-file Write). The tests that started a reading with `"listen"` start it with `"read"`; the pause test becomes Read page on its own page; twelve tests are new. The two Read front tab instead tests stay until Task 3.
+- [x] **Step 2: Write the failing tests** in `tests/app/test_control.py` (many regions: one whole-file Write). The tests that started a reading with `"listen"` start it with `"read"`; the pause test becomes Read page on its own page; twelve tests are new. The two Read front tab instead tests stay until Task 3.
 
 ```diff
 @@ -139,10 +139,10 @@ def test_the_voice_loaded_is_the_saved_one(lector: Lector) -> None:
@@ -604,12 +604,12 @@ Expected: 754 passed and 16 expected failures; ruff clean; 93 files already form
      assert control.state.message == "Nothing to read on this page."
 ```
 
-- [ ] **Step 3: Run them and watch them fail**
+- [x] **Step 3: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_control.py`
 Expected: 29 failed, 7 passed. `choose("read")` matches no case yet, so no reading starts: the failures are assertions on the log, the title or the message (`message: None != 'Reading failed: the page broke'`, say), not errors from the fakes.
 
-- [ ] **Step 4: Add the two choices** in `src/lector/app/menu.py` (one region: an Edit).
+- [x] **Step 4: Add the two choices** in `src/lector/app/menu.py` (one region: an Edit).
 
 ```diff
 @@ -12,7 +12,7 @@ from typing import Literal
@@ -623,7 +623,7 @@ Expected: 29 failed, 7 passed. `choose("read")` matches no case yet, so no readi
  type Modifier = Literal["control", "option", "shift", "command"]
 ```
 
-- [ ] **Step 5: Implement** in `src/lector/app/control.py` (seven regions: one whole-file Write). `_read` decides what Read page does; `_start` gains `replacing` and the failed-voice guard; `_close_now` is Quit's close, shared.
+- [x] **Step 5: Implement** in `src/lector/app/control.py` (seven regions: one whole-file Write). `_read` decides what Read page does; `_start` gains `replacing` and the failed-voice guard; `_close_now` is Quit's close, shared.
 
 ```diff
 @@ -40,6 +40,7 @@ from lector.safari.contract import ContractError, InitAnswer
@@ -760,18 +760,18 @@ Expected: 29 failed, 7 passed. `choose("read")` matches no case yet, so no readi
          opened (an opened one leaves its own), let go of the lock, say how it ended, and
 ```
 
-- [ ] **Step 6: Run the gates**
+- [x] **Step 6: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 765 passed and 16 expected failures; ruff clean; 93 files already formatted; basedpyright 0 errors; tsc clean; Biome checked 17 files.
 
-- [ ] **Step 7: Commit (owner)** — `Read page starts, pauses or replaces a reading by the front tab, checking a new page first, and Pause / Resume only pauses`
+- [x] **Step 7: Commit (owner)** — `Read page starts, pauses or replaces a reading by the front tab, checking a new page first, and Pause / Resume only pauses`
 
 ## Task 3: The menu and the chords switch to the new commands
 
 The menu shows Read page, Pause / Resume, Stop reading, Next sentence and Previous sentence, each with its chord; the five chords are held as hot keys; Listen, Read front tab instead and ⌃⌥⌘L are gone, along with `Control`'s `_instead`. After this task the app behaves as spec §5.3 says.
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_menu.py` (three regions: one whole-file Write).
+- [x] **Step 1: Write the failing tests** in `tests/app/test_menu.py` (three regions: one whole-file Write).
 
 ```diff
 @@ -39,15 +39,15 @@ def enabled(entries: tuple[Entry, ...]) -> set[Choice]:
@@ -851,7 +851,7 @@ The menu shows Read page, Pause / Resume, Stop reading, Next sentence and Previo
      assert chord.label == "⌃⌥⇧⌘L"
 ```
 
-- [ ] **Step 2:** in `tests/app/test_shortcuts.py` (three regions: one whole-file Write). The hot key numbered one past the last chord is the one no chord holds, now that there are five.
+- [x] **Step 2:** in `tests/app/test_shortcuts.py` (three regions: one whole-file Write). The hot key numbered one past the last chord is the one no chord holds, now that there are five.
 
 ```diff
 @@ -12,6 +12,7 @@ from lector.app.shortcuts import (
@@ -910,7 +910,7 @@ The menu shows Read page, Pause / Resume, Stop reading, Next sentence and Previo
          assert first.hold() == ()
 ```
 
-- [ ] **Step 3:** in `tests/app/test_status_menu.py` (many regions: one whole-file Write). `key_down` takes the key, what it types and its code, so the open-menu test can press ⌃⌥] as well as ⌃⌥L.
+- [x] **Step 3:** in `tests/app/test_status_menu.py` (many regions: one whole-file Write). `key_down` takes the key, what it types and its code, so the open-menu test can press ⌃⌥] as well as ⌃⌥L.
 
 ```diff
 @@ -14,7 +14,6 @@ import pytest
@@ -1051,7 +1051,7 @@ The menu shows Read page, Pause / Resume, Stop reading, Next sentence and Previo
      run_app(control, StandIn, FakeShortcuts)
 ```
 
-- [ ] **Step 4:** in `tests/app/test_control.py` (one region: an Edit), delete the two Read front tab instead tests.
+- [x] **Step 4:** in `tests/app/test_control.py` (one region: an Edit), delete the two Read front tab instead tests.
 
 ```diff
 @@ -367,32 +367,6 @@ def test_stop_reading_while_waiting_for_the_voice_leaves_the_page_at_once(lector
@@ -1089,12 +1089,12 @@ The menu shows Read page, Pause / Resume, Stop reading, Next sentence and Previo
      lector.tab(InitAnswer("Empty", ()))
 ```
 
-- [ ] **Step 5: Run them and watch them fail**
+- [x] **Step 5: Run them and watch them fail**
 
 Run: `uv run pytest tests/app`
 Expected: 2 errors during collection: `tests/app/test_shortcuts.py`, `ImportError: cannot import name 'KEY_CODES'`, and `tests/app/test_status_menu.py`, `KeyError: 'read'`. Then `uv run pytest tests/app/test_menu.py tests/app/test_control.py`: 6 failed, 41 passed, the menu's tests (`test_no_two_shortcuts_are_alike` passes already, with two chords).
 
-- [ ] **Step 6: Implement** in `src/lector/app/menu.py` (four regions: one whole-file Write).
+- [x] **Step 6: Implement** in `src/lector/app/menu.py` (four regions: one whole-file Write).
 
 ```diff
 @@ -12,7 +12,7 @@ from typing import Literal
@@ -1165,7 +1165,7 @@ Expected: 2 errors during collection: `tests/app/test_shortcuts.py`, `ImportErro
      )
 ```
 
-- [ ] **Step 7:** in `src/lector/app/shortcuts.py` (two regions: one whole-file Write).
+- [x] **Step 7:** in `src/lector/app/shortcuts.py` (two regions: one whole-file Write).
 
 ```diff
 @@ -22,7 +22,8 @@ def fourcc(text: str) -> int:
@@ -1189,7 +1189,7 @@ Expected: 2 errors during collection: `tests/app/test_shortcuts.py`, `ImportErro
                  _carbon.GetEventDispatcherTarget(),
 ```
 
-- [ ] **Step 8:** in `src/lector/app/control.py` (five regions: one whole-file Write), delete Listen, Read front tab instead and `_instead`.
+- [x] **Step 8:** in `src/lector/app/control.py` (five regions: one whole-file Write), delete Listen, Read front tab instead and `_instead`.
 
 ```diff
 @@ -39,7 +39,6 @@ from lector.safari.contract import ContractError, InitAnswer
@@ -1265,20 +1265,20 @@ Expected: 2 errors during collection: `tests/app/test_shortcuts.py`, `ImportErro
          try:
 ```
 
-- [ ] **Step 9: Run the gates**
+- [x] **Step 9: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 765 passed and 16 expected failures; ruff clean; 93 files already formatted; basedpyright 0 errors; tsc clean; Biome checked 17 files.
 
-- [ ] **Step 10: Commit (owner)** — `Show and hold the new commands' chords: ⌃⌥L Read page, ⌃⌥P Pause, ⌃⌥S Stop reading, ⌃⌥] and ⌃⌥[ next and previous`
+- [x] **Step 10: Commit (owner)** — `Show and hold the new commands' chords: ⌃⌥L Read page, ⌃⌥P Pause, ⌃⌥S Stop reading, ⌃⌥] and ⌃⌥[ next and previous`
 
 ## Task 4: The README, and the owner's walk
 
 The README describes the new commands (the agent's doc, committed by the agent). Then the owner walks every command in their Safari, from its chord and its menu item, with other apps in front and with the menu open.
 
-- [ ] **Step 1: Amend the README (agent, committed)**: the "Never lose your place" bullet, and the `lector app` paragraph's commands and shortcuts, for spec §5.3.
+- [x] **Step 1: Amend the README (agent, committed)**: the "Never lose your place" bullet, and the `lector app` paragraph's commands and shortcuts, for spec §5.3.
 
-- [ ] **Step 2: The owner's walk.** Quit any running `lector app` first. The agent lists these steps in the chat turn:
+- [x] **Step 2: The owner's walk.** Quit any running `lector app` first. The agent lists these steps in the chat turn:
 
 1. Run `uv run lector app`, wait for the voice to load, and open Lector's menu. **Expect:** Read page ⌃⌥L; Pause ⌃⌥P, Stop reading ⌃⌥S, Next sentence ⌃⌥] and Previous sentence ⌃⌥[, all greyed; Quit Lector. Nothing shows ⌃⌥⌘L.
 2. Bring an article (A) to the front in Safari and press ⌃⌥L. **Expect:** A reads from its first sentence.
@@ -1292,13 +1292,13 @@ The README describes the new commands (the agent's doc, committed by the agent).
 10. From the menu, click Read page with B in front, then Pause, Resume, Next sentence, Previous sentence and Stop reading. **Expect:** each does what its chord did.
 11. Quit Lector from its menu.
 
-- [ ] **Step 3: Record the walk's findings** (agent): anything that went other than expected becomes an added task here, test first, or is homed with the owner's agreement.
+- [x] **Step 3: Record the walk's findings** (agent): anything that went other than expected becomes an added task here, test first, or is homed with the owner's agreement.
 
 ## Task 4b: Pause / Resume moves to ⌃⌥R (added after the walk)
 
 The owner's walk (2026-12-21) found that with Lector's menu open, ⌃⌥P didn't pause: it moved the menu's highlight to the first line. The probe (`prototypes/hotkey/menu_keys.py`, committed with this task) showed ⌃⌥N does the same, moving it to the last line, while ⌃⌥L, K, J, R and U chose their items, so an open menu takes Control-P and Control-N as navigation before it matches a key equivalent (inferred from the pair, not measured). The owner chose to change the letter now and fix it properly with the shortcut recorder (roadmap, *Shortcut behaviour*). Pause / Resume becomes ⌃⌥R; the agent chose R, for Resume, from the letters the probe showed working, and the owner's apps are the check for a clash. The spec §5.3, the README, AGENTS.md and the roadmap are amended for it (agent, committed).
 
-- [ ] **Step 1: Write the failing tests** in `tests/app/test_menu.py` (two regions: one whole-file Write) and `tests/app/test_shortcuts.py` (one region: an Edit). The new test pins that no chord is P or N.
+- [x] **Step 1: Write the failing tests** in `tests/app/test_menu.py` (two regions: one whole-file Write) and `tests/app/test_shortcuts.py` (one region: an Edit). The new test pins that no chord is P or N.
 
 ```diff
 @@ -88,7 +88,7 @@ def test_the_shortcuts_are_shown_beside_the_items_they_choose_whatever_their_tit
@@ -1337,12 +1337,12 @@ The owner's walk (2026-12-21) found that with Lector's menu open, ⌃⌥P didn't
  def test_a_press_of_a_hot_key_that_is_not_lector_s_is_left_alone() -> None:
 ```
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `uv run pytest tests/app/test_menu.py tests/app/test_shortcuts.py`
 Expected: 3 failed, 18 passed: the labels (`{'pause': '⌃⌥P'} != {'pause': '⌃⌥R'}`), the key-code table (`'p'` against `'r'`) and the new test (`isdisjoint` false).
 
-- [ ] **Step 3: Implement** in `src/lector/app/menu.py` and `src/lector/app/shortcuts.py` (one region each: an Edit each). R's key code is Carbon's `kVK_ANSI_R`, `0x0F` (Events.h).
+- [x] **Step 3: Implement** in `src/lector/app/menu.py` and `src/lector/app/shortcuts.py` (one region each: an Edit each). R's key code is Carbon's `kVK_ANSI_R`, `0x0F` (Events.h).
 
 ```diff
 @@ -55,7 +55,7 @@ _CONTROL_OPTION: frozenset[Modifier] = frozenset({"control", "option"})
@@ -1368,26 +1368,26 @@ Expected: 3 failed, 18 passed: the labels (`{'pause': '⌃⌥P'} != {'pause': '�
      "shift": 1 << 9,
 ```
 
-- [ ] **Step 4: Run the gates**
+- [x] **Step 4: Run the gates**
 
 Run: `uv run pytest` · `uv run ruff check` · `uv run ruff format --check` · `uv run basedpyright` · `npm run check` · `npm run lint`
 Expected: 766 passed and 16 expected failures; ruff clean; 93 files already formatted; basedpyright 0 errors; tsc clean; Biome checked 17 files. (A pause chord put back on N fails 2 tests.)
 
-- [ ] **Step 5: Commit (owner)** — `Move Pause / Resume to ⌃⌥R, since an open menu takes ⌃⌥P and ⌃⌥N as navigation`
+- [x] **Step 5: Commit (owner)** — `Move Pause / Resume to ⌃⌥R, since an open menu takes ⌃⌥P and ⌃⌥N as navigation`
 
-- [ ] **Step 6: The owner repeats walk steps 4 and 8 with ⌃⌥R** (Pause from another app, then every chord with the menu open), and the rest of the walk's steps stand.
+- [x] **Step 6: The owner repeats walk steps 4 and 8 with ⌃⌥R** (Pause from another app, then every chord with the menu open), and the rest of the walk's steps stand.
 
 ## Task 5: Close out the slice
 
-- [ ] Review the slice's diffs end to end (agent)
-- [ ] Amend the spec where the slice deviated from its letter, and add an "as built" note to §5.3 (agent)
-- [ ] Write the slice index's Result note and tick this plan's boxes (agent)
+- [x] Review the slice's diffs end to end (agent)
+- [x] Amend the spec where the slice deviated from its letter, and add an "as built" note to §5.3 (agent)
+- [x] Write the slice index's Result note and tick this plan's boxes (agent)
 - [ ] Offer the `auditing-names-and-comments` pass, since "Read page" and "Pause / Resume" are new vocabulary (agent)
 - [ ] Merge (owner): `git checkout main && git merge phase3-slice4b-commands`
 
 ## Done when
 
-In the owner's Safari, Read page, Pause / Resume, Stop reading, Next sentence and Previous sentence each do what spec §5.3 says from their chord and their menu item, with Safari, a terminal and an editor in front and with Lector's menu open (Task 4's walk); a page with nothing to read leaves the reading as it was; all gates green: 765 passed and 16 expected failures, ruff clean, 93 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
+In the owner's Safari, Read page, Pause / Resume, Stop reading, Next sentence and Previous sentence each do what spec §5.3 says from their chord and their menu item, with Safari, a terminal and an editor in front and with Lector's menu open (Task 4's walk); a page with nothing to read leaves the reading as it was; all gates green: 766 passed and 16 expected failures, ruff clean, 93 files formatted, basedpyright 0 errors, tsc clean, Biome 17 files.
 
 ## Self-review
 
