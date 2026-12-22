@@ -88,7 +88,7 @@ def test_the_shortcuts_are_shown_beside_the_items_they_choose_whatever_their_tit
         chords = {entry.choice: entry.chord for entry in entries if isinstance(entry, Item)}
         assert {choice: chord.label for choice, chord in chords.items() if chord} == {
             "read": "⌃⌥L",
-            "pause": "⌃⌥P",
+            "pause": "⌃⌥R",
             "stop": "⌃⌥S",
             "next": "⌃⌥]",
             "previous": "⌃⌥[",
@@ -97,6 +97,12 @@ def test_the_shortcuts_are_shown_beside_the_items_they_choose_whatever_their_tit
 
 def test_no_two_shortcuts_are_alike() -> None:
     assert len(set(SHORTCUTS.values())) == len(SHORTCUTS)
+
+
+def test_no_shortcut_is_a_key_an_open_menu_takes_as_navigation() -> None:
+    # Control-P and Control-N move an open menu's highlight, the Emacs-style previous and
+    # next line, before the menu tries a key equivalent (the owner's walk, 2026-12-21).
+    assert {chord.key for chord in SHORTCUTS.values()}.isdisjoint({"p", "n"})
 
 
 def test_a_chord_is_labelled_with_its_modifiers_in_apple_s_order() -> None:

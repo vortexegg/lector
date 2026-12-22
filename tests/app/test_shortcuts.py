@@ -64,7 +64,7 @@ def test_a_press_makes_the_choice_of_its_chord() -> None:
 def test_every_shortcut_s_key_has_its_key_code() -> None:
     # Carbon's codes for the keys' places on a US keyboard, from Events.h.
     keys = {chord.key: KEY_CODES[chord.key] for chord in SHORTCUTS.values()}
-    assert keys == {"l": 0x25, "p": 0x23, "s": 0x01, "]": 0x1E, "[": 0x21}
+    assert keys == {"l": 0x25, "r": 0x0F, "s": 0x01, "]": 0x1E, "[": 0x21}
 
 
 def test_a_press_of_a_hot_key_that_is_not_lector_s_is_left_alone() -> None:

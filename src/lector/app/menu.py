@@ -55,7 +55,7 @@ _CONTROL_OPTION: frozenset[Modifier] = frozenset({"control", "option"})
 # The global shortcuts, built in until they can be changed, and what each chooses.
 SHORTCUTS: dict[Choice, Chord] = {
     "read": Chord("l", _CONTROL_OPTION),
-    "pause": Chord("p", _CONTROL_OPTION),
+    "pause": Chord("r", _CONTROL_OPTION),
     "stop": Chord("s", _CONTROL_OPTION),
     "next": Chord("]", _CONTROL_OPTION),
     "previous": Chord("[", _CONTROL_OPTION),
